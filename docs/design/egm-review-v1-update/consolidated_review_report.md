@@ -41,4 +41,4 @@ The codebase and implementation readiness reviewers identified missing manifest 
 
 A final implementation readiness reviewer checked the host phase. The publishing plan now saves the exact confirmed pairs after deployment, so key recovery can compare live files with an independent local record. The host phase now emits and tests the signed parser cases in Python. The Android phase replays those same cases in Kotlin.
 
-This is a review of the design. Owner approval, implementation, deployment, and the Galaxy A54, Oppo A55 and MatePad device checks are pending. No published assets or live indexes were changed.
+This review covered the design. For owner approval and implementation status, see the [specification](../v1-update-spec.md).

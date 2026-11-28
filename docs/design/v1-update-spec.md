@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # v1 content and map updates
 
-**Status** — Revised after the first EGM review. Owner approval and device verification are pending. See the [review report](egm-review-v1-update/consolidated_review_report.md).
+**Status** — D1–D3 approved by the owner on 2026-11-29. Phase 1 host tooling is implemented. Android implementation and device verification are pending. See the [review report](egm-review-v1-update/consolidated_review_report.md).
 
 ## Goal
 
@@ -23,7 +23,7 @@ The app tells the user when new content or map data is available and shows the c
 
 The first-launch choice about bundling or downloading the initial packages remains in [open decisions](../open-decisions.md). The app shell will own that experience and the Settings UI. This milestone uses the accepted Cloudflare Pages and GitHub Releases setup. Live deployment, credentials and the Play rollout stay with the owner.
 
-Owner approval of D1–D3 precedes implementation. Background transfer and data restriction tests on the three target devices are acceptance work. During shell integration, the app supplies one build-time `updateIndexUrl` and the expected channel to the library. The owner test artifact comes from `:app:assembleDebug` and uses `https://seerah-updates.pages.dev/v1/test/`. Give it a distinct CI artifact name and application ID suffix `.test` to isolate it from Play content and data. Closed-beta Play builds come from `:app:assembleRelease` and use `https://seerah-updates.pages.dev/v1/stable/`. The Play build has no runtime setting or Gradle release override to select a test or custom URL. Keep the existing benchmark outside this integration. The isolated test host injects an HTTPS fixture URL.
+Background transfer and data restriction tests on the three target devices are acceptance work. During shell integration, the app supplies one build-time `updateIndexUrl` and the expected channel to the library. The owner test artifact comes from `:app:assembleDebug` and uses `https://seerah-updates.pages.dev/v1/test/`. Give it a distinct CI artifact name and application ID suffix `.test` to isolate it from Play content and data. Closed-beta Play builds come from `:app:assembleRelease` and use `https://seerah-updates.pages.dev/v1/stable/`. The Play build has no runtime setting or Gradle release override to select a test or custom URL. Keep the existing benchmark outside this integration. The isolated test host injects an HTTPS fixture URL.
 
 ## How updates work
 
@@ -65,7 +65,7 @@ Add `content/schema/index.schema.json`, index and publishing support in [tools/p
 | Known package fields | Require `version` in `1..1_000_000`, `min_app_version` and `size` in `1..2_147_483_647`, `sha256` as 64 lowercase hex digits, and at least one unique URL. |
 | Initial URLs | Use lowercase `https://`, a lowercase ASCII DNS hostname (or ordinary dotted decimal IPv4), optional decimal port `1..65535` and an explicit absolute path. DNS labels are 1–63 characters with alphanumeric ends and alphanumeric or hyphen interior. Limit the hostname to 253 characters. The path uses RFC 3986 path characters and well-formed percent escapes. Reject user info, uppercase hostnames, backslashes, whitespace, non-ASCII, dot segments including encoded forms, queries and fragments. Check literal URL uniqueness before HTTP normalization. |
 
-The producer schema rejects unknown fields and kinds. Both Python and Kotlin readers enforce the same known-field rules, reject malformed UTF-8, a byte-order mark, duplicate decoded member names, and numeric fields written as quoted, fractional or exponent tokens. Reject non-JSON constants and nesting deeper than 32 containers. An entry with an unknown string `kind` skips field-level validation for the rest of that entry. Schema checks alone cannot enforce raw token spelling, duplicate object members, real timestamps or one entry per kind. Enforce these rules before converting to models. Use shared signed fixtures to test valid additive fields and opaque kinds, escaped duplicate names, date boundaries, URL authority and path boundaries and invalid numeric tokens.
+The producer schema rejects unknown fields and kinds. The Python and Kotlin readers share the same known-field rules. Reject malformed UTF-8, an initial byte-order mark, unpaired Unicode surrogates, duplicate decoded member names, and numeric fields written as quoted, fractional or exponent tokens. Reject non-JSON constants and nesting deeper than 32 containers. An entry with an unknown string `kind` skips field-level validation for the rest of that entry. Schema checks alone cannot enforce raw token spelling, duplicate object members, real timestamps or one entry per kind. Enforce these rules before converting to models. Use shared signed fixtures to test valid additive fields and opaque kinds, escaped duplicate names, date boundaries, URL authority and path boundaries and invalid numeric tokens.
 
 #### Publishing transaction
 

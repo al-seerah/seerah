@@ -12,7 +12,17 @@ from .archive import (
     validate_iso_timestamp,
     verify_package,
 )
+from .index import (
+    CHANNELS,
+    MAX_INDEX_BYTES,
+    create_index,
+    read_bounded,
+    verify_index,
+    write_pair,
+)
+from .publish import KeyRecovery, PagesSite, publish_site
 from .signing import (
+    RAW_SIGNATURE_BYTES,
     SigningError,
     generate_keypair,
     load_private_key,
@@ -46,7 +56,7 @@ def _err(message: str) -> None:
 def _build_parser() -> _Parser:
     parser = _Parser(
         prog="seerah_packages",
-        description="Shared host-side packaging and offline Ed25519 manifest signing.",
+        description="Shared host-side packaging, offline signing, and update index publishing.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -138,7 +148,42 @@ def _build_parser() -> _Parser:
         action="store_true",
         help="Allow local:* image provenance on map packages.",
     )
+    _add_update_commands(sub)
     return parser
+
+
+def _add_update_commands(sub) -> None:
+    sign = sub.add_parser("sign-index", help="Sign an update index offline.")
+    sign.add_argument("--channel", choices=CHANNELS, required=True)
+    sign.add_argument("--serial", type=int, required=True)
+    sign.add_argument("--key", type=Path, required=True)
+    sign.add_argument("--key-id", required=True)
+    sign.add_argument("--public-keys", type=Path, required=True)
+    sign.add_argument("--packages-config", type=Path, required=True)
+    sign.add_argument("--out", type=Path, required=True)
+    sign.add_argument("--created")
+    sign.add_argument("--passphrase-fd", type=int)
+
+    verify = sub.add_parser("verify-index", help="Verify a signed update index.")
+    verify.add_argument("--index", type=Path, required=True)
+    verify.add_argument("--sig", type=Path, required=True)
+    verify.add_argument("--public-keys", type=Path, required=True)
+    verify.add_argument("--expected-channel", choices=CHANNELS, required=True)
+    verify.add_argument("--min-serial", type=int, default=1)
+
+    publish = sub.add_parser(
+        "publish-site", help="Validate or deploy the production update indexes."
+    )
+    publish.add_argument("--public-keys", type=Path, required=True)
+    publish.add_argument("--staged-site", type=Path, required=True)
+    baseline = publish.add_mutually_exclusive_group(required=True)
+    baseline.add_argument("--baseline-site", type=Path)
+    baseline.add_argument("--bootstrap", action="store_true")
+    publish.add_argument("--historical-public-keys", type=Path)
+    publish.add_argument("--compromised-key-id")
+    publish.add_argument("--compromised-key-sha256")
+    publish.add_argument("--deploy", action="store_true")
+    publish.add_argument("--confirmed-site-out", type=Path)
 
 
 def _cmd_keygen(args: argparse.Namespace) -> int:
@@ -218,6 +263,70 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _cmd_sign_index(args: argparse.Namespace) -> int:
+    directory = args.out / "v1" / args.channel
+    if directory.exists() or directory.is_symlink():
+        raise _UsageError(f"output already exists: {directory}")
+    trusted_keys = load_trusted_keys(args.public_keys)
+    private_key = load_private_key(args.key, read_passphrase(args.passphrase_fd))
+    signed = create_index(
+        args.packages_config,
+        channel=args.channel,
+        serial=args.serial,
+        key_id=args.key_id,
+        private_key=private_key,
+        trusted_keys=trusted_keys,
+        created=args.created,
+    )
+    write_pair(directory, signed)
+    _say(f"sign-index: wrote and verified {directory}")
+    return EXIT_OK
+
+
+def _cmd_verify_index(args: argparse.Namespace) -> int:
+    signed = verify_index(
+        read_bounded(args.index, MAX_INDEX_BYTES),
+        read_bounded(args.sig, RAW_SIGNATURE_BYTES),
+        trusted_keys=load_trusted_keys(args.public_keys),
+        expected_channel=args.expected_channel,
+        min_serial=args.min_serial,
+    )
+    _say(f"verify-index: ok: {signed.channel} serial {signed.serial}")
+    return EXIT_OK
+
+
+def _cmd_publish_site(args: argparse.Namespace) -> int:
+    if args.deploy != (args.confirmed_site_out is not None):
+        raise _UsageError("--deploy and --confirmed-site-out must be used together")
+    recovery_fields = (
+        args.historical_public_keys,
+        args.compromised_key_id,
+        args.compromised_key_sha256,
+    )
+    recovery = None
+    if any(field is not None for field in recovery_fields):
+        if args.bootstrap or any(field is None for field in recovery_fields):
+            raise _UsageError(
+                "recovery requires a baseline and all historical ring and compromised key flags"
+            )
+        recovery = KeyRecovery(
+            load_trusted_keys(args.historical_public_keys),
+            args.compromised_key_id,
+            args.compromised_key_sha256,
+        )
+    publish_site(
+        PagesSite(),
+        staged_site=args.staged_site,
+        baseline_site=args.baseline_site,
+        public_keys=load_trusted_keys(args.public_keys),
+        bootstrap=args.bootstrap,
+        recovery=recovery,
+        confirmed_site_out=args.confirmed_site_out,
+    )
+    _say("publish-site: deployment confirmed" if args.deploy else "publish-site: preflight passed")
+    return EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI and return an exit code (0 success, 1 check failed, 2 usage error)."""
     parser = _build_parser()
@@ -229,6 +338,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_pack(args)
         if args.command == "verify":
             return _cmd_verify(args)
+        if args.command == "sign-index":
+            return _cmd_sign_index(args)
+        if args.command == "verify-index":
+            return _cmd_verify_index(args)
+        if args.command == "publish-site":
+            return _cmd_publish_site(args)
         raise _UsageError(f"unknown command {args.command!r}")
     except _UsageError as exc:
         _err(str(exc))

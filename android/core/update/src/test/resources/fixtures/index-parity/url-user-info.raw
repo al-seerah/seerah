@@ -1,0 +1,29 @@
+{
+  "channel": "test",
+  "created": "2026-01-01T00:00:00Z",
+  "format": 1,
+  "key_id": "rfc8032-test-1",
+  "packages": [
+    {
+      "kind": "content",
+      "min_app_version": 1,
+      "sha256": "e2aaefad1fc83d9bee94c2d13a31c5550ce6a6fb11db7d30fb7a0eee129e61e9",
+      "size": 3342,
+      "urls": [
+        "https://user@release.example/content.zip"
+      ],
+      "version": 1
+    },
+    {
+      "kind": "map",
+      "min_app_version": 1,
+      "sha256": "e0a3df01df3d0228663d6d153dd989c82c5142e798134f978664d2a5259609b5",
+      "size": 3390,
+      "urls": [
+        "https://release.example/map.zip"
+      ],
+      "version": 1
+    }
+  ],
+  "serial": 1
+}
