@@ -56,11 +56,6 @@ internal class AndroidPackageStorageLogger @Inject constructor() : PackageStorag
     }
 }
 
-/** Internal Hilt-injectable source of [KeyRingState] avoiding `Function0` JVM wildcard ambiguity. */
-internal fun interface TrustedKeyRingSource {
-    fun currentKeyRing(): KeyRingState
-}
-
 /** Lazily reads `res/raw/trusted_package_keys.json` on first verification attempt (zero DI init I/O). */
 internal class RawResourceKeyRingProvider @Inject constructor(@ApplicationContext private val context: Context) :
     TrustedKeyRingSource {

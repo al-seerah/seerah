@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # v1 content and map updates
 
-**Status** — D1–D3 approved by the owner on 2026-11-29. Phase 1 host tooling is implemented. Android implementation and device verification are pending. See the [review report](egm-review-v1-update/consolidated_review_report.md).
+**Status** — D1–D3 approved by the owner on 2026-11-29. Phase 1 host tooling and the Phase 2 Android checker and installer contract are implemented. Full Gradle verification, transfer runners, and device acceptance are pending. See the [review report](egm-review-v1-update/consolidated_review_report.md).
 
 ## Goal
 

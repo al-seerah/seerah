@@ -53,18 +53,25 @@ internal class DefaultPackageInstaller @Inject constructor(
         val oldDirToDeleteOffLock: File? = null,
     )
 
-    override suspend fun install(archiveFile: File, expectedKind: PackageKind?): PackageResult<InstalledPackageInfo> =
-        withContext(ioDispatcher) {
-            val outcome = storage.withStorageLock {
-                installLocked(archiveFile, expectedKind)
-            }
-            outcome.oldDirToDeleteOffLock?.let { oldDir ->
-                storage.deleteRecursivelyBestEffort(oldDir)
-            }
-            outcome.result
+    override suspend fun install(
+        archiveFile: File,
+        expectedKind: PackageKind?,
+        expectedVersion: Int?,
+    ): PackageResult<InstalledPackageInfo> = withContext(ioDispatcher) {
+        val outcome = storage.withStorageLock {
+            installLocked(archiveFile, expectedKind, expectedVersion)
         }
+        outcome.oldDirToDeleteOffLock?.let { oldDir ->
+            storage.deleteRecursivelyBestEffort(oldDir)
+        }
+        outcome.result
+    }
 
-    private suspend fun installLocked(archiveFile: File, expectedKind: PackageKind?): InstallLockOutcome {
+    private suspend fun installLocked(
+        archiveFile: File,
+        expectedKind: PackageKind?,
+        expectedVersion: Int?,
+    ): InstallLockOutcome {
         val currentRing = keyRingSource.currentKeyRing()
         val ringFailure = when (currentRing) {
             KeyRingState.Unconfigured -> PackageFailure.KeyRingNotConfigured
@@ -122,6 +129,7 @@ internal class DefaultPackageInstaller @Inject constructor(
                 archiveBytes = archiveBytes,
                 stagingDir = stagingDir,
                 expectedKind = expectedKind,
+                expectedVersion = expectedVersion,
                 trustedKeys = trustedKeys,
             )
             val (staged, nextGen) = when (verifiedResult) {
@@ -227,6 +235,7 @@ internal class DefaultPackageInstaller @Inject constructor(
         archiveBytes: Long,
         stagingDir: File,
         expectedKind: PackageKind?,
+        expectedVersion: Int?,
         trustedKeys: List<TrustedPublicKey>,
     ): PackageResult<StagedInstall> {
         val channelToVerify: FileChannel
@@ -295,6 +304,14 @@ internal class DefaultPackageInstaller @Inject constructor(
             val manifest = when (manifestParsed) {
                 is PackageResult.Success -> manifestParsed.value
                 is PackageResult.Failure -> return@use manifestParsed
+            }
+            if (expectedVersion != null && manifest.version != expectedVersion) {
+                return@use PackageResult.Failure(
+                    PackageFailure.InvalidPackage(
+                        InvalidPackageCause.UNEXPECTED_VERSION,
+                        "Expected package version $expectedVersion, got ${manifest.version}.",
+                    ),
+                )
             }
 
             val appVersion = try {
@@ -369,7 +386,13 @@ internal class DefaultPackageInstaller @Inject constructor(
                 }
             }
 
-            when (val extractRes = pipeline.verifyAndExtractChannel(pinnedChannel, stagingDir, expectedKind)) {
+            val extractRes = pipeline.verifyAndExtractChannel(
+                pinnedChannel,
+                stagingDir,
+                expectedKind,
+                expectedBytes = PackageManifestBytes(rawManifestBytes, rawSig),
+            )
+            when (extractRes) {
                 is PackageResult.Success -> PackageResult.Success(StagedInstall(extractRes.value, nextGen))
                 is PackageResult.Failure -> extractRes
             }

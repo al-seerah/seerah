@@ -257,6 +257,53 @@ class PackageStorageAndInstallerTest {
     }
 
     @Test
+    fun expectedVersionMismatchLeavesBothInstalledSlotsUntouched() = runTest {
+        val work = tempFolder.newFolder("expected-version")
+        val (publicKey, privateKey) = generateEd25519Keypair("k1")
+        val ring = KeyRingState.Configured(listOf(publicKey))
+        val (storage, installer, _) = createStack(File(work, "files/content"), { ring })
+        for (kind in PackageKind.entries) {
+            val v1 = buildSignedPackage(work, "${kind.wireName}-v1.zip", kind, 1, 1, "k1", privateKey)
+            val v2 = buildSignedPackage(work, "${kind.wireName}-v2.zip", kind, 2, 1, "k1", privateKey)
+            val installed = assertIs<PackageResult.Success<InstalledPackageInfo>>(
+                installer.install(v1, kind, expectedVersion = 1),
+            ).value
+            val failure = assertIs<PackageResult.Failure>(installer.install(v2, kind, expectedVersion = 3))
+            assertEquals(
+                InvalidPackageCause.UNEXPECTED_VERSION,
+                assertIs<PackageFailure.InvalidPackage>(failure.reason).cause,
+            )
+            assertEquals(installed, storage.currentInstalled(kind))
+        }
+    }
+
+    @Test
+    fun mapManifestMustMatchTheBytesUsedForInstallChecks() = runTest {
+        val work = tempFolder.newFolder("changed-map")
+        val (publicKey, privateKey) = generateEd25519Keypair("k1")
+        val ring = KeyRingState.Configured(listOf(publicKey))
+        val source = buildSignedPackage(work, "map-v1.zip", PackageKind.MAP, 1, 1, "k1", privateKey)
+        val replacement = buildSignedPackage(work, "map-v2.zip", PackageKind.MAP, 2, 1, "k1", privateKey)
+        val root = File(work, "files/content")
+        val (storage, installer, _) = createStack(
+            root,
+            { ring },
+            availableBytesProvider = {
+                // Change the bytes through the same file so the pinned channel sees the new archive.
+                source.writeBytes(replacement.readBytes())
+                2L * 1024 * 1024 * 1024
+            },
+        )
+        val failure = assertIs<PackageResult.Failure>(installer.install(source, PackageKind.MAP, expectedVersion = 1))
+        assertEquals(
+            InvalidPackageCause.INVALID_MANIFEST,
+            assertIs<PackageFailure.InvalidPackage>(failure.reason).cause,
+        )
+        assertNull(storage.currentInstalled(PackageKind.MAP))
+        assertTrue(File(root, "staging").listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
     fun contentInstall_avoidsRetainedDoubleCountAndRespectsDirectoryPinningAndMissingDb() = runTest {
         val work = tempFolder.newFolder("pinning")
         val contentRoot = File(work, "files/content")
