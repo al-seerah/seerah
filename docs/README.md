@@ -66,6 +66,8 @@ Where every document lives and what it is for. If you add a document, list it he
 | Document | Purpose |
 | --- | --- |
 | [../android/README.md](../android/README.md) | The Android project: layout, commands, convention plugins and the rules the build enforces. |
+| [../android/core/designsystem/README.md](../android/core/designsystem/README.md) | The Penpot theme API, bundled Arabic fonts and screenshot tests. |
+| [../tools/design/README.md](../tools/design/README.md) | The Penpot token generator and its tests. |
 | [../android/spike/README.md](../android/spike/README.md) | The finished technical spike and how to build it. |
 | [../content/README.md](../content/README.md) | Content layout, schema rules and review states. |
 | [../map-data/README.md](../map-data/README.md) | Map data sources, licences and the base-map pipeline. |

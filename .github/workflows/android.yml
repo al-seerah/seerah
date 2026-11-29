@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, "claude/**"]
-    paths: ["android/**", "!android/spike/**", "tools/android/**", ".editorconfig", ".github/workflows/android.yml"]
+    paths: ["android/**", "!android/spike/**", "tools/android/**", "tools/design/**", ".editorconfig", ".github/workflows/android.yml"]
   # Every pull request, with no path filter: `android` is a required check on `main`, and a
   # required check that never runs would block pull requests that don't touch the app.
   pull_request:
@@ -38,8 +38,14 @@ jobs:
       - name: Check and build
         run: ./gradlew spotlessCheck check buildHealth assembleRelease assembleBenchmark --console=plain
 
+      - name: Verify screenshots
+        run: ./gradlew :core:designsystem:verifyRoborazziDebug --console=plain
+
       - name: Release guard tests
         run: python3 -m unittest discover -s ../tools/android/tests
+
+      - name: Design token generator tests
+        run: python3 -m unittest discover -s ../tools/design/tests
 
       - name: No trial code in release
         run: python3 ../tools/android/check_no_trial_code.py app/build/outputs/apk/release/app-release.apk

@@ -8,6 +8,8 @@ The project's code and documentation are Apache-2.0 ([LICENSE](LICENSE)) and its
 | --- | --- | --- | --- |
 | Amiri font | `map-data/style/fonts/Amiri-*.ttf`, glyphs in `map-data/style/glyphs/Amiri-Regular/` | SIL Open Font License 1.1 ([text](map-data/style/fonts/OFL-amiri.txt)) | The Amiri Project Authors |
 | IBM Plex Sans Arabic font | `map-data/style/fonts/IBMPlexSansArabic-*.ttf`, glyphs in `map-data/style/glyphs/PlexArabic-Regular/` | SIL Open Font License 1.1 ([text](map-data/style/fonts/OFL-ibmplexsansarabic.txt)), Reserved Font Name "Plex" | IBM Corp. |
+| Amiri and Amiri Quran fonts | `android/core/designsystem/src/main/res/font/amiri_*.ttf` | SIL Open Font License 1.1 ([text](LICENSES/OFL-1.1.txt)) | 2010–2022 The Amiri Project Authors |
+| IBM Plex Sans Arabic font | `android/core/designsystem/src/main/res/font/ibm_plex_sans_arabic_*.ttf` | SIL Open Font License 1.1 ([text](LICENSES/OFL-1.1.txt)), Reserved Font Name "Plex" | 2019 IBM Corp. |
 | Gradle wrapper | `android/gradle/wrapper/`, `android/spike/gradle/wrapper/`, `gradlew*` | Apache-2.0 | Gradle Inc. |
 
 ## Downloaded by build scripts (not committed)

@@ -13,6 +13,7 @@ dependencies {
     compileOnly(libs.ksp.gradlePlugin)
     compileOnly(libs.licensee.gradlePlugin)
     compileOnly(libs.moduleGraphAssert.gradlePlugin)
+    compileOnly(libs.roborazzi.gradlePlugin)
 }
 
 gradlePlugin {
@@ -32,6 +33,10 @@ gradlePlugin {
         register("androidLibraryCompose") {
             id = "seerah.android.library.compose"
             implementationClass = "AndroidLibraryComposeConventionPlugin"
+        }
+        register("androidRoborazzi") {
+            id = "seerah.android.roborazzi"
+            implementationClass = "AndroidRoborazziConventionPlugin"
         }
         register("hilt") {
             id = "seerah.hilt"

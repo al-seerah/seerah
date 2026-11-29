@@ -1,0 +1,58 @@
+package app.seerah.designsystem
+
+import androidx.compose.material3.ColorScheme
+
+/** Maps Material roles to the Penpot colors available in both themes. */
+internal fun SeerahColors.toMaterialColorScheme(isNight: Boolean): ColorScheme {
+    val inverseColors = if (isNight) SeerahColorTokens.day else SeerahColorTokens.night
+    return ColorScheme(
+        primary = actionPrimaryBg,
+        onPrimary = actionPrimaryFg,
+        primaryContainer = surfaceSelected,
+        onPrimaryContainer = textPrimary,
+        inversePrimary = inverseColors.actionPrimaryBg,
+        secondary = textSecondary,
+        onSecondary = surfacePage,
+        secondaryContainer = surfaceSunken,
+        onSecondaryContainer = textSecondary,
+        tertiary = textAccent,
+        onTertiary = surfacePage,
+        tertiaryContainer = surfaceSelected,
+        onTertiaryContainer = textPrimary,
+        background = surfacePage,
+        onBackground = textPrimary,
+        surface = surfaceCard,
+        onSurface = textPrimary,
+        surfaceVariant = surfaceSunken,
+        onSurfaceVariant = textMuted,
+        surfaceTint = surfaceBase,
+        inverseSurface = inverseColors.surfacePage,
+        inverseOnSurface = inverseColors.textPrimary,
+        error = textDanger,
+        onError = surfacePage,
+        errorContainer = surfaceSunken,
+        onErrorContainer = textDanger,
+        outline = borderStrong,
+        outlineVariant = borderSubtle,
+        scrim = scrim,
+        surfaceBright = surfacePage,
+        surfaceDim = surfaceSunken,
+        surfaceContainer = surfaceBase,
+        surfaceContainerHigh = surfaceSunken,
+        surfaceContainerHighest = surfacePressed,
+        surfaceContainerLow = surfaceCard,
+        surfaceContainerLowest = surfacePage,
+        primaryFixed = SeerahColorTokens.day.actionPrimaryBg,
+        primaryFixedDim = SeerahColorTokens.day.actionPrimaryPressed,
+        onPrimaryFixed = SeerahColorTokens.day.actionPrimaryFg,
+        onPrimaryFixedVariant = SeerahColorTokens.day.actionPrimaryFg,
+        secondaryFixed = SeerahColorTokens.day.surfaceSunken,
+        secondaryFixedDim = SeerahColorTokens.day.surfacePressed,
+        onSecondaryFixed = SeerahColorTokens.day.textPrimary,
+        onSecondaryFixedVariant = SeerahColorTokens.day.textSecondary,
+        tertiaryFixed = SeerahColorTokens.day.surfaceSelected,
+        tertiaryFixedDim = SeerahColorTokens.day.surfacePressed,
+        onTertiaryFixed = SeerahColorTokens.day.textPrimary,
+        onTertiaryFixedVariant = SeerahColorTokens.day.textSecondary,
+    )
+}
