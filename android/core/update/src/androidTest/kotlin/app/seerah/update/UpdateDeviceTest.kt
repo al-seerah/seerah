@@ -86,7 +86,10 @@ class UpdateDeviceTest {
             server.useHttps(serverTls.sslSocketFactory())
             server.start(address, 0)
             val clientTls = HandshakeCertificates.Builder().addTrustedCertificate(certificate.certificate).build()
-            https = updateClient().sslSocketFactory(clientTls.sslSocketFactory(), clientTls.trustManager).build()
+            // Call the method retained by the minified library directly.
+            https = updateClient(OkHttpClient.Builder())
+                .sslSocketFactory(clientTls.sslSocketFactory(), clientTls.trustManager)
+                .build()
             config = UpdateConfig("https://127.0.0.1:${server.port}/v1/test/", UpdateChannel.TEST)
             val context = ApplicationProvider.getApplicationContext<Context>()
             assertIs<HiltTestApplication>(context.applicationContext)
