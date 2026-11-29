@@ -1,3 +1,23 @@
+# Hilt reads the library's annotations when compiling the test component after R8.
+-keepattributes RuntimeInvisibleAnnotations,RuntimeInvisibleParameterAnnotations
+-keep @interface app.seerah.update.di.UpdateConnection
+-keep class app.seerah.update.di.UpdateNetworkModule
+-keep class app.seerah.update.di.HiltWrapper_UpdateNetworkModule
+-keep class app.seerah.update.di.HiltWrapper_UpdateModule
+-keep class app.seerah.update.di.UpdateModule {
+    @dagger.Provides <methods>;
+}
+-keep interface app.seerah.update.di.HiltWrapper_UpdateTransferEntryPoint
+-keep interface app.seerah.update.di.UpdateTransferEntryPoint {
+    app.seerah.update.di.UpdatePlatform updatePlatform();
+}
+-keep class app.seerah.update.di.UpdateModule_ProvideUpdatePlatformFactory {
+    public static *** provideUpdatePlatform(...);
+}
+-keep class app.seerah.update.di.UpdateModule_ProvideUpdateRepositoryFactory {
+    public static *** provideUpdateRepository(...);
+}
+
 # These are the update and content entry points called directly by the test APK.
 -keep interface app.seerah.update.UpdateRepository { *; }
 -keep class app.seerah.update.UpdateConfig { *; }
