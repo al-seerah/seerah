@@ -1,0 +1,6 @@
+<resources>
+    <string name="update_download_channel">تنزيلات السيرة</string>
+    <string name="update_download_title">جارٍ تنزيل تحديث السيرة</string>
+    <string name="update_download_progress">تم تنزيل %1$s٪</string>
+    <string name="update_download_cancel">إلغاء</string>
+</resources>

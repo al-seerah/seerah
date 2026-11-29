@@ -339,18 +339,19 @@ def generate_fixtures(out_dir: Path) -> None:
             path = source / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(doc), encoding="utf-8")
-        fixture = archive.pack_content(
-            source=source,
-            version=1,
-            min_app_version=1,
-            key_id=FIXTURE_KEY_ID,
-            private_key=private_key,
-            source_commit=FIXTURE_SOURCE_COMMIT,
-            allow_dirty=True,
-            out_dir=work,
-            created=FIXTURE_CREATED,
-        )
-        shutil.copyfile(fixture, out_dir / "valid-content-v1.zip")
+        for version in (1, 2):
+            fixture = archive.pack_content(
+                source=source,
+                version=version,
+                min_app_version=1,
+                key_id=FIXTURE_KEY_ID,
+                private_key=private_key,
+                source_commit=FIXTURE_SOURCE_COMMIT,
+                allow_dirty=True,
+                out_dir=work,
+                created=FIXTURE_CREATED,
+            )
+            shutil.copyfile(fixture, out_dir / f"valid-content-v{version}.zip")
 
         # 3. trial-rejected-map-v1.zip
         trial_data = work / "trial-map" / "data"

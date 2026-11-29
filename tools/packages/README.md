@@ -33,7 +33,7 @@ See the [signing and publishing runbook](../../docs/signing-runbook.md#6-publish
 
 ## Android test fixtures
 
-- [scripts/generate_android_test_fixtures.py](scripts/generate_android_test_fixtures.py) deterministically builds `trusted-keys.json`, `valid-map-v1.zip`, `valid-content-v1.zip`, and `trial-rejected-map-v1.zip` in `android/core/content/src/test/resources/fixtures/` using the RFC 8032 Test 1 vector (private seed kept transient in Python).
+- [scripts/generate_android_test_fixtures.py](scripts/generate_android_test_fixtures.py) deterministically builds `trusted-keys.json`, `valid-map-v1.zip`, `valid-content-v1.zip`, `valid-content-v2.zip`, and `trial-rejected-map-v1.zip` in `android/core/content/src/test/resources/fixtures/` using the RFC 8032 Test 1 vector (private seed kept transient in Python).
 - [tests/test_android_fixtures.py](tests/test_android_fixtures.py) runs `verify` against those fixtures and fails CI if checked-in ZIPs drift from the generator.
 - Run `python3 tools/packages/scripts/generate_android_test_fixtures.py --update-index-only` to sign the index and reader cases in `android/core/update/src/test/resources/fixtures/` from the exact checked-in ZIP bytes. Each case in `index-parity/expected.json` names a `.raw` payload and its `.sig` signature. Both language readers can replay that manifest using the existing content fixture keyring.
 

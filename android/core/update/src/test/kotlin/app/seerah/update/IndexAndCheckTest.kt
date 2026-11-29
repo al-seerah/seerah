@@ -36,6 +36,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -243,15 +245,25 @@ private fun fixture(name: String): ByteArray =
 
 private fun fingerprint(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
 
-private data class TestKey(val id: String, val public: PublicKey, val private: PrivateKey? = null) {
+internal data class TestKey(val id: String, val public: PublicKey, val private: PrivateKey? = null) {
     private val raw = public.encoded.takeLast(32).toByteArray()
     val trusted = TrustedPublicKey(id, raw, fingerprint(raw))
 
-    fun index(serial: Int, version: Int = 1, minAppVersion: Int = 1, format: Int = 1): IndexBytes {
+    fun index(
+        serial: Int,
+        version: Int = 1,
+        minAppVersion: Int = 1,
+        format: Int = 1,
+        archive: ByteArray? = null,
+        mirrors: List<String> = listOf("https://release.example/content.zip"),
+    ): IndexBytes {
+        val digest = archive?.let(::fingerprint) ?: "0".repeat(64)
+        val size = archive?.size ?: 42
+        val urls = JsonArray(mirrors.map(::JsonPrimitive))
         val json = """
             {"format":$format,"channel":"test","serial":$serial,"created":"2026-01-01T00:00:00Z","key_id":"$id",
              "packages":[{"kind":"content","version":$version,"min_app_version":$minAppVersion,
-             "sha256":"${"0".repeat(64)}","size":42,"urls":["https://release.example/content.zip"]}]}
+             "sha256":"$digest","size":$size,"urls":$urls}]}
         """.trimIndent().encodeToByteArray()
         val signature = Signature.getInstance("Ed25519").run {
             initSign(requireNotNull(private))
@@ -268,7 +280,7 @@ private data class TestKey(val id: String, val public: PublicKey, val private: P
     }
 }
 
-private fun verifier(keys: () -> List<TestKey>): Ed25519Verifier = object : Ed25519Verifier {
+internal fun verifier(keys: () -> List<TestKey>): Ed25519Verifier = object : Ed25519Verifier {
     override fun verify(rawSignature: ByteArray, rawManifestBytes: ByteArray): VerifyOutcome {
         val signer = keys().find {
             Signature.getInstance("Ed25519").run {
@@ -289,7 +301,7 @@ private fun verifier(keys: () -> List<TestKey>): Ed25519Verifier = object : Ed25
     }
 }
 
-private class MemoryStore(initial: SavedUpdateState = SavedUpdateState()) : DataStore<SavedUpdateState> {
+internal class MemoryStore(initial: SavedUpdateState = SavedUpdateState()) : DataStore<SavedUpdateState> {
     override val data = MutableStateFlow(initial)
     var rejectWrites = false
     override suspend fun updateData(transform: suspend (SavedUpdateState) -> SavedUpdateState): SavedUpdateState {
@@ -305,31 +317,39 @@ private class Harness(initial: TestKey, scope: CoroutineScope, val store: Memory
     var requests = 0
     var installed: InstalledPackageInfo? = null
     var read: suspend () -> IndexBytes = { next }
+    private val parser = UpdateIndexParser(verifier { keys }, UpdateChannel.TEST)
     val repo = DefaultUpdateRepository(
         source = {
             requests++
             read()
         },
-        parser = UpdateIndexParser(verifier { keys }, UpdateChannel.TEST),
-        store = store,
-        keyRing = {
-            if (keys.isEmpty()) KeyRingState.Unconfigured else KeyRingState.Configured(keys.map { it.trusted })
-        },
-        packages = object : PackageStorage {
-            override suspend fun currentInstalled(kind: PackageKind) = installed
-            override fun observeInstalled(kind: PackageKind) = MutableStateFlow(InstalledPackageState.NotInstalled)
-            override suspend fun readActiveMapMetadata(info: InstalledPackageInfo) = error("unused in checker")
-        },
-        appVersion = object : AppVersionCodeProvider {
-            override suspend fun currentVersionCode() = 1L
-        },
+        parser = parser,
+        runtime = UpdateRuntime(store, scope),
+        eligibility = UpdateEligibility(
+            parser,
+            keyRing = {
+                if (keys.isEmpty()) KeyRingState.Unconfigured else KeyRingState.Configured(keys.map { it.trusted })
+            },
+            packages = object : PackageStorage {
+                override suspend fun currentInstalled(kind: PackageKind) = installed
+                override fun observeInstalled(kind: PackageKind) = MutableStateFlow(InstalledPackageState.NotInstalled)
+                override suspend fun readActiveMapMetadata(info: InstalledPackageInfo) = error("unused in checker")
+            },
+            appVersion = object : AppVersionCodeProvider {
+                override suspend fun currentVersionCode() = 1L
+            },
+        ),
         clock = { UpdateCheckTime(1, 100, 10_000) },
         network = { skip },
-        scope = scope,
+        transfers = object : UpdateTransferActions {
+            override suspend fun start(offer: OfferId): UpdateTransferResult = error("unused in checker")
+            override suspend fun resume(): UpdateTransferResult = error("unused in checker")
+            override suspend fun cancel(): UpdateTransferResult = error("unused in checker")
+        },
     )
 }
 
-private fun installed(version: Int, key: TestKey) = InstalledPackageInfo(
+internal fun installed(version: Int, key: TestKey) = InstalledPackageInfo(
     kind = PackageKind.CONTENT,
     version = version,
     generation = 1,

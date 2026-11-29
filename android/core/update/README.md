@@ -1,16 +1,23 @@
-# Android update checker
+# Android package updates
 
-`:core:update` checks signed content and map indexes. It verifies Ed25519 signatures over the exact bytes before parsing and compares the signed package versions with the active packages from `:core:content`.
+`:core:update` verifies signed content and map indexes, reports available updates, and downloads the exact package versions approved by the user. `:core:content` installs each verified archive atomically.
 
-- The host supplies one `UpdateConfig` at build time with an HTTPS index directory and the expected channel. The app shell will supply this when it wires the checker.
-- `UpdateRepository.checkIfDue()` is the foreground entry point. It observes the daily check interval and Android's validated network and data restriction signals. `checkNow()` serves an explicit user request.
-- The accepted index, its signer, and the last successful check are saved together in channel-specific DataStore state under the app's no-backup directory. An unsuccessful check keeps the previous accepted state. Restoring an offer verifies the signed bytes again.
-- The repository checks availability and size. The resumable transfer runners and their device tests are planned for Phase 3.
+- The app shell supplies a build-time `UpdateConfig` with an HTTPS index directory and the expected channel when it wires the updater.
+- `checkIfDue()` applies the daily interval and Android's data restrictions on foreground entry. `checkNow()` serves an explicit user request.
+- `startDownload(offerId)` and `resumeDownload()` are called from visible user actions. `cancelDownload()` revokes the current attempt. Android 14 and above use JobScheduler's user-initiated jobs. Android 8–13 use a foreground WorkManager worker.
+- WorkManager initializes at process startup with job IDs 42000–43999. The user-initiated job uses ID 41008. Android Startup applies this configuration in the isolated test host and in apps that include the updater. See [WorkManager initialization](https://developer.android.com/reference/androidx/work/WorkManager#initialize(android.content.Context,androidx.work.Configuration)).
+- The accepted index, authorized transfer and partial archive live in the channel-specific no-backup directory. Resume checks the approved package identities against the latest signed index. The installed slot determines whether a package still needs work after a restart.
 
-Run the checker and installer unit tests from `android/`.
+## Verification
+
+Run from `android/` with the Android SDK and the pinned dependencies available.
 
 ```sh
 ./gradlew :core:update:testDebugUnitTest :core:content:testDebugUnitTest
+./gradlew :core:update:connectedDebugAndroidTest
+./gradlew :core:update:connectedDebugAndroidTest -Pseerah.minifyUpdateAndroidTest=true
 ```
 
-The checker tests use the [host-generated signed fixtures](../../../tools/packages/README.md#android-test-fixtures), real file storage, and an intercepted HTTP client. The [update specification](../../../docs/design/v1-update-spec.md) describes the remaining Android and device gates.
+The isolated device test installs synthetic content v1 and uses a test-only HTTPS server to interrupt the v2 transfer, then verifies that the retry requests the remaining bytes and activates v2. Run on Android 14+ and Android 8–13 to exercise both schedulers. The production shell wiring and the physical-device acceptance checks are tracked in the [update specification](../../../docs/design/v1-update-spec.md). The [host fixture generator](../../../tools/packages/README.md#android-test-fixtures) provides the signed archives.
+
+The minification flag exercises R8 on the debuggable test target. Android Gradle Plugin disables optimization and obfuscation for that target.

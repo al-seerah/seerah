@@ -49,7 +49,11 @@ internal data class AcceptedUpdate(
 }
 
 @Serializable
-internal data class SavedUpdateState(val version: Int = STATE_VERSION, val accepted: AcceptedUpdate? = null)
+internal data class SavedUpdateState(
+    val version: Int = STATE_VERSION,
+    val accepted: AcceptedUpdate? = null,
+    val transfer: TransferPlan? = null,
+)
 
 internal class UnsupportedUpdateStateVersion : RuntimeException()
 
@@ -73,13 +77,15 @@ internal object UpdateStateSerializer : Serializer<SavedUpdateState> {
             require(version != null && !version.isString && version.content.matches(Regex("[1-9][0-9]*")))
             if (version.content != STATE_VERSION.toString()) throw UnsupportedUpdateStateVersion()
             val state = json.decodeFromJsonElement(SavedUpdateState.serializer(), root)
-            state.accepted?.let { accepted ->
-                require(accepted.serial > 0 && accepted.keyId.matches(Regex("[a-z0-9][a-z0-9-]{0,63}")))
-                require(SHA256_HEX.matches(accepted.fingerprint))
-                require(accepted.checkedAt.elapsedMillis >= 0)
-                require(accepted.checkedAt.bootCount == null || accepted.checkedAt.bootCount >= 0)
-                val bytes = accepted.bytes()
-                require(bytes.json.size in 1..MAX_INDEX_BYTES && bytes.signature.size == INDEX_SIGNATURE_BYTES)
+            state.accepted?.validate()
+            state.transfer?.let { plan ->
+                plan.approved.validate()
+                require(TRANSFER_ID.matches(plan.id) && TRANSFER_ID.matches(plan.attempt))
+                require(SHA256_HEX.matches(plan.offer))
+                require(plan.kinds.isNotEmpty() && plan.kinds.distinct() == plan.kinds)
+                require(plan.kinds.all { it == "content" || it == "map" })
+                require(plan.totalBytes in 1..(2L * Int.MAX_VALUE))
+                require(plan.partial == null || PART_NAME.matches(plan.partial.fileName))
             }
             return state
         } catch (exception: CharacterCodingException) {
@@ -89,6 +95,15 @@ internal object UpdateStateSerializer : Serializer<SavedUpdateState> {
         } catch (exception: IllegalStateException) {
             throw CorruptionException("Update state contains invalid data.", exception)
         }
+    }
+
+    private fun AcceptedUpdate.validate() {
+        require(serial > 0 && keyId.matches(Regex("[a-z0-9][a-z0-9-]{0,63}")))
+        require(SHA256_HEX.matches(fingerprint))
+        require(checkedAt.elapsedMillis >= 0)
+        require(checkedAt.bootCount == null || checkedAt.bootCount >= 0)
+        val raw = bytes()
+        require(raw.json.size in 1..MAX_INDEX_BYTES && raw.signature.size == INDEX_SIGNATURE_BYTES)
     }
 
     override suspend fun writeTo(t: SavedUpdateState, output: OutputStream) {

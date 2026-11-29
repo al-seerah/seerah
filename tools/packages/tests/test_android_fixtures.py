@@ -89,6 +89,7 @@ def test_checked_in_android_fixtures_verify_and_match_generator(tmp_path: Path):
         "trusted-keys.json",
         "valid-map-v1.zip",
         "valid-content-v1.zip",
+        "valid-content-v2.zip",
         "trial-rejected-map-v1.zip",
     ):
         committed_file = _FIXTURES_DIR / name
