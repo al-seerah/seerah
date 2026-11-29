@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 **Status** — D1–D3 approved by the owner on 2026-11-29. Phases 1–3 implement host tooling, the Android checker and installer contract, and resumable transfers. The pinned installer and updater unit suites pass, and the normal and minified debug smoke APKs build. See the [review report](egm-review-v1-update/consolidated_review_report.md).
 
-On 2026-11-29, the owner ran the isolated `:core:update` Android smoke test via ADB. `UpdateDeviceTest` passed (1 test in 3.176 s). It verified that an interrupted signed content download resumed from the saved byte offset and activated v2. Device model and APK minification mode still need confirmation for the device acceptance matrix. App shell integration is pending.
+On 2026-11-29, the owner ran the minified debug `:core:update` smoke APK manually via ADB on a Galaxy A54 (SM-A546E, Android 16). `UpdateDeviceTest` passed (1 test in 2.476 s), verifying that an interrupted signed content download resumed from the saved byte offset and activated v2 through the user-initiated JobScheduler path. The earlier 3.176 s manual pass had no confirmed build mode. The normal debug run on the A54, the Oppo A55 WorkManager run, the MatePad network restriction check, and app shell integration remain pending.
 
 ## Goal
 
