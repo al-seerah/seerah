@@ -29,6 +29,9 @@ enum class InvalidPackageCause {
     /** Valid manifest had a different [PackageKind] than requested by the caller. */
     UNEXPECTED_KIND,
 
+    /** Valid manifest had a different version than the caller expected. */
+    UNEXPECTED_VERSION,
+
     /** Extracted entry size, CRC-32, DEFLATE stream integrity, or SHA-256 digest mismatched. */
     PAYLOAD_INTEGRITY,
 

@@ -10,6 +10,7 @@ content/
   schema/content-package.schema.json  eight compiled JSON documents
   schema/content.schema.json          legacy JSON index during migration
   schema/manifest.schema.json         shared signed package manifest
+  schema/index.schema.json            producer schema for the signed update index
   example/content.yaml                synthetic draft corpus and phases
   example/world/                      baseline places, areas and sources
   example/years/                      dated changes and events, plus undated events

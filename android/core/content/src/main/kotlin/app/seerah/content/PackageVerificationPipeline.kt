@@ -15,6 +15,9 @@ internal data class VerifiedPackageStaging(
     val mapMetadata: MapMetadata?,
 )
 
+/** Manifest bytes already used for the installer's version, compatibility and space decisions. */
+internal class PackageManifestBytes(val manifest: ByteArray, val signature: ByteArray)
+
 /**
  * Coordinates verify-before-parse ZIP inspection, streaming extraction into [stagingDir], and
  * `data/map.json` + PMTiles v3 validation without trusting unverified bytes.
@@ -51,6 +54,7 @@ internal class PackageVerificationPipeline(
         channel: FileChannel,
         stagingDir: File,
         expectedKind: PackageKind? = null,
+        expectedBytes: PackageManifestBytes? = null,
     ): PackageResult<VerifiedPackageStaging> {
         val containerResult = StrictZipReader.inspectContainer(
             channel = channel,
@@ -87,6 +91,19 @@ internal class PackageVerificationPipeline(
         val rawManifestBytes = when (manifestBytesResult) {
             is PackageResult.Success -> manifestBytesResult.value
             is PackageResult.Failure -> return manifestBytesResult
+        }
+        if (expectedBytes != null &&
+            (
+                !rawManifestBytes.contentEquals(expectedBytes.manifest) ||
+                    !rawSig.contentEquals(expectedBytes.signature)
+                )
+        ) {
+            return PackageResult.Failure(
+                PackageFailure.InvalidPackage(
+                    InvalidPackageCause.INVALID_MANIFEST,
+                    "Signed manifest changed between installation checks and extraction.",
+                ),
+            )
         }
 
         // Critical invariant: verify Ed25519 signature over raw manifest.json BEFORE parsing JSON/UTF-8.

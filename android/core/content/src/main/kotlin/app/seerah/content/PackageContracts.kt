@@ -58,7 +58,13 @@ sealed interface KeyRingState {
     data class Invalid(val detail: String) : KeyRingState
 }
 
-/** Result of isolated single-key Ed25519 verification over raw `manifest.json` bytes. */
+/** Supplies the embedded key ring shared by package and index verification. */
+fun interface TrustedKeyRingSource {
+    /** Returns the current trusted public key identities and configuration status. */
+    fun currentKeyRing(): KeyRingState
+}
+
+/** Result of isolated single-key Ed25519 verification over raw document bytes. */
 sealed interface VerifyOutcome {
     /** Signature verified against the single isolated key [verifiedKeyId] ([verifiedPublicKeySha256]). */
     data class Verified(val verifiedKeyId: String, val verifiedPublicKeySha256: String) : VerifyOutcome
@@ -67,9 +73,9 @@ sealed interface VerifyOutcome {
     data class Failed(val failure: PackageFailure) : VerifyOutcome
 }
 
-/** Verifies raw 64-byte `manifest.sig` bytes against raw `manifest.json` bytes before parsing JSON. */
+/** Verifies a detached 64-byte Ed25519 signature over the exact manifest or index bytes. */
 interface Ed25519Verifier {
-    /** Verifies [rawSignature] over [rawManifestBytes] across isolated trusted key slots. */
+    /** Verifies [rawSignature] over [rawManifestBytes] across isolated trusted key slots before parsing. */
     fun verify(rawSignature: ByteArray, rawManifestBytes: ByteArray): VerifyOutcome
 }
 
@@ -106,9 +112,13 @@ interface PackageStorageMaintenance {
 /** Verifies, unpacks, and atomically activates local signed `.zip` packages. */
 interface PackageInstaller {
     /**
-     * Installs a signed package from local readable [archiveFile], optionally enforcing [expectedKind].
+     * Installs a signed package from [archiveFile], optionally enforcing [expectedKind] and [expectedVersion].
      */
-    suspend fun install(archiveFile: File, expectedKind: PackageKind? = null): PackageResult<InstalledPackageInfo>
+    suspend fun install(
+        archiveFile: File,
+        expectedKind: PackageKind? = null,
+        expectedVersion: Int? = null,
+    ): PackageResult<InstalledPackageInfo>
 }
 
 /** Abstracts filesystem free-space lookup so tests run without Android `StatFs`. */

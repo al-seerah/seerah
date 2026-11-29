@@ -1,4 +1,4 @@
-"""Deterministically generate golden signed ZIP fixtures for Android unit tests."""
+"""Generate golden package ZIPs or signed update indexes for Android tests."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -23,7 +24,7 @@ if str(_PACKAGES_SRC) not in sys.path:
 
 sys.path.insert(0, str(_REPO_ROOT / "tools/content/src"))
 
-from seerah_packages import archive, signing  # noqa: E402
+from seerah_packages import archive, index, signing  # noqa: E402
 
 # RFC 8032 Section 7.1 TEST 1 test vector (public test vector; never for production use).
 RFC8032_TEST1_SEED_HEX = "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"
@@ -37,6 +38,9 @@ FIXTURE_EXTENT = (33.0, 11.0, 61.0, 33.0)
 
 DEFAULT_FIXTURES_DIR = (
     _REPO_ROOT / "android" / "core" / "content" / "src" / "test" / "resources" / "fixtures"
+)
+DEFAULT_UPDATE_FIXTURES_DIR = (
+    _REPO_ROOT / "android" / "core" / "update" / "src" / "test" / "resources" / "fixtures"
 )
 
 
@@ -335,18 +339,19 @@ def generate_fixtures(out_dir: Path) -> None:
             path = source / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(doc), encoding="utf-8")
-        fixture = archive.pack_content(
-            source=source,
-            version=1,
-            min_app_version=1,
-            key_id=FIXTURE_KEY_ID,
-            private_key=private_key,
-            source_commit=FIXTURE_SOURCE_COMMIT,
-            allow_dirty=True,
-            out_dir=work,
-            created=FIXTURE_CREATED,
-        )
-        shutil.copyfile(fixture, out_dir / "valid-content-v1.zip")
+        for version in (1, 2):
+            fixture = archive.pack_content(
+                source=source,
+                version=version,
+                min_app_version=1,
+                key_id=FIXTURE_KEY_ID,
+                private_key=private_key,
+                source_commit=FIXTURE_SOURCE_COMMIT,
+                allow_dirty=True,
+                out_dir=work,
+                created=FIXTURE_CREATED,
+            )
+            shutil.copyfile(fixture, out_dir / f"valid-content-v{version}.zip")
 
         # 3. trial-rejected-map-v1.zip
         trial_data = work / "trial-map" / "data"
@@ -376,16 +381,111 @@ def generate_fixtures(out_dir: Path) -> None:
         )
 
 
+def _parity_cases(raw: bytes) -> dict[str, tuple[bool, bytes]]:
+    source = b"https://release.example/content.zip"
+    prefix = b'"serial": 1'
+    cases = {
+        "additive": (True, raw.replace(prefix, b'"future": {"items": [1e999, null]}, ' + prefix)),
+        "opaque-kind": (
+            True,
+            raw.replace(b'"packages": [', b'"packages": [{"kind":"future","size":[]},'),
+        ),
+        "year-one": (True, raw.replace(FIXTURE_CREATED.encode(), b"0001-01-01T00:00:00Z")),
+        "port-and-path": (True, raw.replace(source, b"https://127.0.0.1:8443/content%20v1.zip")),
+        "wrong-key-id": (False, raw.replace(b'"rfc8032-test-1"', b'"unrelated"')),
+        "wrong-format": (False, raw.replace(b'"format": 1', b'"format": 2')),
+        "duplicate-escaped": (False, raw.replace(prefix, b'"ser\\u0069al": 1, ' + prefix)),
+        "integer-fraction": (False, raw.replace(prefix, b'"serial": 1.0')),
+        "integer-exponent": (False, raw.replace(prefix, b'"serial": 1e0')),
+        "integer-string": (False, raw.replace(prefix, b'"serial": "1"')),
+        "integer-boolean": (False, raw.replace(prefix, b'"serial": true')),
+        "integer-overflow": (False, raw.replace(prefix, b'"serial": 2147483648')),
+        "app-version-overflow": (
+            False,
+            raw.replace(b'"min_app_version": 1', b'"min_app_version": 2147483648'),
+        ),
+        "json-constant": (False, raw.replace(prefix, b'"other": NaN, ' + prefix)),
+        "unpaired-surrogate": (False, raw.replace(prefix, b'"other": "\\uD800", ' + prefix)),
+        "invalid-date": (False, raw.replace(FIXTURE_CREATED.encode(), b"2026-02-29T00:00:00Z")),
+        "year-zero": (False, raw.replace(FIXTURE_CREATED.encode(), b"0000-01-01T00:00:00Z")),
+        "bom": (False, b"\xef\xbb\xbf" + raw),
+        "invalid-utf8": (False, raw.replace(prefix, b'"other": "\xff", ' + prefix)),
+        "url-user-info": (False, raw.replace(source, b"https://user@release.example/content.zip")),
+        "url-port": (False, raw.replace(source, b"https://release.example:65536/content.zip")),
+        "url-dot-segment": (
+            False,
+            raw.replace(source, b"https://release.example/a/%2E./content.zip"),
+        ),
+        "url-bad-escape": (False, raw.replace(source, b"https://release.example/content%XX.zip")),
+        "url-query": (False, raw.replace(source, source + b"?t=1")),
+    }
+    for depth in (31, 32):
+        field = b'"other": ' + b"[" * depth + b"null" + b"]" * depth + b", "
+        cases[f"nested-{depth + 1}"] = (depth == 31, raw.replace(prefix, field + prefix))
+    document = json.loads(raw)
+    document["packages"].reverse()
+    cases["reverse-kind-order"] = (True, archive.canonical_manifest_bytes(document))
+    document["packages"].append(document["packages"][0])
+    cases["duplicate-kind"] = (False, archive.canonical_manifest_bytes(document))
+    return cases
+
+
+def generate_update_fixtures(archive_dir: Path, out_dir: Path) -> None:
+    """Sign indexes from the exact archive bytes that the Android fixtures will serve."""
+    private_key = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(RFC8032_TEST1_SEED_HEX))
+    trusted = signing.load_trusted_keys(archive_dir / "trusted-keys.json")
+    with tempfile.TemporaryDirectory(prefix="seerah-index-fixtures-") as scratch:
+        config = Path(scratch) / "packages.json"
+        config.write_text(
+            json.dumps(
+                [
+                    {
+                        "archive": os.path.relpath(
+                            archive_dir / f"valid-{kind}-v1.zip", config.parent
+                        ),
+                        "urls": [f"https://release.example/{kind}.zip"],
+                    }
+                    for kind in index.KINDS
+                ]
+            ),
+            encoding="utf-8",
+        )
+        pair = index.create_index(
+            config,
+            channel="test",
+            serial=1,
+            key_id=FIXTURE_KEY_ID,
+            private_key=private_key,
+            trusted_keys=trusted,
+            created=FIXTURE_CREATED,
+        )
+    parity_dir = out_dir / "index-parity"
+    parity_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "valid-index-v1.json").write_bytes(pair.raw)
+    (out_dir / "valid-index-v1.sig").write_bytes(pair.signature)
+    expected = {}
+    for name, (accepted, raw) in sorted(_parity_cases(pair.raw).items()):
+        (parity_dir / f"{name}.raw").write_bytes(raw)
+        (parity_dir / f"{name}.sig").write_bytes(signing.sign_bytes(private_key, raw))
+        expected[name] = accepted
+    (parity_dir / "expected.json").write_bytes(archive.canonical_manifest_bytes(expected))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--out-dir",
         type=Path,
         default=DEFAULT_FIXTURES_DIR,
-        help=f"Output fixtures directory (default: {DEFAULT_FIXTURES_DIR})",
+        help=f"Package fixtures directory (default: {DEFAULT_FIXTURES_DIR})",
     )
+    parser.add_argument("--update-index-only", action="store_true")
+    parser.add_argument("--update-out-dir", type=Path, default=DEFAULT_UPDATE_FIXTURES_DIR)
     args = parser.parse_args()
-    generate_fixtures(args.out_dir)
+    if args.update_index_only:
+        generate_update_fixtures(args.out_dir, args.update_out_dir)
+    else:
+        generate_fixtures(args.out_dir)
 
 
 if __name__ == "__main__":

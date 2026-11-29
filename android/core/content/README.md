@@ -6,12 +6,13 @@ Offline package verification and installation module ([ADR 0003](../../../docs/a
 
 - **Models:** `PackageKind`, `PackageFileEntry`, `PackageManifest`, `InstalledPackageInfo`.
 - **Results and failures:** `PackageResult`, `PackageFailure` (`KeyRingNotConfigured`, `AppUpdateRequired`, `DowngradeOrSameVersion`, `UnsupportedReconstructedAreas`, `InsufficientStorage`, `InvalidPackage`, `IoFailure`), `InvalidPackageCause` (including `INVALID_CONTENT_PAYLOAD`).
-- **Contracts:** `TrustedPublicKey`, `KeyRingState`, `VerifyOutcome`, `Ed25519Verifier`, `InstalledPackageState`, `PackageStorage`, `PackageStorageMaintenance`, `PackageInstaller`, `AvailableSpaceProvider`, `AppVersionCodeProvider`, `PackageStorageLogger`.
+- **Contracts:** `TrustedPublicKey`, `KeyRingState`, `TrustedKeyRingSource`, `VerifyOutcome`, `Ed25519Verifier`, `InstalledPackageState`, `PackageStorage`, `PackageStorageMaintenance`, `PackageInstaller`, `AvailableSpaceProvider`, `AppVersionCodeProvider`, `PackageStorageLogger`.
 - **Content repository:** `ContentRepository`, `ContentState` (`Loading`, `NotInstalled`, `Ready`, `Error`), `ContentLookupResult` (`Loading`, `Found`, `NotFound`, `Error`).
 
 ## Verification guarantees
 
 - **Verify before parse:** Ed25519 `NO_PREFIX` signatures (`manifest.sig`, isolated per trusted key in Tink `KeysetHandle`) are verified against raw `manifest.json` bytes before any UTF-8 decoding or JSON parsing runs.
+- **Update installer contract:** An omitted expected version uses the normal install rules. A supplied version must match the signed manifest, and the map extraction checks that the signed manifest bytes still match those used for the install checks.
 - **Hardened ZIP reading:** Inspects EOCD, Central Directory, Local File Headers, raw ASCII entry paths, file modes, contiguous offset-0 layout, CRC-32 checksums, SHA-256 digests, and bounded `DEFLATE` streams over a single pinned `FileChannel`.
 - **Strict content payloads:** Decodes and cross-validates all eight compiled JSON entries (`meta.json`, `phases.json`, `sources.json`, `places.json`, `areas.json`, `routes.json`, `events.json`, `stories.json`), rejects nulls, unknown keys, missing references, parent cycles, and `related` DAG cycles, and streams verified entries straight into Room 3 without leaving unpacked JSON on disk.
 - **PMTiles v3 & `tile_schema: 1` checks:** Validates 127-byte headers, binary LEB128 directory entries, bounded metadata gzip streams, Goal 9 trial markers, and non-empty `reconstructed_areas` refusal without coupling to host build-pipeline provenance.

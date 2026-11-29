@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:versionCode="1">
+    <application android:networkSecurityConfig="@xml/seerah_update_network_security">
+        <activity android:name="app.seerah.update.UpdateTestActivity" android:exported="false" />
+    </application>
+</manifest>

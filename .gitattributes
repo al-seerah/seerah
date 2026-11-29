@@ -10,9 +10,11 @@
 *.pbf binary
 *.pmtiles binary
 *.png binary
+*.sig binary
 *.ttf binary
 *.webp binary
 *.zip binary
+android/core/update/src/test/resources/fixtures/index-parity/*.raw -text
 
 # Generated or copied files: collapsed in pull request diffs and left out of language stats.
 docs/prd/PRD-v0.2.ar.md linguist-generated=true
