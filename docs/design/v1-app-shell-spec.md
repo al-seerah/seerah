@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # v1 app shell and feature integration
 
-**Status** — Draft, revision 3, 2026-11-30. Revised after the [EGM review](egm-review-v1-app-shell/consolidated_review_report.md) (54 findings). The owner answered decisions D1–D15 on 2026-11-30; the specification as a whole is not yet approved. The owner set the scope on 2026-11-29: the v1 shell in one specification, built in phases. Feedback and analytics are v1 requirements, but they wait for their own open decisions and get a follow-up milestone (D5).
+**Status** — Approved by the owner on 2026-11-30 (revision 3). Revised after the [EGM review](egm-review-v1-app-shell/consolidated_review_report.md) (54 findings). The owner answered decisions D1–D15 on 2026-11-30. The owner set the scope on 2026-11-29: the v1 shell in one specification, built in phases. Feedback and analytics are v1 requirements, but they wait for their own open decisions and get a follow-up milestone (D5).
 
 ## Goal
 
@@ -70,7 +70,7 @@ The Penpot file **Design** holds the approved screens (owner approval, 2026-11-2
 
 ## Owner decisions
 
-The owner answered D1–D15 on 2026-11-30. The specification as a whole is not yet approved.
+The owner answered D1–D15 on 2026-11-30.
 
 | ID | Question | Decision | Effect |
 | --- | --- | --- | --- |
