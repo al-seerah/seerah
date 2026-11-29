@@ -257,11 +257,17 @@ internal class UpdateTransferCoordinator(
                     }
                 }
             }
-            lock.withLock {
+            val installNeeded = lock.withLock {
                 val saved = store.data.first()
                 val plan = saved.transfer?.takeIf { it.token(config.channel) == token && it.paused == null }
                     ?: return
-                if (pending(saved, plan).any { it.kind == work.entry.kind }) install(file, work.entry)
+                pending(saved, plan).any { it.kind == work.entry.kind }
+            }
+            // Verifying and unpacking a large archive must not block cancel or checks. The writer
+            // slot still fences this file, and the installer cleans up if cancellation stops it.
+            if (installNeeded) install(file, work.entry)
+            lock.withLock {
+                val plan = activePlan(token) ?: return
                 file.remove()
                 save(plan.copy(partial = null))
             }

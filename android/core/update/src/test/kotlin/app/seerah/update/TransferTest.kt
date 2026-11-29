@@ -233,6 +233,26 @@ class TransferTest {
     }
 
     @Test
+    fun cancelDoesNotWaitForARunningInstall() = runTest {
+        val harness = TransferHarness(backgroundScope, files.newFolder())
+        val installing = CompletableDeferred<Unit>()
+        harness.installGate = {
+            installing.complete(Unit)
+            awaitCancellation()
+        }
+        assertEquals(UpdateTransferResult.Started, harness.start())
+        val runner = async { harness.run(PackageSource { _, _, consume -> consume(body(200, harness.archive)) }) }
+        installing.await()
+        val file = harness.partial()
+        assertEquals(UpdateTransferResult.Cancelled, harness.coordinator.cancel())
+        runner.join()
+        assertEquals(TransferState.Cancelled, harness.state())
+        assertEquals(0, harness.installs)
+        assertNull(harness.store.data.value.transfer)
+        assertFalse(file.exists())
+    }
+
+    @Test
     fun connectivityStopCancelsTheWriterAndSameTokenRetryWaitsForCleanup() = runTest {
         val harness = TransferHarness(backgroundScope, files.newFolder())
         assertEquals(UpdateTransferResult.Started, harness.start())
@@ -306,6 +326,7 @@ private class TransferHarness(
     val scheduler = TestScheduler()
     var installed: InstalledPackageInfo? = null
     var installFailure: PackageFailure? = null
+    var installGate: suspend () -> Unit = {}
     var installs = 0
         private set
 
@@ -338,6 +359,7 @@ private class TransferHarness(
                 assertContentEquals(archive, archiveFile.readBytes())
                 assertEquals(PackageKind.CONTENT, expectedKind)
                 installFailure?.let { return PackageResult.Failure(it) }
+                installGate()
                 installs++
                 return PackageResult.Success(installed(requireNotNull(expectedVersion), key).also { installed = it })
             }
