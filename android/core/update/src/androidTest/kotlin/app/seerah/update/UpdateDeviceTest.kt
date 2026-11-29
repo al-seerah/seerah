@@ -40,6 +40,7 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
+import mockwebserver3.SocketEffect
 import okhttp3.OkHttpClient
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
@@ -130,7 +131,8 @@ class UpdateDeviceTest {
                         "/v1/test/index.sig" -> signature
 
                         "/content.zip" -> return when (archiveRequests.incrementAndGet()) {
-                            1 -> MockResponse.Builder().chunkedBody(Buffer().write(archive, 0, split), 512).build()
+                            1 -> MockResponse.Builder().body(Buffer().write(archive))
+                                .onResponseBody(SocketEffect.CloseSocket()).build()
 
                             2 -> if (request.headers["Range"] == "bytes=$split-") {
                                 MockResponse.Builder().code(206)
@@ -154,6 +156,8 @@ class UpdateDeviceTest {
                 assertEquals(archive.size.toLong(), offer.totalDownloadBytes)
                 assertEquals(UpdateTransferResult.Started, repository.startDownload(offer.id))
                 assertEquals(TransferState.Paused(TransferFailure.NETWORK, true), awaitTransfer())
+                val partial = File(context.noBackupFilesDir, "updates/test/archives").listFiles().orEmpty().single()
+                assertEquals(split.toLong(), partial.length(), "Saved partial archive size")
                 assertEquals(1, storage.currentInstalled(PackageKind.CONTENT)?.version)
                 val resumed = withTimeout(10_000) {
                     var result = repository.resumeDownload()
