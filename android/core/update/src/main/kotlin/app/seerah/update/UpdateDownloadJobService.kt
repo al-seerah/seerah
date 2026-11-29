@@ -11,8 +11,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
@@ -24,8 +22,8 @@ class UpdateDownloadJobService : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         val token = params.extras.transferToken() ?: return false
-        val notifications = UpdateNotifications(this)
-        setNotification(params, UPDATE_NOTIFICATION_ID, notifications.create(token), JOB_END_NOTIFICATION_POLICY_REMOVE)
+        val notifications = UpdateNotifications(this, token)
+        setNotification(params, UPDATE_NOTIFICATION_ID, notifications.initial, JOB_END_NOTIFICATION_POLICY_REMOVE)
         val task = mainScope.launch(start = CoroutineStart.LAZY) {
             try {
                 val platform = updateTransferPlatform(applicationContext)
@@ -33,16 +31,7 @@ class UpdateDownloadJobService : JobService() {
                 if (network == null) {
                     platform.transfers.interrupt(token, TransferFailure.NETWORK)
                 } else {
-                    val progress = launch {
-                        platform.state.mapNotNull { it.transfer.percent() }.distinctUntilChanged().collect { percent ->
-                            if (platform.transfers.mayRetry(token)) notifications.progress(token, percent)
-                        }
-                    }
-                    try {
-                        platform.run(token, network)
-                    } finally {
-                        progress.cancel()
-                    }
+                    platform.run(token, network, notifications)
                 }
             } catch (_: IOException) {
                 // Persisted authorization still fences any later callback.

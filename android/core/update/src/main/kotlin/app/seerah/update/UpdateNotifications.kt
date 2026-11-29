@@ -13,10 +13,13 @@ import java.util.Locale
 internal const val UPDATE_NOTIFICATION_ID = 41008
 private const val CHANNEL_ID = "seerah_package_updates"
 
-internal class UpdateNotifications(private val context: Context) {
+/** Builds the transfer notification for one attempt; channel, cancel action and builder are made once. */
+internal class UpdateNotifications(private val context: Context, private val token: TransferToken) {
     private val notifications = requireNotNull(context.getSystemService(NotificationManager::class.java))
+    private val format = NumberFormat.getIntegerInstance(Locale.forLanguageTag("ar-EG-u-nu-arab"))
+    private val builder: Notification.Builder
 
-    fun create(token: TransferToken, percent: Int? = null): Notification {
+    init {
         notifications.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
@@ -32,7 +35,7 @@ internal class UpdateNotifications(private val context: Context) {
             Intent(context, UpdateCancelReceiver::class.java).setData(address),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val builder = Notification.Builder(context, CHANNEL_ID)
+        builder = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(context.getString(R.string.update_download_title))
             .setOngoing(true)
@@ -40,19 +43,19 @@ internal class UpdateNotifications(private val context: Context) {
             .addAction(
                 Notification.Action.Builder(null, context.getText(R.string.update_download_cancel), cancel).build(),
             )
-            .setProgress(100, percent ?: 0, percent == null)
-        if (percent != null) {
-            val format = NumberFormat.getIntegerInstance(Locale.forLanguageTag("ar-EG-u-nu-arab"))
-            builder.setContentText(context.getString(R.string.update_download_progress, format.format(percent)))
-        }
-        return builder.build()
+            .setProgress(0, 0, true)
     }
 
+    /** The notification registered when the job or worker starts, before any progress is known. */
+    val initial: Notification = builder.build()
+
     @android.annotation.SuppressLint("MissingPermission")
-    fun progress(token: TransferToken, percent: Int) {
+    fun progress(percent: Int) {
+        builder.setProgress(100, percent, false)
+            .setContentText(context.getString(R.string.update_download_progress, format.format(percent)))
         // The system still tracks UIDT jobs if an Android 13+ user denies notifications.
         try {
-            notifications.notify(UPDATE_NOTIFICATION_ID, create(token, percent))
+            notifications.notify(UPDATE_NOTIFICATION_ID, builder.build())
         } catch (_: SecurityException) {
             // Optional updates to the already registered job notification.
         }

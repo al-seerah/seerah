@@ -8,10 +8,6 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import app.seerah.update.di.updateTransferPlatform
 import java.io.IOException
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.launch
 
 /** Foreground transfer entry point for Android 8–13. */
 class UpdateDownloadWorker(context: Context, workerParameters: WorkerParameters) :
@@ -29,8 +25,8 @@ class UpdateDownloadWorker(context: Context, workerParameters: WorkerParameters)
                 platform.transfers.interrupt(token, TransferFailure.INTERRUPTED)
                 return Result.success()
             }
-            val notifications = UpdateNotifications(applicationContext)
-            val notification = notifications.create(token)
+            val notifications = UpdateNotifications(applicationContext, token)
+            val notification = notifications.initial
             val foreground = if (Build.VERSION.SDK_INT >= 29) {
                 ForegroundInfo(UPDATE_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
             } else {
@@ -45,19 +41,8 @@ class UpdateDownloadWorker(context: Context, workerParameters: WorkerParameters)
                 platform.transfers.interrupt(token, TransferFailure.SCHEDULER)
                 return Result.failure()
             }
-            coroutineScope {
-                val progress = launch {
-                    platform.state.mapNotNull { it.transfer.percent() }.distinctUntilChanged().collect { percent ->
-                        if (platform.transfers.mayRetry(token)) notifications.progress(token, percent)
-                    }
-                }
-                try {
-                    val network = if (Build.VERSION.SDK_INT >= 28) this@UpdateDownloadWorker.network else null
-                    platform.run(token, network)
-                } finally {
-                    progress.cancel()
-                }
-            }
+            val network = if (Build.VERSION.SDK_INT >= 28) this.network else null
+            platform.run(token, network, notifications)
             Result.success()
         } catch (_: IOException) {
             Result.failure()

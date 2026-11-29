@@ -18,11 +18,13 @@ import app.seerah.update.UpdateDownloadScheduler
 import app.seerah.update.UpdateEligibility
 import app.seerah.update.UpdateHttpClient
 import app.seerah.update.UpdateIndexParser
+import app.seerah.update.UpdateNotifications
 import app.seerah.update.UpdatePackageTransport
 import app.seerah.update.UpdateRepository
 import app.seerah.update.UpdateRuntime
 import app.seerah.update.UpdateTransferCoordinator
 import app.seerah.update.createUpdateStateStore
+import app.seerah.update.percent
 import app.seerah.update.updateClient
 import dagger.Module
 import dagger.Provides
@@ -37,6 +39,10 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.launch
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 
@@ -108,7 +114,21 @@ internal class UpdatePlatform(
 ) {
     val state get() = repository.observeState()
 
-    suspend fun run(token: TransferToken, network: Network?) {
+    /** Runs [token]'s transfer on [network] and mirrors its progress into [notifications]. */
+    suspend fun run(token: TransferToken, network: Network?, notifications: UpdateNotifications) = coroutineScope {
+        val progress = launch {
+            state.mapNotNull { it.transfer.percent() }.distinctUntilChanged().collect { percent ->
+                if (transfers.mayRetry(token)) notifications.progress(percent)
+            }
+        }
+        try {
+            transfer(token, network)
+        } finally {
+            progress.cancel()
+        }
+    }
+
+    private suspend fun transfer(token: TransferToken, network: Network?) {
         val networkClient = if (network == null) {
             client
         } else {
