@@ -47,7 +47,7 @@ _TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z
 SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
 
 
-class IndexError(PackageError):
+class UpdateIndexError(PackageError):
     """An index, signature, or package configuration failed validation."""
 
 
@@ -84,13 +84,13 @@ def _unique_object(items: list[tuple[str, object]]) -> dict:
     result = {}
     for name, value in items:
         if name in result:
-            raise IndexError("JSON contains a duplicate object member")
+            raise UpdateIndexError("JSON contains a duplicate object member")
         result[name] = value
     return result
 
 
 def _reject_constant(_: str) -> None:
-    raise IndexError("JSON contains a non-JSON numeric constant")
+    raise UpdateIndexError("JSON contains a non-JSON numeric constant")
 
 
 def _read_integer_token(token: str) -> int | None:
@@ -101,13 +101,13 @@ def _read_integer_token(token: str) -> int | None:
 def _check_json_tree(value: object, depth: int = 0) -> None:
     if isinstance(value, str):
         if any(0xD800 <= ord(character) <= 0xDFFF for character in value):
-            raise IndexError("JSON contains an unpaired Unicode surrogate")
+            raise UpdateIndexError("JSON contains an unpaired Unicode surrogate")
         return
     if not isinstance(value, (dict, list)):
         return
     depth += 1
     if depth > MAX_JSON_DEPTH:
-        raise IndexError(f"JSON nesting exceeds {MAX_JSON_DEPTH} containers")
+        raise UpdateIndexError(f"JSON nesting exceeds {MAX_JSON_DEPTH} containers")
     if isinstance(value, dict):
         for key, item in value.items():
             _check_json_tree(key, depth)
@@ -127,50 +127,50 @@ def _parse_json(raw: bytes) -> object:
             parse_float=lambda _: None,
         )
     except (ValueError, RecursionError) as exc:
-        raise IndexError("expected valid UTF-8 JSON") from exc
+        raise UpdateIndexError("expected valid UTF-8 JSON") from exc
     _check_json_tree(document)
     return document
 
 
 def _integer(value: object, field: str, maximum: int) -> int:
     if type(value) is not int or not 1 <= value <= maximum:
-        raise IndexError(f"{field} must be an integer in 1..{maximum}")
+        raise UpdateIndexError(f"{field} must be an integer in 1..{maximum}")
     return value
 
 
 def _url(value: object) -> str:
     match = _INDEX_URL.fullmatch(value) if isinstance(value, str) else None
     if match is None:
-        raise IndexError("package URL must be absolute HTTPS with a valid ASCII path")
+        raise UpdateIndexError("package URL must be absolute HTTPS with a valid ASCII path")
     host, port, path = match.group("host", "port", "path")
     labels = host.split(".")
     if not all(_DNS_LABEL.fullmatch(label) for label in labels):
-        raise IndexError("package URL has an invalid hostname")
+        raise UpdateIndexError("package URL has an invalid hostname")
     if labels[-1].isdigit():
         try:
             ipaddress.IPv4Address(host)
         except ValueError as exc:
-            raise IndexError("package URL has an invalid IPv4 address") from exc
+            raise UpdateIndexError("package URL has an invalid IPv4 address") from exc
     if port is not None and not 1 <= int(port) <= 65535:
-        raise IndexError("package URL has an invalid port")
+        raise UpdateIndexError("package URL has an invalid port")
     if any(unquote(segment) in (".", "..") for segment in path.split("/")):
-        raise IndexError("package URL must not contain dot segments")
+        raise UpdateIndexError("package URL must not contain dot segments")
     return value
 
 
 def _urls(values: object) -> tuple[str, ...]:
     if not isinstance(values, list) or not values:
-        raise IndexError("package urls must be a non-empty array")
+        raise UpdateIndexError("package urls must be a non-empty array")
     urls = tuple(_url(item) for item in values)
     if len(set(urls)) != len(urls):
-        raise IndexError("package urls must be unique")
+        raise UpdateIndexError("package urls must be unique")
     return urls
 
 
 def _entry(item: dict, kind: str) -> PackageEntry:
     digest = item.get("sha256")
     if not isinstance(digest, str) or not SHA256_PATTERN.fullmatch(digest):
-        raise IndexError("package sha256 must be 64 lowercase hex digits")
+        raise UpdateIndexError("package sha256 must be 64 lowercase hex digits")
     return PackageEntry(
         kind,
         _integer(item.get("version"), "version", 1_000_000),
@@ -186,10 +186,10 @@ def _check_producer(document: dict, packages: list[PackageEntry]) -> None:
     error = next(Draft202012Validator(schema).iter_errors(document), None)
     if error is not None:
         field = ".".join(map(str, error.absolute_path)) or "index"
-        raise IndexError(f"{field}: {error.message}")
+        raise UpdateIndexError(f"{field}: {error.message}")
     kinds = [entry.kind for entry in packages]
     if kinds != sorted(kinds, key=KINDS.index):
-        raise IndexError("producer must list content before map")
+        raise UpdateIndexError("producer must list content before map")
 
 
 def verify_index(
@@ -203,42 +203,42 @@ def verify_index(
 ) -> SignedIndex:
     """Verify the exact signed bytes before decoding any fields and apply reader rules."""
     if not 1 <= len(raw) <= MAX_INDEX_BYTES:
-        raise IndexError(f"index.json must contain 1..{MAX_INDEX_BYTES} bytes")
+        raise UpdateIndexError(f"index.json must contain 1..{MAX_INDEX_BYTES} bytes")
     try:
         key_id = verify_signature_isolated(signature, raw, trusted_keys)
     except SigningError as exc:
-        raise IndexError("index.sig failed Ed25519 verification") from exc
+        raise UpdateIndexError("index.sig failed Ed25519 verification") from exc
     document = _parse_json(raw)
     if not isinstance(document, dict):
-        raise IndexError("index must be a JSON object")
+        raise UpdateIndexError("index must be a JSON object")
     if type(document.get("format")) is not int or document["format"] != 1:
-        raise IndexError("unsupported index format")
+        raise UpdateIndexError("unsupported index format")
     channel = document.get("channel")
     if channel not in CHANNELS or channel != expected_channel:
-        raise IndexError(f"expected index channel {expected_channel}")
+        raise UpdateIndexError(f"expected index channel {expected_channel}")
     serial = _integer(document.get("serial"), "serial", MAX_SERIAL)
     if serial < _integer(min_serial, "min serial", MAX_SERIAL):
-        raise IndexError("index serial is below the requested floor")
+        raise UpdateIndexError("index serial is below the requested floor")
     created = document.get("created")
     if not isinstance(created, str) or not _TIMESTAMP.fullmatch(created):
-        raise IndexError("created must be YYYY-MM-DDTHH:MM:SSZ in ASCII")
+        raise UpdateIndexError("created must be YYYY-MM-DDTHH:MM:SSZ in ASCII")
     validate_iso_timestamp(created)
     if document.get("key_id") != key_id:
-        raise IndexError("index key_id does not match its signing key")
+        raise UpdateIndexError("index key_id does not match its signing key")
     if not isinstance(document.get("packages"), list):
-        raise IndexError("packages must be an array")
+        raise UpdateIndexError("packages must be an array")
     packages = []
     seen = set()
     unknown = []
     for item in document["packages"]:
         if not isinstance(item, dict) or not isinstance(item.get("kind"), str):
-            raise IndexError("each package requires a string kind")
+            raise UpdateIndexError("each package requires a string kind")
         kind = item["kind"]
         if kind not in KINDS:
             unknown.append(kind)
             continue
         if kind in seen:
-            raise IndexError(f"duplicate package kind {kind}")
+            raise UpdateIndexError(f"duplicate package kind {kind}")
         seen.add(kind)
         packages.append(_entry(item, kind))
     if producer:
@@ -251,7 +251,7 @@ def read_bounded(path: Path, maximum: int) -> bytes:
     with path.open("rb") as stream:
         raw = stream.read(maximum + 1)
     if len(raw) > maximum:
-        raise IndexError(f"{path.name} exceeds its {maximum}-byte limit")
+        raise UpdateIndexError(f"{path.name} exceeds its {maximum}-byte limit")
     return raw
 
 
@@ -271,7 +271,7 @@ def measure_stream(
     while chunk := stream.read(min(STREAM_CHUNK_BYTES, limit - count + 1)):
         count += len(chunk)
         if count > limit:
-            raise IndexError("archive exceeds its byte limit")
+            raise UpdateIndexError("archive exceeds its byte limit")
         digest.update(chunk)
         if copy_to is not None:
             copy_to.write(chunk)
@@ -283,7 +283,7 @@ def _local_entry(path: Path, urls: tuple[str, ...], trusted: Sequence[TrustedKey
     with tempfile.TemporaryDirectory(prefix="seerah-sign-index-") as scratch:
         snapshot = Path(scratch) / "archive.zip"
         if not path.is_file():
-            raise IndexError(f"archive {path} is not a regular file")
+            raise UpdateIndexError(f"archive {path} is not a regular file")
         with path.open("rb") as source, snapshot.open("wb") as target:
             size, digest = measure_stream(source, MAX_RELEASE_FILE_BYTES, target)
         manifest = verify_package(snapshot, trusted_keys=trusted)
@@ -305,17 +305,17 @@ def create_index(
     """Build and self-verify an offline index from a local JSON archive configuration."""
     document = _parse_json(read_bounded(config, MAX_INDEX_BYTES))
     if not isinstance(document, list) or len(document) > len(KINDS):
-        raise IndexError("package configuration must be an array of up to two entries")
+        raise UpdateIndexError("package configuration must be an array of up to two entries")
     entries = []
     for item in document:
         if not isinstance(item, dict) or item.keys() != {"archive", "urls"}:
-            raise IndexError("each configuration entry must contain archive and urls")
+            raise UpdateIndexError("each configuration entry must contain archive and urls")
         archive_name = item["archive"]
         if not isinstance(archive_name, str) or not archive_name or "\x00" in archive_name:
-            raise IndexError("archive must be a relative local file path")
+            raise UpdateIndexError("archive must be a relative local file path")
         path = Path(archive_name)
         if path.is_absolute():
-            raise IndexError("archive must be relative to the configuration")
+            raise UpdateIndexError("archive must be relative to the configuration")
         entries.append(_local_entry(config.parent / path, _urls(item["urls"]), trusted_keys))
     entries.sort(key=lambda entry: KINDS.index(entry.kind))
     raw = canonical_manifest_bytes(
@@ -341,7 +341,7 @@ def write_pair(directory: Path, pair: SignedIndex) -> None:
     """Write the verified bytes into a clean staging or publication directory."""
     directory.parent.mkdir(parents=True, exist_ok=True)
     if os.path.lexists(directory):
-        raise IndexError(f"index output already exists: {directory}")
+        raise UpdateIndexError(f"index output already exists: {directory}")
     with tempfile.TemporaryDirectory(dir=directory.parent, prefix=".seerah-index-") as scratch:
         staged = Path(scratch)
         (staged / "index.json").write_bytes(pair.raw)

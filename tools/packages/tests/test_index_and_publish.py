@@ -205,7 +205,7 @@ def test_reader_accepts_future_fields_and_producer_refuses_them(key):
     signature = signing.sign_bytes(key[0], raw)
     kwargs = {"trusted_keys": [key[1]], "expected_channel": "test"}
     assert index.verify_index(raw, signature, **kwargs).serial == 1
-    with pytest.raises(index.IndexError, match="Additional properties"):
+    with pytest.raises(index.UpdateIndexError, match="Additional properties"):
         index.verify_index(raw, signature, producer=True, **kwargs)
 
 
