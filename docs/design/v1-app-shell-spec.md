@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # v1 app shell and feature integration
 
-**Status** — Draft, revision 2, 2026-11-29. Revised after the [EGM review](egm-review-v1-app-shell/consolidated_review_report.md) (54 findings). Not approved. Decisions D1–D15 wait for the owner. The owner set the scope on 2026-11-29: the v1 shell in one specification, built in phases, with the first-launch delivery kept open as a decision. Feedback and analytics are v1 requirements, but they wait for their own open decisions and get a follow-up milestone (D5).
+**Status** — Draft, revision 3, 2026-11-30. Revised after the [EGM review](egm-review-v1-app-shell/consolidated_review_report.md) (54 findings). The owner answered decisions D1–D15 on 2026-11-30; the specification as a whole is not yet approved. The owner set the scope on 2026-11-29: the v1 shell in one specification, built in phases. Feedback and analytics are v1 requirements, but they wait for their own open decisions and get a follow-up milestone (D5).
 
 ## Goal
 
@@ -59,7 +59,8 @@ The Penpot file **Design** holds the approved screens (owner approval, 2026-11-2
 | Year & follow-along | `Year / Year picker`, `Year / Year page · ١ هـ` | 2 |
 | Year & follow-along | `Follow-along / Resume sheet`, `Follow-along / Return to story after exploring` | 4 |
 | Offline & updates | `Offline / Content on device`, `Offline / Update downloading`, `Offline / Update verifying`, `Offline / Update done`, `Offline / Update paused`, `Offline / Not enough space` | 5 |
-| Onboarding & download | `Onboarding / Welcome`, `Onboarding / Download content`, `Onboarding / Downloading (option A · wait)`, `Onboarding / Downloading (option B · start while downloading)`, `Onboarding / No connection on first download` | 5, after D1 |
+| Onboarding & download | `Onboarding / Welcome`, `Onboarding / Download content`, `Onboarding / Downloading (option A · wait)`, `Onboarding / No connection on first download` | 5 |
+| Onboarding & download | `Onboarding / Downloading (option B · start while downloading)` | Not built (D1) |
 | Feedback & settings | `Settings`, `Settings / Sources and editions`, `Settings / Privacy and analytics` | 5 |
 | Feedback & settings | `Feedback / Empty`, `Ready to send`, `Sending`, `Sent`, `Failed` | Follow-up (D5) |
 | Later (after v1) | `Later / Search · …` | Not built: search is out of v1 |
@@ -67,31 +68,33 @@ The Penpot file **Design** holds the approved screens (owner approval, 2026-11-2
 
 **Missing from the design:** a presentation for events and places outside the map ([ADR 0005](../adr/0005-content-model-exploration-and-story.md), [exploration and story](exploration-and-story.md#visibility)), the notification permission request, the user data recovery screen, phone landscape, and tablet portrait. This spec proposes each below. The owner may want Penpot boards for them first.
 
-## Decisions for the owner
+## Owner decisions
 
-Each decision blocks the phase named in its last column. Proposals are suggestions only.
+The owner answered D1–D15 on 2026-11-30. The specification as a whole is not yet approved.
 
-| ID | Question | Options | Proposal | Blocks |
-| --- | --- | --- | --- | --- |
-| D1 | **First launch.** How do the first packages reach the phone? ([open decision](../open-decisions.md)) | (a) Download both at setup, then start (Penpot option A). (b) Download both, start with content while the map finishes (option B). (c) Bundle both with install-time Play Asset Delivery. (d) Ship the small content package inside the APK and download the map. | See the comparison below. | Phase 5 |
-| D2 | **Timeline range.** The Penpot time bar runs from the birth to the death. The compiler derives the range from dated content (`min_timeline_point`, `max_timeline_point` in [`compiler.py`](../../tools/content/src/seerah_content/compiler.py)). | (a) Keep the derived range. v1 shows only the years its content covers. No change. (b) Add an authored range field to the content schema, compiler, parser and model, so years outside the content show "no events added for this year yet". `TimelineAxis.buildBuckets` already accepts wider bounds. | (a) for v1. (b) costs a schema change in its own spec. | Phase 2 |
-| D3 | **Reading progress.** The index shows "قرأت ٤٥٪" and marks for complete (مكتمل), in progress (قيد القراءة) and skipped (تم تجاوزها). The acceptance check says progress is restored. Nothing defines the marks. | (a) Event complete when all its situations were opened; in progress when some were; a phase is skipped when it is `skippable` and the user chose skip. (b) Event complete when opened. (c) Progress is the story steps reached (`flatIndex` of `totalSteps`). (d) No marks in v1; restore only place, time and bookmark. This conflicts with the acceptance check. | Owner's definition. Each option stores data on the device only. | Phase 3 |
-| D4 | **Penpot features the requirements do not list**, such as copy and share in the reader, text settings and map options. | (a) Build features that only change the display (text settings, map options, layer toggle). Copy and share wait for the [asset rights inventory](../open-decisions.md), because content is all rights reserved ([ADR 0006](../adr/0006-open-source-code-and-closed-content.md)). (b) Build all of them now, with the source always attached to copied or shared text. (c) Build only display features and drop copy and share from v1. | (a). | Phase 3 |
-| D5 | **Feedback and analytics.** Both are v1 requirements. The tool, the data and the delivery are open decisions. | (a) A follow-up milestone, started when those decisions are made. This milestone collects and sends nothing. (b) Design-only work now (no screens built). | (a). The roadmap gets the follow-up milestone. | — |
-| D6 | **Devices.** The Oppo A55 and MatePad 11.5 are unavailable. | (a) Check phones on the Galaxy A54 against ADR 0002's mid-range targets, and tablets on an emulator for layout only. List what stays unverified (below) and check it when the devices return. (b) Wait for the devices. | (a). | Phases 2–5 |
-| D7 | **Startup view.** What a fresh install, or a session that cannot be restored, shows first. The [user data spec](v1-userdata-spec.md#restoring-a-session) leaves this to the shell. Nothing about content may be hard-coded. | (a) The earliest timeline point at a wide shot of the whole map. (b) The first event in the first phase, at its documented precision. (c) A start point the package declares (a schema change). | (a): it needs no new data. | Phase 2 |
-| D8 | **The map in the real app.** The rule `enforceMapOnlyInBenchmark` keeps `:core:map` out of every build except `benchmark`, while the map trial waits for the Oppo A55 and MatePad checks. | (a) Close the trial for v1 with the A54 results, remove the rule, and keep `check_no_trial_code.py` for release. (b) Keep the trial open, replace the rule with one that keeps only trial code out of release, and keep the `benchmark` build type for the pending measurements on a separate application class. (c) Waive the remaining trial checks. | (b): it keeps the pending measurements valid. | Phase 2 |
-| D9 | **Content for development.** Screens need content before the key ceremony. ADR 0007 decision 10 plans a debug-only unsigned preview of a content folder. The key guard rejects test keys in `src/debug`, and the owner's `.test` build is a debug build. | (a) Build ADR 0007's unsigned preview in a separate `preview` build type that never ships, with a new release guard. (b) A signed test path with a project test key in that `preview` build type only. This needs an ADR 0007 note. | (a): it follows the accepted ADR. | Phase 1 |
-| D10 | **Content for performance checks.** Release builds ship an empty key ring until the key ceremony, so they cannot install real content. | (a) Hold the key ceremony before Phase 2. (b) Measure in the `benchmark` build type with a benchmark-only key ring and a guard. (c) Measure with synthetic overlays sized like v1 (number of labels, markers and routes from the private content index). | Owner's call. (a) also unblocks Phase 5. | Phase 2 |
-| D11 | **Story-mode details** ([open decision](../open-decisions.md)). | What happens at the last step; how the user leaves a story; whether starting a story from another event replaces the bookmark (ask first, or replace); what "Follow the story" does on an event with no scene, or with scenes in several stories. | Last step: show "end of story" with Exit. Replacing a bookmark: ask first. No scene: hide the button. Several stories: open the first by story order. | Phase 4 |
-| D12 | **Notification permission** (Android 13+). The [update spec](v1-update-spec.md) hands the request to the shell. No board exists. | (a) Ask on the first tap of a download. If refused, the download still runs and progress shows in the app. (b) Ask at first launch. | (a). | Phase 5 |
-| D13 | **Month choice on the time bar.** The requirements put "choosing months directly" out of v1, but time moves by month where a source gives it ([requirements](../requirements.md#map-and-time)). | (a) The time bar and year picker choose years only. Months appear only through an opened event or a story step. (b) Within a year, the bar also steps through the sourced months. | (a). | Phase 2 |
-| D14 | **Board states without data.** "Change order unknown" (every event has a required `order` of at least 1), "No more detail at this zoom" (no rule or note exists), "Birth · time range" (dates have no range form; long ranges are an [open decision](../open-decisions.md)), "Start of prophethood" (depends on D2). | (a) Not built in v1. (b) Each gets its own schema spec first. | (a). | Phase 2 |
-| D15 | **Where the live state lives.** Two features need it, and features cannot depend on each other ([Live state](#live-state)). | (a) A new module `:core:session` (Android library on `:core:domain`, `:core:content` and `:core:userdata`), recorded as a note in ADR 0003. (b) An interface in `:core:domain` with the implementation in `:app`. This adds coroutines to the pure rules module. | (a). | Phase 2 |
+| ID | Question | Decision | Effect |
+| --- | --- | --- | --- |
+| D1 | **First launch.** How do the first packages reach the phone? | (a) Download both at setup, then start (Penpot option A). The other options were: start with content while the map downloads, Play Asset Delivery, and content inside the APK with the map downloaded. | Phase 5 builds `Onboarding / Welcome`, `Download content`, `Downloading (option A · wait)` and `No connection on first download`. Option B's board is not built. |
+| D2 | **Timeline range.** The Penpot time bar runs from the birth to the death. The compiler derives the range from dated content (`min_timeline_point`, `max_timeline_point` in [`compiler.py`](../../tools/content/src/seerah_content/compiler.py)). | (a) Keep the derived range. v1 shows only the years its content covers. | No change to the content format. |
+| D3 | **Reading progress.** What the index marks mean: complete (مكتمل), in progress (قيد القراءة), skipped (تم تجاوزها), and the percentage. | (a) An event is complete when the user has opened all its situations, and in progress when some were opened. An event without situations is complete when opened. A phase is skipped when it is `skippable` and the user chose to skip it. A phase's percentage is its complete events over all its events. | Phase 3 adds a progress file on the device only. |
+| D4 | **Penpot features the requirements do not list.** | (b) Build all of them in v1: copy and share in the reader, text settings, map options and the layer toggle. Copied or shared text always carries its source. | Phase 3 builds copy and share. The [asset rights inventory](../open-decisions.md) is still open, so the share text and its source format are checked again when it is decided. |
+| D5 | **Feedback and analytics.** | (a) A follow-up milestone, started when their open decisions are made. This milestone collects and sends nothing. | The roadmap lists the follow-up milestone. |
+| D6 | **Devices.** | All three test devices are available again: the Oppo A55, the Galaxy A54 and the Huawei MatePad 11.5. | Every phase checks on all three, against [ADR 0002](../adr/0002-proposed-stack.md)'s target for each device. |
+| D7 | **Startup view.** What a fresh install, or a session that cannot be restored, shows first. | (a) The earliest timeline point, at a wide shot of the whole map. | No new data needed. |
+| D8 | **The map in the real app.** `enforceMapOnlyInBenchmark` keeps `:core:map` out of every build except `benchmark`. | (b) Keep the map trial open. Replace the rule with one that keeps only trial code out of release. Keep the `benchmark` build type, on its own application class, for the trial's pending Oppo A55 and MatePad measurements, which can now run. | Phase 2 changes the rule, ADR 0007's note and `android/README.md`. |
+| D9 | **Content for development** before the key ceremony. | (a) ADR 0007 decision 10's unsigned preview of a content folder, in a separate `preview` build type that never ships, with a new release guard. | Phase 1. No test key in any build. |
+| D10 | **Content for performance checks.** Release builds ship an empty key ring until the key ceremony. | (a) Hold the key ceremony before Phase 2. | The [signing runbook](../signing-runbook.md) ceremony is a dependency of Phase 2. It also unblocks Phase 5's update checks. |
+| D11 | **Story-mode details.** | As proposed: the last step shows "end of story" with Exit. Starting a story that would replace the saved bookmark asks first. "Follow the story" is hidden on an event with no scene. An event with scenes in several stories opens the first story by story order. | Phase 4. |
+| D12 | **Notification permission** (Android 13+). | (a) Ask on the first download tap. If refused, the download still runs and progress shows in the app. | Phase 5. |
+| D13 | **Month choice on the time bar.** | (a) The time bar and year picker choose years only. Months appear only through an opened event or a story step. | Phase 2. |
+| D14 | **Board states without data:** "Change order unknown", "No more detail at this zoom", "Birth · time range", "Start of prophethood". | (a) Not built in v1. | They come later with the data they need. |
+| D15 | **Where the live state lives.** | (a) A new module `:core:session` (Android library on `:core:domain`, `:core:content` and `:core:userdata`), recorded as a note in ADR 0003. | Phase 2 creates it and adds the note. |
 
 **Decisions that stay open.** Backup and restore after reinstall stays an [open decision](../open-decisions.md). Until it is made, the backup and data-transfer rules are written explicitly: content stays excluded, and every new user data file follows the platform default, as the explore session does today. How the app explains reconstructed terrain also stays open.
 
-### D1 comparison
+### D1 comparison (record)
+
+The comparison the owner saw before choosing (a).
 
 | | (a) Download, wait | (b) Download, start early | (c) Play Asset Delivery | (d) Content in APK, map downloaded |
 | --- | --- | --- | --- | --- |
@@ -143,7 +146,7 @@ Startup has two inputs: the content state from `ContentRepository.observeContent
 
 | Content | Map | Shown |
 | --- | --- | --- |
-| Not installed | Any | The first-launch flow (D1). Before Phase 5, an interim "no content installed" screen that says how to install a package in development builds |
+| Not installed | Any | The first-launch flow: download both, then start (D1). Before Phase 5, an interim "no content installed" screen that says how to install a package in development builds |
 | Loading | Any | The loading state |
 | Ready | Ready | The shell, after restore |
 | Ready | Not installed or broken | The shell. Reading and the index work; the map area shows the map's download or repair state |
@@ -255,7 +258,7 @@ Each phase ends with its tests, a documentation review, a device check per D6 an
 - `:core:navigation` keys and `:core:ui` pieces as they are first used: dates (below), certainty notes, citations, the Arabic-Indic digit formatter.
 - `:feature:explore`: top bar, time bar and year summary, year picker and year page, empty year with previous and next event (`TimelineAxis`), layer toggle and map options, place sheets, event card, verse and place, certainty states.
 - `:benchmarks`: startup and map Macrobenchmarks and Baseline Profiles ([ADR 0003](../adr/0003-v1-architecture-and-modules.md#module-layout), [ADR 0004](../adr/0004-build-and-quality-tooling.md)).
-- Checks: a unit test for each snapshot-to-scene mapping; screenshot tests of the screens with a map slot that shows a fixed image, because `SeerahMap` cannot run under Robolectric; release measurements on the Galaxy A54 against the mid-range targets with the D10 content.
+- Checks: a unit test for each snapshot-to-scene mapping; screenshot tests of the screens with a map slot that shows a fixed image, because `SeerahMap` cannot run under Robolectric; release measurements on the Oppo A55, Galaxy A54 and MatePad 11.5, each against its ADR 0002 targets, with real signed content after the key ceremony (D10). The tablet's widest half-screen width is measured here for the [map pipeline](v1-map-pipeline-spec.md).
 
 | `:core:ui` date format | Example (synthetic) |
 | --- | --- |
@@ -269,8 +272,8 @@ Every `CertaintyNote` type (`EndOfYearView`, `DatePrecisionYearOnly`, `DateAppro
 
 ### Phase 3: index and reader
 
-- `:feature:index`: phases and events, the resume card, the places list, and the marks per D3.
-- `:feature:event`: the event and its situations, original text first, excerpt and full narration, explanation on request, narration and verse source sheets, editorial text styled apart, loading and failure states, text settings, the off-map card. Copy and share per D4.
+- `:feature:index`: phases and events, the resume card, the places list, and the progress marks as D3 defines them, stored in a progress file on the device.
+- `:feature:event`: the event and its situations, original text first, excerpt and full narration, explanation on request, narration and verse source sheets, editorial text styled apart, loading and failure states, text settings, the off-map card, and copy and share (D4): the copied or shared text always carries its source.
 - Checks: screenshot tests including `Reading / Text size 200% · test`; a TalkBack pass over the index, the places list and the reader.
 
 ### Phase 4: follow-along
@@ -282,9 +285,9 @@ Every `CertaintyNote` type (`EndOfYearView`, `DatePrecisionYearOnly`, `DateAppro
 
 - `:feature:settings`: content on device, the update flow (available, downloading, installing, done, paused, not enough space), sources and editions, the open-source and map notices (map credits from `map.json`, fonts, MapLibre, Natural Earth; [ADR 0009](../adr/0009-map-data-pipeline.md)), and the privacy text that says the update host sees the address and time of each check ([ADR 0008](../adr/0008-update-hosting-and-index.md)).
 - The update spec's shell integration: build-time index URL and channel; the `.test` application ID suffix and its own CI artifact; the HTTPS configuration in the merged manifest; the no-backup path confirmed; a check that Play builds read only `stable`; the APK guards on the integrated build; the WorkManager initializer's start-up cost measured.
-- The notification request per D12, and first launch per D1.
-- Dependencies: the key ceremony and a `test` channel with a published index.
-- Checks: the update flow against the `test` channel on the Galaxy A54, including Cancel in the notification during an install; a cold restart in airplane mode after an update.
+- The notification request on the first download tap (D12), and first launch: download both, then start (D1). The first-launch download uses `checkNow()` and `startDownload()`, because `checkIfDue()` skips under Data Saver.
+- Dependencies: the key ceremony (held before Phase 2, D10) and a `test` channel with a published index.
+- Checks: the update flow against the `test` channel on all three devices, including the WorkManager path on the Oppo A55 (Android 13), the MatePad network restrictions, and Cancel in the notification during an install; a cold restart in airplane mode after an update.
 
 ### Files in scope
 
@@ -312,9 +315,9 @@ Each phase adds its tests under the module's `src/test` and `src/androidTest`, a
 | A content update arrives by user choice without an app release | 5 |
 | Feedback and analytics | Follow-up milestone (D5) |
 
-### What stays unverified under D6 (a)
+### Devices
 
-The low-end targets on the Oppo A55; Android 8–13 and the WorkManager download path; tablet performance and the widest half-screen width on the MatePad 11.5; MatePad network restrictions. Each is checked when its device returns.
+All three test devices are available (D6). Each phase checks on the Oppo A55 (low-end, Android 13), the Galaxy A54 (mid-range, Android 16) and the Huawei MatePad 11.5 (tablet), against [ADR 0002](../adr/0002-proposed-stack.md)'s target for each. Tablet portrait and phone landscape are checked on the real devices.
 
 ## Alternatives considered
 
@@ -326,6 +329,7 @@ The low-end targets on the Oppo A55; Android 8–13 and the WorkManager download
 | Rotation | Activity handles size changes | Recreate and restore the map (reload cost on every rotation) |
 | Label images | MapLibre's image store, cache only if measured | An app cache from the start (memory with no measured need) |
 | Development content | ADR 0007's unsigned preview (D9) | A signed test key (needs guards and an ADR note) |
+| First launch | Download both, then start (D1) | Start while the map downloads; Play Asset Delivery; content inside the APK |
 | Phasing | Five phases by user-visible area | One large change (hard to review); one phase per module (no screen works until the end) |
 
 ## Risks
@@ -333,7 +337,7 @@ The low-end targets on the Oppo A55; Android 8–13 and the WorkManager download
 | Risk | Handling |
 | --- | --- |
 | Label images use too much memory against the 200 MB target | Measured in Phase 2; a cache and fewer labels per zoom if needed |
-| Performance on the low-end phone is unknown | Listed as unverified under D6 until the Oppo A55 returns |
+| Performance on the low-end phone misses its target | Measured on the Oppo A55 in Phase 2, with Baseline Profiles in place |
 | The code drifts from Penpot | Each phase cites boards; screenshot tests catch later drift |
 | Penpot's token export is not strict DTCG | The script handles the observed format; the hand-kept fallback is ready |
 | A test key reaches a shipped build | D9 avoids test keys; the guards run on every release APK |

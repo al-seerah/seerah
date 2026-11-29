@@ -79,6 +79,7 @@ Constraints:
     - *Note (owner, 2026-11-14):* the `benchmark` build type, release-like and never published, may also load unsigned trial map files for the map trial ([specification](../design/map-trial-build.md)); `release` keeps no unsigned path.
     - *Note (2026-11-17):* no development-only path in `release` is enforced by three things together: the trial code lives only in the `benchmark` source set, the Gradle rule `enforceMapOnlyInBenchmark` keeps `:core:map` out of other build types, and the manifest guard [`check_no_trial_code.py`](../../tools/android/check_no_trial_code.py) fails when a release APK declares a trial component.
 11. **First launch:** whether an initial content package ships inside the APK or is downloaded on first launch stays [an open decision](../open-decisions.md). The format serves both: a bundled package is verified exactly like a downloaded one.
+    - *Note (owner, 2026-11-30):* decided in the [v1 app shell specification](../design/v1-app-shell-spec.md) (D1): both packages are downloaded at setup, and the app starts once both are installed.
 
 **Not in scope:** delta updates, more than one publisher, signed revocation, hosting and the update index ([ADR 0008](0008-update-hosting-and-index.md)), the map pipeline (ADR 0009).
 
