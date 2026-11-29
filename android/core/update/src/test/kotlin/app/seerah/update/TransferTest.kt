@@ -21,10 +21,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Rule
@@ -228,6 +230,65 @@ class TransferTest {
         runner.join()
         assertFalse(file.exists())
         assertEquals(0, harness.installs)
+    }
+
+    @Test
+    fun connectivityStopCancelsTheWriterAndSameTokenRetryWaitsForCleanup() = runTest {
+        val harness = TransferHarness(backgroundScope, files.newFolder())
+        assertEquals(UpdateTransferResult.Started, harness.start())
+        val token = harness.token()
+        val running = RunningUpdateJobs()
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val interrupted = launch(start = CoroutineStart.LAZY) {
+            harness.coordinator.run(
+                token,
+                PackageSource { _, _, _ ->
+                    entered.complete(Unit)
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        withContext(NonCancellable) { release.await() }
+                    }
+                },
+            )
+        }
+        running.start(token, interrupted)
+        interrupted.start()
+        entered.await()
+
+        val retried = CompletableDeferred<Unit>()
+        val retryToken = token.copy()
+        val retry = launch(start = CoroutineStart.LAZY) {
+            harness.coordinator.run(
+                retryToken,
+                PackageSource { _, offset, consume ->
+                    assertEquals(0L, offset)
+                    retried.complete(Unit)
+                    consume(body(200, harness.archive))
+                },
+            )
+        }
+        try {
+            // The platform delivers stop with a different callback object carrying the same token.
+            running.stop(token.copy())
+            assertTrue(interrupted.isCancelled)
+            assertTrue(harness.coordinator.mayRetry(retryToken))
+            running.start(retryToken, retry)
+            retry.start()
+            testScheduler.runCurrent()
+            assertFalse(retried.isCompleted)
+            assertFalse(retry.isCompleted)
+        } finally {
+            release.complete(Unit)
+        }
+        interrupted.join()
+        retry.join()
+        assertFalse(running.removeIfOwner(token, interrupted))
+        assertTrue(running.removeIfOwner(token, retry))
+        assertTrue(retried.isCompleted)
+        assertEquals(TransferState.Complete, harness.state())
+        assertEquals(1, harness.installs)
     }
 }
 

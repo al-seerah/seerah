@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 @RequiresApi(34)
 class UpdateDownloadJobService : JobService() {
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val running = mutableMapOf<JobParameters, Job>()
+    private val running = RunningUpdateJobs()
 
     override fun onStartJob(params: JobParameters): Boolean {
         val token = params.extras.transferToken() ?: return false
@@ -47,20 +47,19 @@ class UpdateDownloadJobService : JobService() {
             } catch (_: IOException) {
                 // Persisted authorization still fences any later callback.
             } finally {
-                if (running[params] === coroutineContext.job) {
-                    running.remove(params)
+                if (running.removeIfOwner(token, coroutineContext.job)) {
                     jobFinished(params, false)
                 }
             }
         }
-        running.put(params, task)?.cancel()
+        running.start(token, task)
         task.start()
         return true
     }
 
     override fun onStopJob(params: JobParameters): Boolean {
-        running.remove(params)?.cancel()
         val token = params.extras.transferToken() ?: return false
+        running.stop(token)
         val transfers = updateTransferPlatform(applicationContext).transfers
         val retry = params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY && transfers.mayRetry(token)
         if (!retry) transfers.stopped(token, TransferFailure.INTERRUPTED)
@@ -72,4 +71,25 @@ class UpdateDownloadJobService : JobService() {
         mainScope.cancel()
         super.onDestroy()
     }
+}
+
+/** Tracks callbacks on the service's main thread using the attempt token carried across Binder. */
+internal class RunningUpdateJobs {
+    private val jobs = mutableMapOf<TransferToken, Job>()
+
+    fun start(token: TransferToken, job: Job) {
+        jobs.put(token, job)?.cancel()
+    }
+
+    fun stop(token: TransferToken) {
+        jobs.remove(token)?.cancel()
+    }
+
+    fun removeIfOwner(token: TransferToken, job: Job): Boolean {
+        if (jobs[token] !== job) return false
+        jobs.remove(token)
+        return true
+    }
+
+    fun clear() = jobs.clear()
 }

@@ -9,6 +9,7 @@ import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
@@ -185,6 +186,7 @@ internal class UpdateTransferCoordinator(
             if (owner != null || activePlan(token) == null) {
                 false
             } else {
+                job.ensureActive()
                 owner = Writer(token, job)
                 true
             }

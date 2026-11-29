@@ -460,6 +460,17 @@ def test_recovery_rejects_compromised_public_bytes_under_a_new_id(key):
         publish._check_recovery(recovery, [renamed])
 
 
+def test_recovery_rejects_fresh_public_bytes_under_the_compromised_id(key):
+    trusted_key = key[1]
+    replacement = _key(trusted_key.key_id)[1]
+    assert replacement.public_key_bytes != trusted_key.public_key_bytes
+    recovery = publish.KeyRecovery(
+        [trusted_key], trusted_key.key_id, hashlib.sha256(trusted_key.public_key_bytes).hexdigest()
+    )
+    with pytest.raises(publish.PublishError, match="target must exclude"):
+        publish._check_recovery(recovery, [replacement])
+
+
 def test_cloudflare_adapter_checks_and_uses_actual_production_branch(monkeypatch, tmp_path):
     site = publish.PagesSite()
     monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "a" * 32)

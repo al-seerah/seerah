@@ -309,9 +309,13 @@ def _check_recovery(recovery: KeyRecovery, target: Sequence[TrustedKey]) -> None
         key.key_id == recovery.compromised_id and has_compromised_bytes(key)
         for key in recovery.keys
     )
-    if any(has_compromised_bytes(key) for key in target) or not known_compromise:
+    target_retains_compromise = any(
+        key.key_id == recovery.compromised_id or has_compromised_bytes(key) for key in target
+    )
+    if target_retains_compromise or not known_compromise:
         raise PublishError(
-            "the historical ring must contain the compromised key and the target must exclude it"
+            "the historical ring must contain the compromised key and the target must exclude "
+            "its ID and fingerprint"
         )
 
 
