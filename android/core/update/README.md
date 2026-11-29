@@ -18,6 +18,6 @@ Run from `android/` with the Android SDK and the pinned dependencies available.
 ./gradlew :core:update:connectedDebugAndroidTest -Pseerah.minifyUpdateAndroidTest=true
 ```
 
-The isolated device test installs synthetic content v1 and uses a test-only HTTPS server to interrupt the v2 transfer, then verifies that the retry requests the remaining bytes and activates v2. Run on Android 14+ and Android 8–13 to exercise both schedulers. The production shell wiring and the physical-device acceptance checks are tracked in the [update specification](../../../docs/design/v1-update-spec.md). The [host fixture generator](../../../tools/packages/README.md#android-test-fixtures) provides the signed archives.
+The isolated device test installs synthetic content v1 and uses a test-only HTTPS server to interrupt the v2 transfer, then verifies that the retry requests the remaining bytes and activates v2. The test exercises JobScheduler on Android 14+ and WorkManager on Android 8–13. The production shell wiring and the approved device verification scope are tracked in the [update specification](../../../docs/design/v1-update-spec.md). The [host fixture generator](../../../tools/packages/README.md#android-test-fixtures) provides the signed archives.
 
 The minification flag exercises R8 on the debuggable test target. Android Gradle Plugin disables optimization and obfuscation for that target. The smoke build keeps the Hilt module classes and provider methods referenced by the separately compiled test component.
