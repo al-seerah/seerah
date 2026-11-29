@@ -39,6 +39,7 @@ Where every document lives and what it is for. If you add a document, list it he
 | [design/v1-content-pipeline-and-domain-spec.md](design/v1-content-pipeline-and-domain-spec.md) | Owner-reviewed v1 content authoring pipeline (YAML 1.2), disposable Room 3 database (`content.db`), and pure-JVM domain rules specification ([consolidated EGM review](design/egm-review-v1-content-pipeline-and-domain/consolidated_review_report.md)). |
 | [design/v1-userdata-spec.md](design/v1-userdata-spec.md) | Approved local storage for the v1 explore session and follow-along bookmark ([consolidated EGM review](design/egm-review-v1-userdata/consolidated_review_report.md)). |
 | [design/v1-update-spec.md](design/v1-update-spec.md) | Approved approach for the signed update index, publishing, and resumable content and map updates ([consolidated EGM review](design/egm-review-v1-update/consolidated_review_report.md)). |
+| [design/v1-app-shell-spec.md](design/v1-app-shell-spec.md) | Draft plan for the v1 app shell: the approved Penpot screens, map content layers, startup and restore, five build phases, and decisions D1–D6 for the owner. |
 | [design/2026-11-22_DRIFT_REPORT.md](design/2026-11-22_DRIFT_REPORT.md) | Dated EGM drift report comparing `docs/` against the codebase at commit `cb58036` (historical snapshot). |
 
 ## Map trial
