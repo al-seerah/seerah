@@ -5,7 +5,9 @@ SPDX-License-Identifier: Apache-2.0
 
 # v1 content and map updates
 
-**Status** — D1–D3 approved by the owner on 2026-11-29. Phases 1–3 implement host tooling, the Android checker and installer contract, and resumable transfers. The pinned installer and updater unit suites pass, and the normal and minified debug smoke APKs build. Real-device verification and shell integration are pending. See the [review report](egm-review-v1-update/consolidated_review_report.md).
+**Status** — D1–D3 approved by the owner on 2026-11-29. Phases 1–3 implement host tooling, the Android checker and installer contract, and resumable transfers. The pinned installer and updater unit suites pass, and the normal and minified debug smoke APKs build. See the [review report](egm-review-v1-update/consolidated_review_report.md).
+
+On 2026-11-29, the owner ran the isolated `:core:update` Android smoke test via ADB. `UpdateDeviceTest` passed (1 test in 3.176 s). It verified that an interrupted signed content download resumed from the saved byte offset and activated v2. Device model and APK minification mode still need confirmation for the device acceptance matrix. App shell integration is pending.
 
 ## Goal
 
