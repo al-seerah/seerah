@@ -131,6 +131,26 @@ class IndexAndCheckTest {
     }
 
     @Test
+    fun aSavedIndexTheParserNowRejectsKeepsItsSerialFloorAndCanBeReplaced() = runTest {
+        val key = TestKey.generate("test-key")
+        val rejected = key.index(5, format = 2)
+        val saved = AcceptedUpdate(
+            payload = Base64.getEncoder().encodeToString(rejected.json),
+            signature = Base64.getEncoder().encodeToString(rejected.signature),
+            serial = 5,
+            keyId = key.id,
+            fingerprint = key.trusted.publicKeySha256,
+            checkedAt = UpdateCheckTime(1, 1, 1),
+        )
+        val harness = Harness(key, backgroundScope, MemoryStore(SavedUpdateState(accepted = saved)))
+        harness.next = key.index(4)
+        assertEquals(UpdateCheckResult.Failed(UpdateCheckFailure.STALE_INDEX), harness.repo.checkNow())
+        harness.next = key.index(6)
+        assertIs<UpdateCheckResult.Checked>(harness.repo.checkNow())
+        assertEquals(6, harness.store.data.value.accepted?.serial)
+    }
+
+    @Test
     fun keyRemovalResetsTheSerialFloorAndInstalledFingerprintControlsEligibility() = runTest {
         val old = TestKey.generate("same-id")
         val replacement = TestKey.generate("same-id")

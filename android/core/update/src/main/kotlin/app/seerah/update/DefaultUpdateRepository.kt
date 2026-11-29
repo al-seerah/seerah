@@ -88,12 +88,9 @@ internal class DefaultUpdateRepository(
             val offer = eligibility.evaluate(index, bytes, keys)
             coordinator.withLock {
                 store.updateData { saved ->
+                    // Use the saved serial, so a record a stricter future parser rejects can still be replaced.
                     saved.accepted?.takeIf { it.signer.isTrusted(keys) }?.let { accepted ->
-                        if (index.serial <
-                            eligibility.read(accepted).serial
-                        ) {
-                            throw CheckFailed(UpdateCheckFailure.STALE_INDEX)
-                        }
+                        if (index.serial < accepted.serial) throw CheckFailed(UpdateCheckFailure.STALE_INDEX)
                     }
                     saved.copy(accepted = AcceptedUpdate.from(index, bytes, clock.now()))
                 }
