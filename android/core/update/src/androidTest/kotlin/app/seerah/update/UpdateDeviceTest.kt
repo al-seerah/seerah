@@ -1,9 +1,11 @@
 package app.seerah.update
 
 import android.content.Context
+import android.os.Bundle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import app.seerah.content.AppVersionCodeProvider
 import app.seerah.content.KeyRingState
 import app.seerah.content.PackageInstaller
@@ -26,12 +28,16 @@ import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.android.testing.UninstallModules
 import java.io.File
 import java.net.InetAddress
+import java.net.ServerSocket
 import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -80,30 +86,54 @@ class UpdateDeviceTest {
 
     @Test
     fun visibleUserActionSchedulesAndResumesARealSignedUpdate() = runBlocking {
+        val phase = when (val argument = InstrumentationRegistry.getArguments().getString("updateRestartPhase")) {
+            null -> RestartPhase.SMOKE
+            "prepare" -> RestartPhase.PREPARE
+            "resume" -> RestartPhase.RESUME
+            else -> error("Unknown updateRestartPhase: $argument")
+        }
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val restartPort = File(context.noBackupFilesDir, "update-restart-port")
         MockWebServer().use { server ->
             val address = InetAddress.getByName("127.0.0.1")
             val certificate = HeldCertificate.Builder().addSubjectAlternativeName(address.hostAddress!!).build()
             val serverTls = HandshakeCertificates.Builder().heldCertificate(certificate).build()
             server.useHttps(serverTls.sslSocketFactory())
-            server.start(address, 0)
+            val port = when (phase) {
+                RestartPhase.SMOKE -> 0
+
+                // A nonzero port enables address reuse in MockWebServer for both stages.
+                RestartPhase.PREPARE -> ServerSocket(0, 1, address).use { it.localPort }
+
+                RestartPhase.RESUME -> restartPort.readText().toInt()
+            }
+            server.start(address, port)
             val clientTls = HandshakeCertificates.Builder().addTrustedCertificate(certificate.certificate).build()
             // Call the method retained by the minified library directly.
             https = updateClient(OkHttpClient.Builder())
                 .sslSocketFactory(clientTls.sslSocketFactory(), clientTls.trustManager)
+                .apply {
+                    // Give the operator time to force-stop while the range request is waiting.
+                    if (phase == RestartPhase.PREPARE) readTimeout(120, TimeUnit.SECONDS)
+                }
                 .build()
             config = UpdateConfig("https://127.0.0.1:${server.port}/v1/test/", UpdateChannel.TEST)
-            val context = ApplicationProvider.getApplicationContext<Context>()
             assertIs<HiltTestApplication>(context.applicationContext)
-            assertTrue(File(context.filesDir, "content").deleteRecursively())
-            assertTrue(File(context.noBackupFilesDir, "updates/test").deleteRecursively())
+            if (phase != RestartPhase.RESUME) {
+                assertTrue(restartPort.deleteRecursively())
+                assertTrue(File(context.filesDir, "content").deleteRecursively())
+                assertTrue(File(context.noBackupFilesDir, "updates/test").deleteRecursively())
+            }
             hilt.inject()
             assertTrue(appVersion.currentVersionCode() >= 1L)
             val key = assertIs<KeyRingState.Configured>(keyRing.currentKeyRing()).keys.single()
             assertEquals("rfc8032-test-1", key.keyId)
-            val previous = File(context.cacheDir, "installed-content.zip").apply {
-                writeBytes(fixture("valid-content-v1.zip"))
+            if (phase != RestartPhase.RESUME) {
+                val previous = File(context.cacheDir, "installed-content.zip").apply {
+                    writeBytes(fixture("valid-content-v1.zip"))
+                }
+                assertIs<PackageResult.Success<*>>(installer.install(previous, PackageKind.CONTENT, 1))
             }
-            assertIs<PackageResult.Success<*>>(installer.install(previous, PackageKind.CONTENT, 1))
             assertEquals(1, storage.currentInstalled(PackageKind.CONTENT)?.version)
             val archive = fixture("valid-content-v2.zip")
             val hash = MessageDigest.getInstance("SHA-256").digest(archive).toHexString()
@@ -123,39 +153,49 @@ class UpdateDeviceTest {
             val signature = Ed25519Sign.create(privateKey).sign(json)
             val split = archive.size / 2
             val archiveRequests = AtomicInteger()
+            val rangeRequested = CompletableDeferred<Unit>()
+            val expectedRangeRequest = if (phase == RestartPhase.RESUME) 1 else 2
             server.dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse {
                     val data = when (request.url.encodedPath) {
                         "/v1/test/index.json" -> json
-
                         "/v1/test/index.sig" -> signature
-
-                        "/content.zip" -> return when (archiveRequests.incrementAndGet()) {
-                            1 -> MockResponse.Builder().body(Buffer().write(archive))
-                                .onResponseBody(SocketEffect.CloseSocket()).build()
-
-                            2 -> if (request.headers["Range"] == "bytes=$split-") {
-                                MockResponse.Builder().code(206)
-                                    .addHeader("Content-Range", "bytes $split-${archive.lastIndex}/${archive.size}")
-                                    .body(Buffer().write(archive, split, archive.size - split)).build()
-                            } else {
-                                MockResponse.Builder().code(400).build()
-                            }
-
-                            else -> MockResponse.Builder().code(400).build()
-                        }
-
+                        "/content.zip" -> return packageResponse(request)
                         else -> return MockResponse.Builder().code(404).build()
                     }
                     return MockResponse.Builder().body(Buffer().write(data)).build()
                 }
+
+                private fun packageResponse(request: RecordedRequest): MockResponse {
+                    val number = archiveRequests.incrementAndGet()
+                    if (number == 1 && phase != RestartPhase.RESUME) {
+                        return MockResponse.Builder().body(Buffer().write(archive))
+                            .onResponseBody(SocketEffect.CloseSocket()).build()
+                    }
+                    if (number != expectedRangeRequest || request.headers["Range"] != "bytes=$split-") {
+                        return MockResponse.Builder().code(400).build()
+                    }
+                    val response = MockResponse.Builder().code(206)
+                        .addHeader("Content-Range", "bytes $split-${archive.lastIndex}/${archive.size}")
+                        .body(Buffer().write(archive, split, archive.size - split))
+                    if (phase == RestartPhase.PREPARE) {
+                        response.headersDelay(120, TimeUnit.SECONDS)
+                        rangeRequested.complete(Unit)
+                    }
+                    return response.build()
+                }
             }
 
             ActivityScenario.launch(UpdateTestActivity::class.java).use {
-                val offer = assertIs<UpdateCheckResult.Checked>(repository.checkNow()).offer
-                assertEquals(archive.size.toLong(), offer.totalDownloadBytes)
-                assertEquals(UpdateTransferResult.Started, repository.startDownload(offer.id))
-                assertEquals(TransferState.Paused(TransferFailure.NETWORK, true), awaitTransfer())
+                if (phase == RestartPhase.RESUME) {
+                    assertEquals(TransferState.Paused(TransferFailure.INTERRUPTED, true), awaitTransfer())
+                    assertEquals(0, server.requestCount, "Recovery must wait for explicit resume")
+                } else {
+                    val offer = assertIs<UpdateCheckResult.Checked>(repository.checkNow()).offer
+                    assertEquals(archive.size.toLong(), offer.totalDownloadBytes)
+                    assertEquals(UpdateTransferResult.Started, repository.startDownload(offer.id))
+                    assertEquals(TransferState.Paused(TransferFailure.NETWORK, true), awaitTransfer())
+                }
                 val partial = File(context.noBackupFilesDir, "updates/test/archives").listFiles().orEmpty().single()
                 assertEquals(split.toLong(), partial.length(), "Saved partial archive size")
                 assertEquals(1, storage.currentInstalled(PackageKind.CONTENT)?.version)
@@ -168,9 +208,22 @@ class UpdateDeviceTest {
                     result
                 }
                 assertEquals(UpdateTransferResult.Started, resumed)
+                if (phase == RestartPhase.PREPARE) {
+                    withTimeout(10_000) { rangeRequested.await() }
+                    restartPort.writeText(server.port.toString())
+                    InstrumentationRegistry.getInstrumentation().sendStatus(
+                        2,
+                        Bundle().apply { putString("updateRestart", "ready") },
+                    )
+                    withTimeout(90_000) { awaitCancellation() }
+                }
                 assertEquals(TransferState.Complete, awaitTransfer())
                 assertEquals(2, storage.currentInstalled(PackageKind.CONTENT)?.version)
-                assertEquals(2, archiveRequests.get())
+                assertEquals(expectedRangeRequest, archiveRequests.get())
+                if (phase == RestartPhase.RESUME) {
+                    assertEquals(1, server.requestCount, "Resume must use the persisted signed index")
+                    assertTrue(restartPort.delete())
+                }
             }
         }
     }
@@ -184,4 +237,6 @@ class UpdateDeviceTest {
 
     private fun fixture(name: String): ByteArray =
         requireNotNull(javaClass.getResourceAsStream("/fixtures/$name")).use { it.readBytes() }
+
+    private enum class RestartPhase { SMOKE, PREPARE, RESUME }
 }

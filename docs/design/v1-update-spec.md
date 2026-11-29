@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
 
 On 2026-11-29, the owner ran both `:core:update` smoke APK variants manually via ADB on a Galaxy A54 (SM-A546E, Android 16). `UpdateDeviceTest` passed once per variant in 2.865 s for normal debug and 2.476 s for minified debug. Both runs verified that an interrupted signed content download resumed from the saved byte offset and activated v2 through the user-initiated JobScheduler path. The earlier 3.176 s manual pass had no confirmed build mode. App shell integration remains pending.
 
-**Device verification (owner, 2026-11-29).** The Galaxy A54 runs complete the isolated smoke test. Skip the Oppo A55 WorkManager run and the MatePad network restriction check for this milestone. The WorkManager path on Android 8–13 and MatePad-specific network restrictions have no physical-device verification for this milestone.
+**Device verification (owner, 2026-11-29).** The Galaxy A54 runs complete the network interruption smoke test. The [force-stop and resume check](../../android/core/update/README.md#force-stop-and-resume-on-galaxy-a54) passed on that phone in normal debug. The resume stage completed in 2.374 s and verified that the persisted partial download resumed after relaunch and activated content v2. Skip the Oppo A55 WorkManager run and the MatePad network restriction check for this milestone. The WorkManager path on Android 8–13 and MatePad-specific network restrictions have no physical-device verification for this milestone.
 
 ## Goal
 

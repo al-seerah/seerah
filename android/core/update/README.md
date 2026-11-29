@@ -21,3 +21,26 @@ Run from `android/` with the Android SDK and the pinned dependencies available.
 The isolated device test installs synthetic content v1 and uses a test-only HTTPS server to interrupt the v2 transfer, then verifies that the retry requests the remaining bytes and activates v2. The test exercises JobScheduler on Android 14+ and WorkManager on Android 8–13. The production shell wiring and the approved device verification scope are tracked in the [update specification](../../../docs/design/v1-update-spec.md). The [host fixture generator](../../../tools/packages/README.md#android-test-fixtures) provides the signed archives.
 
 The minification flag exercises R8 on the debuggable test target. Android Gradle Plugin disables optimization and obfuscation for that target. The smoke build keeps the Hilt module classes and provider methods referenced by the separately compiled test component.
+
+### Force-stop and resume on Galaxy A54
+
+Run from `android/`. Set `device` to one Galaxy A54 entry from `adb devices -l` in both terminals. Keep the phone on a connected network so Android can run the download job.
+
+In the first terminal, install the normal debug test APK and start a transfer. The test saves a partial archive and holds the next range request open.
+
+```sh
+./gradlew :core:update:assembleDebugAndroidTest -Pseerah.minifyUpdateAndroidTest=false &&
+adb -s "$device" install -r -t core/update/build/outputs/apk/androidTest/debug/update-debug-androidTest.apk &&
+adb -s "$device" shell am instrument -w -r -e updateRestartPhase prepare \
+  app.seerah.update.test/app.seerah.update.UpdateTestRunner
+```
+
+When the first terminal prints `INSTRUMENTATION_STATUS: updateRestart=ready`, run this in the second terminal within 90 seconds.
+
+```sh
+adb -s "$device" shell am force-stop app.seerah.update.test &&
+adb -s "$device" shell am instrument -w -e updateRestartPhase resume \
+  app.seerah.update.test/app.seerah.update.UpdateTestRunner
+```
+
+The force-stop ends the first instrumentation run. The second run must print `OK (1 test)`. It checks that v1 remains active at relaunch, the saved transfer waits for explicit resume, and the request for the remaining bytes activates v2 using the persisted signed index.
