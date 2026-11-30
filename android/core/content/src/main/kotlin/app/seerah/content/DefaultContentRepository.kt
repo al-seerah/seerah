@@ -26,16 +26,16 @@ import kotlinx.coroutines.withContext
 private const val SQLITE_IN_CHUNK_SIZE = 900
 
 /**
- * Default [ContentRepository] backed by [ContentDatabaseManager] and lazy SQLite Room 3 queries.
+ * Default [ContentRepository] backed by [ContentDatabaseSource] and lazy SQLite Room 3 queries.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
 internal class DefaultContentRepository @Inject constructor(
-    private val manager: ContentDatabaseManager,
+    private val source: ContentDatabaseSource,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @ContentScope private val contentScope: CoroutineScope,
 ) : ContentRepository {
-    private val contentStateFlow: StateFlow<ContentState> = manager.activeState
+    private val contentStateFlow: StateFlow<ContentState> = source.activeState
         .map { state ->
             when (state) {
                 ActiveDbState.Loading -> ContentState.Loading
@@ -53,7 +53,7 @@ internal class DefaultContentRepository @Inject constructor(
     override fun observeContentState(): StateFlow<ContentState> = contentStateFlow
 
     override fun observeEventDetail(eventId: String): Flow<ContentLookupResult<EventDetail>> =
-        manager.activeState.flatMapLatest { state ->
+        source.activeState.flatMapLatest { state ->
             flow {
                 when (state) {
                     ActiveDbState.Loading -> emit(ContentLookupResult.Loading)
@@ -79,7 +79,7 @@ internal class DefaultContentRepository @Inject constructor(
         }
 
     override fun observeStory(storyId: String): Flow<ContentLookupResult<Story>> =
-        manager.activeState.flatMapLatest { state ->
+        source.activeState.flatMapLatest { state ->
             flow {
                 when (state) {
                     ActiveDbState.Loading -> emit(ContentLookupResult.Loading)
@@ -120,14 +120,14 @@ internal class DefaultContentRepository @Inject constructor(
             if (isSqliteFullError(exc)) {
                 ContentLookupResult.Error(PackageFailure.InsufficientStorage(0L, 0L))
             } else {
-                manager.requestRepair(handle)
+                source.requestRepair(handle)
                 null
             }
         } catch (_: IllegalStateException) {
-            manager.requestRepair(handle)
+            source.requestRepair(handle)
             null
         } catch (exc: IllegalArgumentException) {
-            manager.requestRepair(handle)
+            source.requestRepair(handle)
             null
         }
     }

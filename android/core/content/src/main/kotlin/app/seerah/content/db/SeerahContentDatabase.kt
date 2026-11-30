@@ -9,7 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
 
-/** Disposable Room 3 SQLite database backing one verified content package generation. */
+/** Disposable Room 3 SQLite database backing one imported content generation. */
 @Database(
     entities = [
         MetaEntity::class,

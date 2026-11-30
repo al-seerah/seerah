@@ -8,7 +8,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 /** Connects [StartupViewModel] to [StartupScreen]. */
 @Composable
-fun StartupRoute(modifier: Modifier = Modifier, viewModel: StartupViewModel = viewModel()) {
+fun StartupRoute(
+    modifier: Modifier = Modifier,
+    viewModel: StartupViewModel = viewModel(),
+    previewControls: (@Composable (StartupUiState) -> Unit)? = null,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    StartupScreen(state, modifier)
+    StartupScreen(state, modifier, previewControls)
 }

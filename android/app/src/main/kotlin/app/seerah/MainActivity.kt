@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.ProcessLifecycleOwner
 import app.seerah.startup.StartupCoordinator
+import app.seerah.startup.previewControls
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -20,7 +21,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         startupCoordinator.start(ProcessLifecycleOwner.get().lifecycle)
         setContent {
-            SeerahApp()
+            SeerahApp(previewControls = startupCoordinator.previewControls())
         }
     }
 }

@@ -38,6 +38,7 @@ To preserve ID continuity with [`consolidated_review_report.md`](egm-review-v1-a
 
 - **Former `D3` (Active package pointer persistence):** Moved out of Owner Decisions into Section 7's internal technical comparison table ([ADR 0003](../adr/0003-v1-architecture-and-modules.md) already scopes Jetpack DataStore to `:core:userdata`, and [ADR 0007](../adr/0007-content-formats-compatibility-and-signing.md) leaves the atomic storage mechanism to implementation).
 - **Former `D4` (Wiring startup cleanup into `:app` `SeerahApplication`):** **Deferred** until `:core:update` or first-launch onboarding connects a real caller to `PackageInstaller`. Under Android Gradle Plugin (AGP) R8 Full Mode (`isMinifyEnabled = true`), calling only `cleanupOrphanedFiles()` leaves Tink and `PackageInstaller` unreachable and stripped anyway; `:app` lacks `kotlinx-coroutines-core` in its `main` configuration; and `benchmark` (`initWith(release)`) shares `SeerahApplication`, so launching background disk I/O during `onCreate()` would interfere with pending Oppo A55 and Huawei MatePad 11.5 trial open-time measurements.
+  - **App-shell Phase 1:** the signed shell starts cleanup through `StartupCoordinator` and then starts its update platform. The map trial's activity is independent of the shell. D9 uses a variant-specific preview coordinator that starts the private draft loader without the updater.
 
 ---
 

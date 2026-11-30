@@ -2,7 +2,7 @@
 
 `:core:update` verifies signed content and map indexes, reports available updates, and downloads the exact package versions approved by the user. `:core:content` installs each verified archive atomically.
 
-- The app shell supplies a build-time `UpdateConfig` with an HTTPS index directory and the expected channel when it wires the updater.
+- The signed app shell supplies a build-time `UpdateConfig` with an HTTPS index directory and the expected channel. The local content preview APK omits this module and the update configuration.
 - `checkIfDue()` applies the daily interval and Android's data restrictions on foreground entry. `checkNow()` serves an explicit user request.
 - `startDownload(offerId)` and `resumeDownload()` are called from visible user actions. `cancelDownload()` revokes the current attempt. Android 14 and above use JobScheduler's user-initiated jobs. Android 8–13 use a foreground WorkManager worker.
 - WorkManager initializes at process startup with job IDs 42000–43999. The user-initiated job uses ID 41008. Android Startup applies this configuration in the isolated test host and in apps that include the updater. See [WorkManager initialization](https://developer.android.com/reference/androidx/work/WorkManager#initialize(android.content.Context,androidx.work.Configuration)).

@@ -5,6 +5,8 @@ import com.jraska.module.graph.assertion.GraphRulesExtension
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.artifacts.ProjectDependency
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.kotlin.dsl.configure
 
 /** The only module allowed to depend on MapLibre (ADR 0003). */
@@ -100,6 +102,51 @@ internal fun Project.enforceTestingOnlyInTests() {
                     "$modulePath configuration $configurationName depends on $TESTING_MODULE. " +
                         "Only test configurations may depend on it.",
                 )
+            }
+        }
+    }
+}
+
+private const val CONTENT_MODULE = ":core:content"
+private const val UPDATE_MODULE = ":core:update"
+private const val BUILD_TYPE_ATTRIBUTE = "com.android.build.api.attributes.BuildTypeAttr"
+private const val PREVIEW_VARIANT = "preview"
+
+private val APP_CLASSPATH = Regex(
+    "([a-z][a-zA-Z0-9]*?)(AndroidTest|UnitTest|TestFixtures)?(Compile|Runtime)Classpath",
+)
+
+/** Checks the variant actually selected for every edge to content, including transitive dependencies. */
+internal fun Project.enforceContentPreviewOnlyInPreview() {
+    val modulePath = path
+    configurations.configureEach {
+        val match = APP_CLASSPATH.matchEntire(name) ?: return@configureEach
+        val configurationName = name
+        val buildType = match.groupValues[1]
+        val isTest = match.groupValues[2].isNotEmpty()
+        incoming.afterResolve {
+            val selections = resolutionResult.allDependencies.filterIsInstance<ResolvedDependencyResult>()
+            val contentSelections = selections.filter {
+                (it.selected.id as? ProjectComponentIdentifier)?.projectPath == CONTENT_MODULE
+            }
+            val preview = buildType == PREVIEW_VARIANT
+            val allowed = if (preview) setOf(PREVIEW_VARIANT) else setOf("release", "debug")
+            val unexpected = contentSelections.map { dependency ->
+                val attributes = dependency.resolvedVariant.attributes
+                val key = attributes.keySet().firstOrNull { it.name == BUILD_TYPE_ATTRIBUTE }
+                key?.let { attributes.getAttribute(it).toString() } ?: "unspecified"
+            }.filterNot { it in allowed }.toSet()
+            if (unexpected.isNotEmpty() || (preview && !isTest && contentSelections.isEmpty())) {
+                throw GradleException(
+                    "$modulePath $configurationName must resolve $CONTENT_MODULE to $allowed " +
+                        "(selected ${unexpected.ifEmpty { setOf("none") }}).",
+                )
+            }
+            if (preview && !isTest && selections.any {
+                    (it.selected.id as? ProjectComponentIdentifier)?.projectPath == UPDATE_MODULE
+                }
+            ) {
+                throw GradleException("$modulePath $configurationName must exclude $UPDATE_MODULE.")
             }
         }
     }

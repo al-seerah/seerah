@@ -9,6 +9,28 @@ room3 {
     schemaDirectory("$projectDir/schemas")
 }
 
+val repository = rootProject.layout.projectDirectory.dir("..")
+val previewFixture = layout.buildDirectory.dir("generated/preview-test-content")
+val compilePreviewTestContent = tasks.register<Exec>("compilePreviewTestContent") {
+    val example = repository.dir("content/example")
+    val validator = repository.file("tools/validate_content.py")
+    val localPython = repository.file(".venv/bin/python").asFile
+    val python = if (localPython.canExecute()) localPython.absolutePath else "python3"
+
+    inputs.dir(example)
+    inputs.file(validator)
+    inputs.dir(repository.dir("content/schema"))
+    inputs.dir(repository.dir("tools/content/src"))
+    outputs.dir(previewFixture)
+    commandLine(
+        python,
+        validator.asFile.absolutePath,
+        example.asFile.absolutePath,
+        "--compile",
+        previewFixture.get().asFile.absolutePath,
+    )
+}
+
 android {
     namespace = "app.seerah.content"
     defaultConfig {
@@ -16,6 +38,16 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     sourceSets.getByName("androidTest").resources.srcDir("src/test/resources")
+    buildTypes.create("preview") { matchingFallbacks += "debug" }
+    for (signedType in listOf("debug", "release")) {
+        sourceSets.named(signedType) { kotlin.directories += "src/signed/kotlin" }
+    }
+    testOptions.unitTests.all {
+        if (it.name == "testPreviewUnitTest") {
+            it.dependsOn(compilePreviewTestContent)
+            it.systemProperty("seerah.previewFixture", previewFixture.get().asFile.absolutePath)
+        }
+    }
 
     if (providers.gradleProperty("seerah.minifyContentAndroidTest").orNull == "true") {
         buildTypes.getByName("debug") {
@@ -26,6 +58,12 @@ android {
                 "r8-smoke-keep.pro",
             )
         }
+    }
+}
+
+androidComponents {
+    beforeVariants(selector().withBuildType("preview")) {
+        it.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
     }
 }
 

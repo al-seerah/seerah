@@ -2,6 +2,7 @@ import app.seerah.buildlogic.configureAndroid
 import app.seerah.buildlogic.configureKotlin
 import app.seerah.buildlogic.configureLicences
 import app.seerah.buildlogic.configureModuleGraphRules
+import app.seerah.buildlogic.enforceContentPreviewOnlyInPreview
 import app.seerah.buildlogic.enforceMapLibreBoundary
 import app.seerah.buildlogic.enforceMapOnlyInBenchmark
 import app.seerah.buildlogic.enforceTestingOnlyInTests
@@ -44,8 +45,10 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             }
             extensions.configure<ApplicationAndroidComponentsExtension> {
                 // Unit tests are off for build types the DSL does not test; `check` should run these.
-                beforeVariants(selector().withBuildType("benchmark")) { variant ->
-                    variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
+                for (buildType in listOf("benchmark", "preview")) {
+                    beforeVariants(selector().withBuildType(buildType)) { variant ->
+                        variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
+                    }
                 }
             }
             configureKotlin()
@@ -53,6 +56,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             configureModuleGraphRules()
             enforceMapLibreBoundary()
             enforceMapOnlyInBenchmark()
+            enforceContentPreviewOnlyInPreview()
             enforceTestingOnlyInTests()
         }
     }

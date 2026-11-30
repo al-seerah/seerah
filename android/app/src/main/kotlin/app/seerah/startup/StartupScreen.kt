@@ -40,7 +40,11 @@ private val CONTENT_MAX_WIDTH = 480.dp
  * same way. The ready screen is a placeholder that the map shell replaces in a later phase.
  */
 @Composable
-fun StartupScreen(state: StartupUiState, modifier: Modifier = Modifier) {
+fun StartupScreen(
+    state: StartupUiState,
+    modifier: Modifier = Modifier,
+    previewControls: (@Composable (StartupUiState) -> Unit)? = null,
+) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -53,13 +57,15 @@ fun StartupScreen(state: StartupUiState, modifier: Modifier = Modifier) {
 
             StartupUiState.ContentNotInstalled -> MessageContent(
                 title = stringResource(R.string.startup_no_content_title),
-                message = stringResource(R.string.startup_no_content_message),
+                message = if (previewControls == null) stringResource(R.string.startup_no_content_message) else null,
                 icon = SeerahIcons.Book,
-            )
+            ) {
+                previewControls?.invoke(state)
+            }
 
-            is StartupUiState.Ready -> ReadyContent(state)
+            is StartupUiState.Ready -> ReadyContent(state) { previewControls?.invoke(state) }
 
-            is StartupUiState.Failed -> FailureContent(state.failure)
+            is StartupUiState.Failed -> FailureContent(state.failure) { previewControls?.invoke(state) }
         }
     }
 }
@@ -87,7 +93,7 @@ private fun LoadingContent() {
 }
 
 @Composable
-private fun ReadyContent(state: StartupUiState.Ready) {
+private fun ReadyContent(state: StartupUiState.Ready, extra: @Composable () -> Unit) {
     StartupColumn {
         AppTitle()
         CenteredText(
@@ -97,11 +103,12 @@ private fun ReadyContent(state: StartupUiState.Ready) {
         if (!state.mapAvailable) {
             SeerahInfoBanner(message = stringResource(R.string.startup_map_unavailable))
         }
+        extra()
     }
 }
 
 @Composable
-private fun FailureContent(failure: StartupFailure) {
+private fun FailureContent(failure: StartupFailure, extra: @Composable () -> Unit) {
     val text = failure.text()
     MessageContent(
         title = stringResource(text.title),
@@ -115,6 +122,7 @@ private fun FailureContent(failure: StartupFailure) {
                 color = SeerahTheme.colors.textSecondary,
             )
         }
+        extra()
     }
 }
 
@@ -137,14 +145,14 @@ private fun StartupFailure.text(): FailureText = when (this) {
 @Composable
 private fun MessageContent(
     title: String,
-    message: String,
+    message: String?,
     icon: SeerahIcons,
     extra: @Composable ColumnScope.() -> Unit = {},
 ) {
     StartupColumn {
         SeerahIcon(icon, contentDescription = null, tint = SeerahTheme.colors.iconSecondary)
         CenteredText(text = title, color = SeerahTheme.colors.textPrimary, style = SeerahTheme.typography.headline)
-        CenteredText(text = message, color = SeerahTheme.colors.textSecondary)
+        if (message != null) CenteredText(text = message, color = SeerahTheme.colors.textSecondary)
         extra()
     }
 }

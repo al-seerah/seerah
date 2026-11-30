@@ -1,5 +1,6 @@
 package app.seerah.startup
 
+import androidx.compose.runtime.Composable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.seerah.content.ContentRepository
@@ -63,3 +64,6 @@ class StartupCoordinator(
         }
     }
 }
+
+/** The signed startup screens use their normal content message. */
+internal fun StartupCoordinator.previewControls(): (@Composable (StartupUiState) -> Unit)? = null

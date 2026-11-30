@@ -7,16 +7,17 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import app.seerah.designsystem.SeerahTheme
 import app.seerah.startup.StartupRoute
+import app.seerah.startup.StartupUiState
 
 /**
  * Root of the UI. For now it shows the startup state of the installed packages; the app shell (the map with panels
  * over it, ADR 0003) replaces it as the features land.
  */
 @Composable
-fun SeerahApp(modifier: Modifier = Modifier) {
+fun SeerahApp(modifier: Modifier = Modifier, previewControls: (@Composable (StartupUiState) -> Unit)? = null) {
     RightToLeft {
         SeerahTheme {
-            StartupRoute(modifier)
+            StartupRoute(modifier, previewControls = previewControls)
         }
     }
 }

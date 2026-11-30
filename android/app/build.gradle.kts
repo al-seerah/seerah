@@ -7,7 +7,7 @@ plugins {
 
 // Where each build type reads signed updates (v1 update spec, shell integration). The values are fixed at compile
 // time: there is no runtime setting and no Gradle property that could point a release build at another index.
-// A build type that sets no values of its own, such as `benchmark`, reads the stable channel.
+// The local content preview has no update configuration.
 val stableUpdateIndexUrl = "https://seerah-updates.pages.dev/v1/stable/"
 val testUpdateIndexUrl = "https://seerah-updates.pages.dev/v1/test/"
 
@@ -19,8 +19,6 @@ android {
         applicationId = "app.seerah"
         versionCode = 1
         versionName = "0.1.0"
-        buildConfigField("String", "UPDATE_INDEX_URL", "\"$stableUpdateIndexUrl\"")
-        buildConfigField("String", "UPDATE_CHANNEL", "\"STABLE\"")
     }
 
     buildFeatures {
@@ -33,14 +31,38 @@ android {
     }
 
     buildTypes {
-        debug {
-            buildConfigField("String", "UPDATE_INDEX_URL", "\"$testUpdateIndexUrl\"")
-            buildConfigField("String", "UPDATE_CHANNEL", "\"TEST\"")
-        }
         release {
             // Debug-signed until the beta, so test builds install without a keystore (ADR 0004).
             signingConfig = signingConfigs.getByName("debug")
         }
+        create("preview") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".preview"
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = false
+            isShrinkResources = false
+            matchingFallbacks += "debug"
+        }
+        debug {
+            buildConfigField("String", "UPDATE_INDEX_URL", "\"$testUpdateIndexUrl\"")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"TEST\"")
+        }
+        for (signedType in listOf("release", "benchmark")) {
+            named(signedType) {
+                // Benchmark snapshots release before this build script runs.
+                proguardFiles("preview-guard.pro")
+                buildConfigField("String", "UPDATE_INDEX_URL", "\"$stableUpdateIndexUrl\"")
+                buildConfigField("String", "UPDATE_CHANNEL", "\"STABLE\"")
+            }
+        }
+    }
+    for (signedType in listOf("debug", "release", "benchmark")) {
+        sourceSets.named(signedType) {
+            kotlin.directories += "src/signed/kotlin"
+        }
+    }
+    for (signedTest in listOf("testDebug", "testBenchmark")) {
+        sourceSets.maybeCreate(signedTest).kotlin.directories += "src/testSigned/kotlin"
     }
 }
 
@@ -57,9 +79,11 @@ dependencies {
     implementation(project(":core:content"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:model"))
-    implementation(project(":core:update"))
-    // Hilt's generated component names OkHttpClient, which :core:update's providers return.
-    implementation(libs.okhttp.client)
+    for (signedType in listOf("debug", "release", "benchmark")) {
+        add("${signedType}Implementation", project(":core:update"))
+        // Hilt's generated component names OkHttpClient, which :core:update's providers return.
+        add("${signedType}Implementation", libs.okhttp.client)
+    }
     // No code refers to it yet; it supplies the Hilt bindings that the restore step of a later phase injects.
     implementation(project(":core:userdata"))
 
@@ -85,12 +109,15 @@ dependencies {
 
     // JUnit, Robolectric and the Roborazzi screenshot tools come from the seerah.android.roborazzi plugin.
     testImplementation(project(":core:testing"))
+    testDebugImplementation(project(":core:update"))
+    testBenchmarkImplementation(project(":core:update"))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
     // Only contributes the test activity to the debug manifest.
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
+    add("previewRuntimeOnly", libs.androidx.compose.ui.test.manifest)
     // Compose tests launch ComponentActivity, which this artifact declares; benchmark unit tests need it too.
     benchmarkRuntimeOnly(libs.androidx.compose.ui.test.manifest)
     benchmarkImplementation(project(":core:map"))
