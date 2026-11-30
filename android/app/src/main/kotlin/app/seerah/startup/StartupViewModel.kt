@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
 
 /** How long the state stays active after the last collector leaves, so a rotation does not restart the work. */
 private const val STOP_TIMEOUT_MILLIS = 5_000L
@@ -32,6 +33,12 @@ class StartupViewModel @Inject constructor(
         observeMapAvailability(),
         ::startupUiState,
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), StartupUiState.Loading)
+
+    init {
+        // The storage reports Loading until something reads the installed packages from disk. Signed builds do that
+        // through the content manager, but the startup state must not depend on another component's side effect.
+        viewModelScope.launch { packageStorage.currentInstalled(PackageKind.MAP) }
+    }
 
     /**
      * An installed map counts only when its metadata can be read. A read failure means the map is broken.

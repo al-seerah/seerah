@@ -181,6 +181,18 @@ class StartupViewModelTest {
         assertEquals(StartupUiState.Ready(EXAMPLE_CONTENT_VERSION, mapAvailable = false), settled(viewModel))
     }
 
+    @Test
+    fun theMapStateIsReadFromDisk_withoutRelyingOnAnotherComponent() = runTest {
+        packages.setInstalledState(PackageKind.MAP, InstalledPackageState.Loading)
+        val storage = HydratingStorage(packages)
+        content.state.value = readyContent
+
+        val viewModel = collectedViewModel(storage)
+
+        assertEquals(StartupUiState.Ready(EXAMPLE_CONTENT_VERSION, mapAvailable = false), settled(viewModel))
+        assertEquals(1, storage.reads)
+    }
+
     /** Starts collecting, as the screen does, so the state is shared while the test runs. */
     private fun TestScope.collectedViewModel(storage: PackageStorage = packages): StartupViewModel {
         val viewModel = StartupViewModel(content, storage)
@@ -228,5 +240,17 @@ class StartupViewModelTest {
         PackageStorage by delegate {
         override suspend fun readActiveMapMetadata(info: InstalledPackageInfo): PackageResult<MapMetadata> =
             reads.open()
+    }
+
+    /** Behaves like the real storage: the map stays Loading until its state is read from disk. */
+    private class HydratingStorage(private val delegate: FakePackageStorage) : PackageStorage by delegate {
+        var reads = 0
+            private set
+
+        override suspend fun currentInstalled(kind: PackageKind): InstalledPackageInfo? {
+            reads++
+            delegate.setInstalledState(kind, InstalledPackageState.NotInstalled)
+            return null
+        }
     }
 }
