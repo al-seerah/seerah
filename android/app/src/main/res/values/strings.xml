@@ -1,4 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">سيرة رسول الله ﷺ</string>
+
+    <!-- Startup: shown while the installed packages are read. -->
+    <string name="startup_loading_description">جارٍ التحميل</string>
+
+    <!-- Startup: no content package is installed. -->
+    <string name="startup_no_content_title">لا يوجد محتوى</string>
+    <string name="startup_no_content_message">لم يُثبَّت أي محتوى على هذا الجهاز.</string>
+
+    <!-- Startup: placeholder shown once the content is ready. -->
+    <string name="startup_content_version">إصدار المحتوى: %1$s</string>
+    <string name="startup_map_unavailable">الخريطة غير متاحة الآن.</string>
+
+    <!-- Startup failures. -->
+    <string name="startup_app_update_title">يلزم تحديث التطبيق</string>
+    <string name="startup_app_update_message">هذا المحتوى يحتاج إلى إصدار أحدث من التطبيق.</string>
+    <string name="startup_build_defect_title">خلل في إصدار التطبيق</string>
+    <string name="startup_build_defect_message">هذا الإصدار لا يستطيع التحقق من المحتوى. الخلل في بنائه وليس في جهازك.</string>
+    <string name="startup_space_title">المساحة غير كافية</string>
+    <string name="startup_space_message">لا توجد مساحة كافية لتجهيز المحتوى. أخلِ بعض المساحة على الجهاز.</string>
+    <string name="startup_space_needed">المساحة المطلوبة: %1$s</string>
+    <string name="startup_repair_title">المحتوى يحتاج إلى إصلاح</string>
+    <string name="startup_repair_message">تعذّر فتح المحتوى المثبّت على هذا الجهاز.</string>
 </resources>

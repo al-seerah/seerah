@@ -36,6 +36,7 @@ Run from `android/`:
 ./gradlew spotlessApply        # format Kotlin and Gradle files
 ./gradlew check                # lint (warnings fail), unit tests, module rules, licences
 ./gradlew :core:designsystem:verifyRoborazziDebug # verify the Day and Night theme screenshots
+./gradlew :app:verifyRoborazziDebug               # verify the startup screen screenshots
 ./gradlew buildHealth          # unused or wrongly declared dependencies
 ./gradlew assembleRelease      # R8-shrunk release APK (debug-signed until the beta)
 python3 ../tools/android/check_page_alignment.py app/build/outputs/apk/release/app-release.apk
@@ -49,11 +50,13 @@ python3 -m unittest discover -s ../tools/android/tests   # the release guards' o
 
 | Build type | Used for |
 | --- | --- |
-| `debug` | Development: LeakCanary, no shrinking. |
-| `release` | The shipped app: R8-shrunk, debug-signed until the beta. Contains no map-trial code (`tools/android/check_no_trial_code.py` fails when its manifest names an `app.seerah.trial` component, ADR 0007 decision 10) and no RFC 8032 / test trusted package keys (`tools/android/check_trusted_keys.py` inspects both source resources and the release APK). |
-| `benchmark` | Release-like build for measuring on devices (`:app:assembleBenchmark`, application ID `app.seerah.benchmark`). Never published. The only build type that may depend on `:core:map`; its unit tests run with `check` (`:app:testBenchmarkUnitTest`). |
+| `debug` | Development: LeakCanary, no shrinking. Reads signed updates from the `test` channel (`https://seerah-updates.pages.dev/v1/test/`). |
+| `release` | The shipped app: R8-shrunk, debug-signed until the beta. Reads the `stable` channel (`https://seerah-updates.pages.dev/v1/stable/`). Contains no map-trial code (`tools/android/check_no_trial_code.py` fails when its manifest names an `app.seerah.trial` component, ADR 0007 decision 10) and no RFC 8032 / test trusted package keys (`tools/android/check_trusted_keys.py` inspects both source resources and the release APK). |
+| `benchmark` | Release-like build for measuring on devices (`:app:assembleBenchmark`, application ID `app.seerah.benchmark`). Never published. Reads the `stable` channel, like `release`. The only build type that may depend on `:core:map`; its unit tests run with `check` (`:app:testBenchmarkUnitTest`). |
 
-CI (`.github/workflows/android.yml`) runs all of these on every push and pull request that touches `android/` (except the spike), verifies the design system screenshots and tests token generation, runs the release guards (`check_no_trial_code.py`, `check_trusted_keys.py`) and their tests, checks 16 KB page alignment on the release and benchmark APKs, and attaches the release APK to the run as `seerah-app` and the benchmark APK as `seerah-app-benchmark`.
+The update index URL and channel are `BuildConfig` fields set per build type in `app/build.gradle.kts`, so they are fixed at compile time. A build type that sets no values of its own gets the `stable` ones. No runtime setting and no Gradle property can change them. The `benchmark` manifest removes `:core:update`'s WorkManager start-up initializer, so the map trial's measurements are unchanged. The `.test` application ID suffix and a separate CI artifact for the test build come in a later phase.
+
+CI (`.github/workflows/android.yml`) runs all of these on every push and pull request that touches `android/` (except the spike), verifies the design system and app screenshots and tests token generation, runs the release guards (`check_no_trial_code.py`, `check_trusted_keys.py`) and their tests, checks 16 KB page alignment on the release and benchmark APKs, and attaches the release APK to the run as `seerah-app` and the benchmark APK as `seerah-app-benchmark`.
 
 ## Running the map trial
 
@@ -101,11 +104,26 @@ Feature conventions are added with the first module that needs them.
 
 ## The app today
 
-A single activity showing the app name, laid out right to left whatever the device language. In place:
+A single activity, laid out right to left whatever the device language, that shows the startup state of the installed packages. The map and the rest of the shell come in later phases ([app shell spec](../docs/design/v1-app-shell-spec.md)). In place:
 
+- **Startup screens** (`app.seerah.startup`). `StartupViewModel` combines `ContentRepository.observeContentState()` with the installed map package (`PackageStorage.observeInstalled(MAP)`, and `readActiveMapMetadata` for an installed map; a read failure means the map is broken) into one `StartupUiState`. `StartupScreen` draws it with `:core:designsystem` and `StartupRoute` connects the two.
+
+  | Content | Map | Shown |
+  | --- | --- | --- |
+  | Not installed | Any | "No content installed" (interim screen) |
+  | Loading | Any | Loading |
+  | Ready | Ready | The ready placeholder: the app title and the installed content version |
+  | Ready | Not installed or broken | The ready placeholder with a "map not available" notice |
+  | Ready | Still being read | Loading, so the notice does not flash on a healthy start. A slow map read never holds back the other rows |
+  | Error | Any | The failure screen: needs a newer app, build defect (no trusted keys), not enough space (with the size when known), or content needs repair |
+
+  The failure screens offer no action yet: the retry API and the store link come in later phases.
+- **Start-up work** (`StartupCoordinator`, started once per process by `MainActivity`, not by `SeerahApplication`, so the `benchmark` build type gets none of it): sweeps orphaned package files off the main thread (`PackageStorageMaintenance.cleanupOrphanedFiles()`), then, also off the main thread, creates the update platform so it reconciles pending downloads, and on each start of `ProcessLifecycleOwner`, once the content is ready and the update platform exists, calls `UpdateRepository.checkIfDue()`.
+- **Update source:** `UpdateConfig` is bound in `app.seerah.di.UpdateConfigModule` from the build type's `BuildConfig` fields (see Build types).
 - Hilt, edge-to-edge, Arabic as the only locale (`res/resources.properties`, generated locale config).
-- Backup rules that exclude the future content folder (`files/content/`); user-data backup awaits its open decision.
+- Backup rules that exclude the content folder (`files/content/`, which also holds the map package); user-data backup awaits its open decision.
 - Debug builds: StrictMode (logs main-thread disk and network use) and LeakCanary.
+- Screenshot tests of every startup screen (Day and Night, phone and tablet, font scales 1.0 and 2.0), recorded with `./gradlew :app:recordRoborazziDebug` into `app/src/test/snapshots/debug/`.
 - A placeholder launcher icon until the logo is designed.
 
 ## Set up when first needed
