@@ -21,8 +21,10 @@ rootProject.name = "seerah"
 // The spike in spike/ is a separate build and is not included here.
 include(":app")
 include(":core:content")
+include(":core:designsystem")
 include(":core:domain")
 include(":core:map")
 include(":core:model")
+include(":core:testing")
 include(":core:update")
 include(":core:userdata")

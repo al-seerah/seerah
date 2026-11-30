@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The fonts are used by SeerahTokens.kt, which the token generator writes under build/. Lint does not
+  scan generated sources from dependent modules, so it would report them as unused.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@font/amiri_regular,@font/amiri_bold,@font/amiri_quran,@font/ibm_plex_sans_arabic_regular,@font/ibm_plex_sans_arabic_medium,@font/ibm_plex_sans_arabic_semibold" />

@@ -38,6 +38,8 @@ The owner's bar is quality first: clean code, a sound structure, real tests and 
   - *Note (owner, 2026-11-14):* the `benchmark` build type is brought forward for the map trial ([specification](../design/map-trial-build.md)). It is release-like (`initWith(release)`, R8, not debuggable), debug-signed, has its own application ID (`app.seerah.benchmark`) and is never published. When `:benchmarks` arrives, it targets this build type or replaces it with the Baseline Profile plugin's own types.
 - Google Play gets an **app bundle** (AAB) with Play App Signing; the owner's test builds are APKs from CI artifacts. The upload key lives in GitHub secrets, never in git. Until the beta, test release builds are signed with the debug key, as in the spike.
 
+- *Note (app-shell D9):* `preview` is a local, debuggable APK with the `.preview` application ID suffix and no shrinking. It has Android debug APK signing and no content test keys. CI builds it to verify the isolation and screenshots. See [Android build types](../../android/README.md#build-types).
+
 ### Checks
 
 | Check | Local | CI (every push and pull request) |

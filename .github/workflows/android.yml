@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, "claude/**"]
-    paths: ["android/**", "!android/spike/**", "tools/android/**", ".editorconfig", ".github/workflows/android.yml"]
+    paths: ["android/**", "!android/spike/**", "tools/android/**", "tools/content/**", "tools/validate_content.py", "content/example/**", "content/schema/**", "tools/design/**", ".editorconfig", ".github/workflows/android.yml"]
   # Every pull request, with no path filter: `android` is a required check on `main`, and a
   # required check that never runs would block pull requests that don't touch the app.
   pull_request:
@@ -33,13 +33,25 @@ jobs:
       # Also validates the Gradle wrapper and caches Gradle between runs.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install preview fixture compiler dependencies
+        run: python3 -m pip install -r ../tools/content/requirements.in
+
       # Formatting, lint (warnings fail), unit tests (including the benchmark build's), module rules,
       # dependency health, release and benchmark builds.
       - name: Check and build
-        run: ./gradlew spotlessCheck check buildHealth assembleRelease assembleBenchmark --console=plain
+        run: ./gradlew spotlessCheck check buildHealth assembleRelease assembleBenchmark assembleDebug assemblePreview --console=plain
+
+      - name: Verify screenshots
+        run: ./gradlew :core:designsystem:verifyRoborazziDebug :app:verifyRoborazziDebug :app:verifyRoborazziPreview --console=plain
 
       - name: Release guard tests
         run: python3 -m unittest discover -s ../tools/android/tests
+
+      - name: Design token generator tests
+        run: python3 -m unittest discover -s ../tools/design/tests
 
       - name: No trial code in release
         run: python3 ../tools/android/check_no_trial_code.py app/build/outputs/apk/release/app-release.apk
@@ -49,6 +61,16 @@ jobs:
           python3 ../tools/android/check_trusted_keys.py
           --source-dir ..
           --apk app/build/outputs/apk/release/app-release.apk
+
+      - name: Verify the content preview boundary
+        run: |
+          for variant in release debug benchmark; do
+            python3 ../tools/android/check_no_content_preview.py "app/build/outputs/apk/$variant/app-$variant.apk"
+          done
+          python3 ../tools/android/check_no_content_preview.py --expect-preview app/build/outputs/apk/preview/app-preview.apk
+          for variant in debug benchmark preview; do
+            python3 ../tools/android/check_trusted_keys.py --source-dir .. --apk "app/build/outputs/apk/$variant/app-$variant.apk"
+          done
 
       - name: 16 KB page alignment
         run: >-

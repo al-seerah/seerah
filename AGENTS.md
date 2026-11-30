@@ -52,7 +52,7 @@ A change is done only when all of these hold:
 ## Repository map
 
 ```text
-android/      Android project (Gradle): :app, build-logic/, and spike/ (the finished technical spike, a separate build: reference only)
+android/      Android project (Gradle): :app, the :core:* modules in core/, build-logic/, and spike/ (the finished technical spike, a separate build: reference only)
 content/      content schema and a synthetic example (open); the content itself is in the private seerah-content repository
 map-data/     the spike's map files; for v1, the public tile schema and a synthetic example (the map's private data is in the private repository, ADR 0009)
 tools/        validation and build scripts (Python, Bash)

@@ -10,9 +10,11 @@ android/
   gradle/        version catalog (libs.versions.toml) and the Gradle wrapper
   app/           :app, the application module
   core/content/  :core:content, offline package verification, PMTiles inspection, atomic storage, disposable Room 3 DB and ContentRepository (see its README)
+  core/designsystem/ :core:designsystem, Penpot theme tokens, Arabic fonts and screenshot baselines (see its README)
   core/domain/   :core:domain, pure-JVM time resolution, certainty notes and follow-along engine (see its README)
   core/map/      :core:map, the map module: the only one that touches MapLibre (see its README)
   core/model/    :core:model, pure-JVM shared domain and map metadata models (see its README)
+  core/testing/  :core:testing, shared fakes and dispatcher rule for Android tests (see its README)
   core/update/   :core:update, signed index verification and resumable package transfers (see its README)
   core/userdata/ :core:userdata, local persistence for the explore session and follow-along bookmark (see its README)
   spike/         the finished technical spike, a separate build (reference only)
@@ -22,8 +24,16 @@ Other modules from ADR 0003 (`core/*`, `feature/*`) are added as their first rea
 
 ## Requirements
 
-- JDK 21.
+- JDK 21 and Python 3.11 or newer (for design token generation).
 - Android SDK with platform 37.2 (Android 17). Point Gradle at it with `local.properties` (`sdk.dir=…`, not committed) or `ANDROID_HOME`.
+
+The Android `check` task compiles a synthetic fixture for `:core:content:testPreviewUnitTest`. Install the content compiler dependencies (`jsonschema` and `ruamel.yaml`) from the repository root:
+
+```sh
+python3 -m pip install -r tools/content/requirements.in
+```
+
+When `.venv/bin/python` exists and is executable, Gradle selects it. Use that interpreter in the install command if you have a repository virtual environment.
 
 ## Commands
 
@@ -33,24 +43,54 @@ Run from `android/`:
 ./gradlew assembleDebug        # build a debug APK
 ./gradlew spotlessApply        # format Kotlin and Gradle files
 ./gradlew check                # lint (warnings fail), unit tests, module rules, licences
+./gradlew :core:designsystem:verifyRoborazziDebug # verify the Day and Night theme screenshots
+./gradlew :app:verifyRoborazziDebug :app:verifyRoborazziPreview # verify startup and preview screens
 ./gradlew buildHealth          # unused or wrongly declared dependencies
 ./gradlew assembleRelease      # R8-shrunk release APK (debug-signed until the beta)
 python3 ../tools/android/check_page_alignment.py app/build/outputs/apk/release/app-release.apk
 python3 ../tools/android/check_no_trial_code.py app/build/outputs/apk/release/app-release.apk
+python3 ../tools/android/check_no_content_preview.py app/build/outputs/apk/release/app-release.apk
 python3 ../tools/android/check_trusted_keys.py --source-dir .. --apk app/build/outputs/apk/release/app-release.apk
 python3 -m unittest discover -s ../tools/android/tests   # the release guards' own tests
 ./gradlew assembleBenchmark    # the benchmark APK, for measuring on devices
+./gradlew assemblePreview      # the local content preview APK
 ```
 
 ## Build types
 
 | Build type | Used for |
 | --- | --- |
-| `debug` | Development: LeakCanary, no shrinking. |
-| `release` | The shipped app: R8-shrunk, debug-signed until the beta. Contains no map-trial code (`tools/android/check_no_trial_code.py` fails when its manifest names an `app.seerah.trial` component, ADR 0007 decision 10) and no RFC 8032 / test trusted package keys (`tools/android/check_trusted_keys.py` inspects both source resources and the release APK). |
-| `benchmark` | Release-like build for measuring on devices (`:app:assembleBenchmark`, application ID `app.seerah.benchmark`). Never published. The only build type that may depend on `:core:map`; its unit tests run with `check` (`:app:testBenchmarkUnitTest`). |
+| `debug` | Development: LeakCanary, no shrinking. Reads signed updates from the `test` channel (`https://seerah-updates.pages.dev/v1/test/`). |
+| `release` | The shipped app: R8-shrunk, debug-signed until the beta. Reads the `stable` channel (`https://seerah-updates.pages.dev/v1/stable/`). Contains no map-trial code (`tools/android/check_no_trial_code.py` fails when its manifest names an `app.seerah.trial` component, ADR 0007 decision 10) and no RFC 8032 / test trusted package keys (`tools/android/check_trusted_keys.py` inspects both source resources and the release APK). |
+| `benchmark` | Release-like build for measuring on devices (`:app:assembleBenchmark`, application ID `app.seerah.benchmark`). Never published. Reads the `stable` channel, like `release`. The only build type that may depend on `:core:map`; its unit tests run with `check` (`:app:testBenchmarkUnitTest`). |
+| `preview` | Local content authoring (`:app:assemblePreview`, `app.seerah.preview`). Debug-signed and debuggable, with no shrinking, update channel or artifact upload. |
 
-CI (`.github/workflows/android.yml`) runs all of these on every push and pull request that touches `android/` (except the spike), runs the release guards (`check_no_trial_code.py`, `check_trusted_keys.py`) and their tests, checks 16 KB page alignment on the release and benchmark APKs, and attaches the release APK to the run as `seerah-app` and the benchmark APK as `seerah-app-benchmark`.
+The update index URL and channel are `BuildConfig` fields set per build type in `app/build.gradle.kts`, so they are fixed at compile time. Signed build types supply those fields. The `preview` build omits the updater and both fields. No runtime setting and no Gradle property can change them. The `benchmark` manifest removes `:core:update`'s WorkManager start-up initializer, so the map trial's measurements are unchanged. The `.test` application ID suffix and a separate CI artifact for the test build come in a later phase.
+
+CI (`.github/workflows/android.yml`) runs all of these on every push and pull request that touches `android/` (except the spike), verifies the design system and app screenshots and tests token generation, runs the release guards and their tests, checks all four APKs for content test keys, checks preview isolation with `check_no_content_preview.py`, checks 16 KB page alignment on the release and benchmark APKs, and attaches the release APK to the run as `seerah-app` and the benchmark APK as `seerah-app-benchmark`.
+
+The preview guard reads packaged resource names and DEX. For standard release and benchmark APK paths it also verifies the keep rules in `app/build/outputs/mapping/<variant>/configuration.txt`. Use `--r8-configuration` with the matching configuration file when checking a copied or renamed minified APK.
+
+## Running the content preview
+
+1. Build and install on a device or emulator with ADB enabled.
+
+   ```sh
+   cd android
+   ./gradlew :app:assemblePreview
+   adb install -r app/build/outputs/apk/preview/app-preview.apk
+   cd ..
+   ```
+
+2. From the repository root, run the writer tool with the existing [content tool environment](../tools/content/README.md). Start with the synthetic example.
+
+   ```sh
+   .venv/bin/python tools/android/push_preview_content.py content/example
+   ```
+
+3. Open the **Seerah preview** launcher in Arabic. The app imports the current batch at startup. After transferring another batch, tap **Reload preview**. On a failed reload, the last good content remains available in the running app.
+
+Give the tool a local authoring checkout for private drafts. Use `--serial` when more than one device is connected. The transfer uses `run-as` and the preview app's private no-backup directory. The app needs no storage permission. Old transferred batches remain local until preview app data is cleared. CI uses only the synthetic example.
 
 ## Running the map trial
 
@@ -80,6 +120,7 @@ Two rules for the runs:
 | `seerah.android.application.compose` | Compose compiler, Compose BOM and preview tooling |
 | `seerah.android.library` | Like the application plugin for a library module: SDK levels, lint, Kotlin settings, the licence check and the MapLibre boundary (the module dependency rules run from `:app`) |
 | `seerah.android.library.compose` | Compose compiler and Compose BOM for a library module, without preview tooling |
+| `seerah.android.roborazzi` | Robolectric, Compose screenshot tests and per-variant Roborazzi baseline directories |
 | `seerah.hilt` | Hilt with KSP (`api` for Android libraries so generated `@InstallIn` wrappers stay visible, `implementation` for `:app`) |
 | `seerah.jvm.library` | Pure-JVM library module: Java 17 bytecode, Kotlin warnings as errors, the licence check, the MapLibre boundary and dependency analysis |
 
@@ -89,20 +130,37 @@ Feature conventions are added with the first module that needs them.
 
 - **Module graph** (`assertModuleGraph`, part of `check`): features never depend on features; `core:model` and `core:designsystem` depend on no module; `core:model` and `core:domain` never depend on UI or map modules.
 - **MapLibre boundary:** only `:core:map` may declare a MapLibre dependency.
+- **Content preview only in `preview`:** the app checks the resolved content library variant on compile and runtime classpaths. CI also checks the built APKs.
 - **Map only in `benchmark`:** `:app` may depend on `:core:map` only through `benchmark`, `testBenchmark` and `androidTestBenchmark` configurations.
+- **Test utilities:** only test configurations may depend on `:core:testing`.
 - **Licences** (Licensee): runtime dependencies must be Apache-2.0, MIT, BSD-2-Clause or BSD-3-Clause.
 - **Dependency health** (`buildHealth`): unused or misdeclared dependencies fail. The convention plugins apply the Dependency Analysis plugin to every module; the root build only configures it (ADR 0004).
 - **Formatting** (Spotless with ktlint and Compose Rules, configured in the root `.editorconfig`).
 
 ## The app today
 
-A single activity showing the app name, laid out right to left whatever the device language. In place:
+A single activity, laid out right to left whatever the device language, that shows the startup state of the installed packages. The map and the rest of the shell come in later phases ([app shell spec](../docs/design/v1-app-shell-spec.md)). In place:
 
+- **Startup screens** (`app.seerah.startup`). `StartupViewModel` combines `ContentRepository.observeContentState()` with the installed map package (`PackageStorage.observeInstalled(MAP)`, and `readActiveMapMetadata` for an installed map; a read failure means the map is broken) into one `StartupUiState`. `StartupScreen` draws it with `:core:designsystem` and `StartupRoute` connects the two.
+
+  | Content | Map | Shown |
+  | --- | --- | --- |
+  | Not installed | Any | "No content installed" (interim screen) |
+  | Loading | Any | Loading |
+  | Ready | Ready | The ready placeholder: the app title and the installed content version |
+  | Ready | Not installed or broken | The ready placeholder with a "map not available" notice |
+  | Ready | Still being read | Loading, so the notice does not flash on a healthy start. A slow map read never holds back the other rows |
+  | Error | Any | The failure screen: needs a newer app, build defect (no trusted keys), not enough space (with the size when known), or content needs repair |
+
+  The failure screens offer no action yet: the retry API and the store link come in later phases.
+- **Start-up work** (`StartupCoordinator`, started once per process by `MainActivity`, not by `SeerahApplication`, so the `benchmark` build type gets none of it): sweeps orphaned package files off the main thread (`PackageStorageMaintenance.cleanupOrphanedFiles()`), then, also off the main thread, creates the update platform so it reconciles pending downloads, and on each start of `ProcessLifecycleOwner`, once the content is ready and the update platform exists, calls `UpdateRepository.checkIfDue()`.
+- **Update source:** `UpdateConfig` is bound in `app.seerah.di.UpdateConfigModule` from the build type's `BuildConfig` fields (see Build types).
 - Hilt, edge-to-edge, Arabic as the only locale (`res/resources.properties`, generated locale config).
-- Backup rules that exclude the future content folder (`files/content/`); user-data backup awaits its open decision.
+- Backup rules that exclude the content folder (`files/content/`, which also holds the map package); user-data backup awaits its open decision.
 - Debug builds: StrictMode (logs main-thread disk and network use) and LeakCanary.
+- Screenshot tests of every startup screen (Day and Night, phone and tablet, font scales 1.0 and 2.0), recorded with `./gradlew :app:recordRoborazziDebug` into `app/src/test/snapshots/debug/`.
 - A placeholder launcher icon until the logo is designed.
 
 ## Set up when first needed
 
-Kept out until there is code for them to work on: Roborazzi screenshot tests (with the design system), Kover coverage (with the first logic module), the Gradle Managed Device for device tests, and `:benchmarks` with Baseline Profiles (with the first real screen).
+Kept out until there is code for them to work on: Kover coverage (with the first logic module), the Gradle Managed Device for device tests, and `:benchmarks` with Baseline Profiles (with the first real screen).

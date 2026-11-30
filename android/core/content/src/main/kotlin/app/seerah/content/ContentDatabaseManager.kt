@@ -3,7 +3,7 @@ package app.seerah.content
 import androidx.sqlite.SQLiteException
 import app.seerah.content.db.ContentDatabaseOpener
 import app.seerah.content.db.SeerahContentDatabase
-import app.seerah.content.db.toModel
+import app.seerah.content.db.readExplorationCorpus
 import app.seerah.content.di.ContentScope
 import app.seerah.content.di.IoDispatcher
 import app.seerah.model.ExplorationCorpus
@@ -17,7 +17,6 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -41,55 +40,8 @@ private const val MIN_REBUILD_SPACE_BYTES = 65_536L
 private const val REBUILD_DB_MULTIPLIER = 3L
 private const val REBUILD_SAFETY_MARGIN_BYTES = 32L * 1_024L * 1_024L
 
-internal class ActiveDbHandle(val info: InstalledPackageInfo, val dirName: String, val db: SeerahContentDatabase) {
-    private val lock = Any()
-    private var activeLeases = 0
-    private var retired = false
-    private val drainedDeferred = CompletableDeferred<Unit>()
-
-    fun tryAcquireLease(): Boolean = synchronized(lock) {
-        if (retired) return@synchronized false
-        activeLeases += 1
-        true
-    }
-
-    fun releaseLease() {
-        val completeNow = synchronized(lock) {
-            activeLeases -= 1
-            retired && activeLeases == 0
-        }
-        if (completeNow) {
-            drainedDeferred.complete(Unit)
-        }
-    }
-
-    suspend inline fun <T> withLease(block: (SeerahContentDatabase) -> T): T? {
-        if (!tryAcquireLease()) return null
-        return try {
-            block(db)
-        } finally {
-            releaseLease()
-        }
-    }
-
-    suspend fun retireAndAwaitZeroLeases() {
-        val alreadyDrained = synchronized(lock) {
-            retired = true
-            activeLeases == 0
-        }
-        if (alreadyDrained) {
-            drainedDeferred.complete(Unit)
-        }
-        drainedDeferred.await()
-    }
-}
-
-internal sealed interface ActiveDbState {
-    data object Loading : ActiveDbState
-    data object NotInstalled : ActiveDbState
-    data class Ready(val handle: ActiveDbHandle, val corpus: ExplorationCorpus) : ActiveDbState
-    data class Error(val failure: PackageFailure) : ActiveDbState
-}
+private class SignedDbHandle(val info: InstalledPackageInfo, val dirName: String, db: SeerahContentDatabase) :
+    ActiveDbHandle(db)
 
 /**
  * Coordinates generation-pinned [SeerahContentDatabase] opening, lease-safe hot-swap closing, and
@@ -108,7 +60,7 @@ internal class ContentDatabaseManager internal constructor(
     private val ioDispatcher: CoroutineDispatcher,
     private val contentScope: CoroutineScope,
     private val stopTimeoutMillis: Long,
-) {
+) : ContentDatabaseSource {
     @Inject
     constructor(
         storage: DefaultPackageStorage,
@@ -147,14 +99,14 @@ internal class ContentDatabaseManager internal constructor(
     }
 
     private sealed interface OpenLoadResult {
-        data class Loaded(val handle: ActiveDbHandle, val corpus: ExplorationCorpus) : OpenLoadResult
+        data class Loaded(val handle: SignedDbHandle, val corpus: ExplorationCorpus) : OpenLoadResult
         data class CorruptOrMismatched(val detail: String, val error: Throwable? = null) : OpenLoadResult
         data class UnrecoverableFailure(val failure: PackageFailure) : OpenLoadResult
     }
 
     private val repairRequests = MutableSharedFlow<InstalledPackageInfo>(extraBufferCapacity = 1)
 
-    val activeState: StateFlow<ActiveDbState> = buildUpstreamFlow()
+    override val activeState: StateFlow<ActiveDbState> = buildUpstreamFlow()
         .stateIn(
             scope = contentScope,
             started = SharingStarted.WhileSubscribed(
@@ -164,12 +116,12 @@ internal class ContentDatabaseManager internal constructor(
             initialValue = ActiveDbState.Loading,
         )
 
-    fun requestRepair(failedHandle: ActiveDbHandle) {
-        repairRequests.tryEmit(failedHandle.info)
+    override fun requestRepair(failedHandle: ActiveDbHandle) {
+        if (failedHandle is SignedDbHandle) repairRequests.tryEmit(failedHandle.info)
     }
 
     private fun buildUpstreamFlow(): Flow<ActiveDbState> = flow {
-        var currentHandle: ActiveDbHandle? = null
+        var currentHandle: SignedDbHandle? = null
         var quarantinedError: PackageFailure? = null
         val rebuildAttemptedGens = HashSet<Pair<Int, Long>>()
 
@@ -277,7 +229,7 @@ internal class ContentDatabaseManager internal constructor(
     }
 
     private sealed interface ActivationOutcome {
-        data class Activated(val handle: ActiveDbHandle, val corpus: ExplorationCorpus) : ActivationOutcome
+        data class Activated(val handle: SignedDbHandle, val corpus: ExplorationCorpus) : ActivationOutcome
         data object Superseded : ActivationOutcome
         data class Failed(val failure: PackageFailure, val quarantined: Boolean) : ActivationOutcome
     }
@@ -351,7 +303,7 @@ internal class ContentDatabaseManager internal constructor(
         }
     }
 
-    private suspend fun retireCloseAndUnpin(handle: ActiveDbHandle?): Unit? {
+    private suspend fun retireCloseAndUnpin(handle: SignedDbHandle?): Unit? {
         if (handle == null) return null
         handle.retireAndAwaitZeroLeases()
         runCatching { handle.db.close() }
@@ -392,25 +344,7 @@ internal class ContentDatabaseManager internal constructor(
                     "Content DB meta mismatch (expected v${info.version}-g${info.generation}, got $meta).",
                 )
             }
-            val summary = meta.toModel()
-            val phases = db.phaseDao().getAll().map { it.toModel() }
-            val sources = db.sourceDao().getAll().map { it.toModel() }.associateBy { it.id }
-            val places = db.placeDao().getAll().map { it.toModel() }
-            val areas = db.areaDao().getAll().map { it.toModel() }
-            val routes = db.routeDao().getAll().map { it.toModel() }
-            val events = db.eventDao().getAll().map { it.toModel() }
-            val storySummaries = db.storyDao().getSummaries().map { it.toModel() }
-            val corpus = ExplorationCorpus(
-                summary = summary,
-                phases = phases,
-                sources = sources,
-                places = places,
-                areas = areas,
-                routes = routes,
-                events = events,
-                storySummaries = storySummaries,
-            )
-            OpenLoadResult.Loaded(ActiveDbHandle(info, dirName, db), corpus)
+            OpenLoadResult.Loaded(SignedDbHandle(info, dirName, db), db.readExplorationCorpus(meta))
         } catch (exc: CancellationException) {
             runCatching { db.close() }
             throw exc

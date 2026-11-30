@@ -76,8 +76,8 @@ internal data class ParsedContentPackage(
 )
 
 /**
- * Strictly decodes and validates all eight compiled JSON payload entries from a signed `content`
- * package before constructing `:core:model` domain types or opening SQLite.
+ * Strictly decodes and validates the eight compiled JSON entries before building content models.
+ * The signed installer verifies the manifest and payload bytes before calling this parser.
  */
 internal object ContentPackageParser {
     private val wireJson = Json {

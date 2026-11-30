@@ -11,7 +11,7 @@ sealed interface ContentState {
     /** Cold-start disk hydration or database preparation is in progress off the main thread. */
     data object Loading : ContentState
 
-    /** No valid signed content package is currently installed. */
+    /** The active content source has no usable content. */
     data object NotInstalled : ContentState
 
     /** A generation-consistent [ExplorationCorpus] is ready for exploration and domain resolution. */

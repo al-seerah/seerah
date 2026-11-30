@@ -22,3 +22,6 @@ max_line_length = 120
 # Trailing commas, as the Kotlin coding conventions recommend: cleaner diffs.
 ij_kotlin_allow_trailing_comma = true
 ij_kotlin_allow_trailing_comma_on_call_site = true
+
+[android/core/designsystem/src/main/kotlin/app/seerah/designsystem/SeerahTheme.kt]
+compose_allowed_composition_locals = LocalSeerahColors

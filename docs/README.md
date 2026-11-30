@@ -39,7 +39,7 @@ Where every document lives and what it is for. If you add a document, list it he
 | [design/v1-content-pipeline-and-domain-spec.md](design/v1-content-pipeline-and-domain-spec.md) | Owner-reviewed v1 content authoring pipeline (YAML 1.2), disposable Room 3 database (`content.db`), and pure-JVM domain rules specification ([consolidated EGM review](design/egm-review-v1-content-pipeline-and-domain/consolidated_review_report.md)). |
 | [design/v1-userdata-spec.md](design/v1-userdata-spec.md) | Approved local storage for the v1 explore session and follow-along bookmark ([consolidated EGM review](design/egm-review-v1-userdata/consolidated_review_report.md)). |
 | [design/v1-update-spec.md](design/v1-update-spec.md) | Approved approach for the signed update index, publishing, and resumable content and map updates ([consolidated EGM review](design/egm-review-v1-update/consolidated_review_report.md)). |
-| [design/v1-app-shell-spec.md](design/v1-app-shell-spec.md) | Draft plan for the v1 app shell: the approved Penpot screens, map content layers, startup and restore, five build phases, and decisions D1–D15 for the owner ([EGM review](design/egm-review-v1-app-shell/consolidated_review_report.md)). |
+| [design/v1-app-shell-spec.md](design/v1-app-shell-spec.md) | Approved plan for the v1 app shell: the approved Penpot screens, map content layers, startup and restore, five build phases, and decisions D1–D15 for the owner ([EGM review](design/egm-review-v1-app-shell/consolidated_review_report.md)). |
 | [design/2026-11-22_DRIFT_REPORT.md](design/2026-11-22_DRIFT_REPORT.md) | Dated EGM drift report comparing `docs/` against the codebase at commit `cb58036` (historical snapshot). |
 
 ## Map trial
@@ -66,6 +66,9 @@ Where every document lives and what it is for. If you add a document, list it he
 | Document | Purpose |
 | --- | --- |
 | [../android/README.md](../android/README.md) | The Android project: layout, commands, convention plugins and the rules the build enforces. |
+| [../android/core/designsystem/README.md](../android/core/designsystem/README.md) | The Penpot theme API, bundled Arabic fonts and screenshot tests. |
+| [../android/core/testing/README.md](../android/core/testing/README.md) | Shared Android fakes, dispatcher rule and synthetic startup fixtures. |
+| [../tools/design/README.md](../tools/design/README.md) | The Penpot token generator and its tests. |
 | [../android/spike/README.md](../android/spike/README.md) | The finished technical spike and how to build it. |
 | [../content/README.md](../content/README.md) | Content layout, schema rules and review states. |
 | [../map-data/README.md](../map-data/README.md) | Map data sources, licences and the base-map pipeline. |

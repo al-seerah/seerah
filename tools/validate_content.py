@@ -4,6 +4,7 @@
 import argparse
 import json
 import pathlib
+import shlex
 import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -125,8 +126,17 @@ def main():
             parser.error("compilation and release options require a YAML source")
         return validate_legacy(args.root)
     sys.path.insert(0, str(REPO / "tools/content/src"))
-    from seerah_content.compiler import compile_source, write_payload
-    from seerah_content.provenance import source_revision
+    try:
+        from seerah_content.compiler import compile_source, write_payload
+        from seerah_content.provenance import source_revision
+    except ImportError as exc:
+        print(f"error: cannot import the YAML content compiler ({exc})", file=sys.stderr)
+        print(
+            "Install its dependencies from the repository root with "
+            f"`{shlex.quote(sys.executable)} -m pip install -r tools/content/requirements.in`.",
+            file=sys.stderr,
+        )
+        return 1
 
     try:
         if args.require_approved or args.source_commit:

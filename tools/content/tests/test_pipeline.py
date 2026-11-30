@@ -218,6 +218,25 @@ def test_legacy_cli_does_not_import_yaml(tmp_path):
     assert run().returncode == 1
 
 
+def test_compile_cli_explains_missing_python_dependency(tmp_path):
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-S",
+            str(ROOT / "tools/validate_content.py"),
+            str(ROOT / "content/example"),
+            "--compile",
+            str(tmp_path / "fixture"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 1
+    assert "No module named 'jsonschema'" in result.stderr
+    assert "-m pip install -r tools/content/requirements.in" in result.stderr
+
+
 def test_provenance_rejects_ignored_sources(corpus):
     from seerah_content.provenance import source_revision
 

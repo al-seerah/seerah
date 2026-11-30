@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="content_preview_app_name">معاينة السيرة</string>
+    <string name="content_preview_hint">أرسل المحتوى من الحاسوب، ثم أعد تحميل المعاينة.</string>
+    <string name="content_preview_reload">إعادة تحميل المعاينة</string>
+    <string name="content_preview_loading">جارٍ تحميل المعاينة…</string>
+    <string name="content_preview_loaded">تم تحميل المعاينة.</string>
+    <string name="content_preview_failed">تعذّر تحميل المعاينة. تحقّق من الملفات ثم حاول مجددًا.</string>
+</resources>

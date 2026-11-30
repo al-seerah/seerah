@@ -1,0 +1,685 @@
+{
+  "source": "Penpot file 'Design', exported through the Penpot plugin API on 2026-11-30",
+  "sets": {
+    "athar/base": {
+      "color.parchment.50": {
+        "$type": "color",
+        "$value": "#FAF7F0"
+      },
+      "color.parchment.100": {
+        "$type": "color",
+        "$value": "#F4EFE6"
+      },
+      "color.parchment.150": {
+        "$type": "color",
+        "$value": "#F1EBDF"
+      },
+      "color.parchment.200": {
+        "$type": "color",
+        "$value": "#F1E6C8"
+      },
+      "color.parchment.300": {
+        "$type": "color",
+        "$value": "#DDCFB3"
+      },
+      "color.parchment.400": {
+        "$type": "color",
+        "$value": "#DECCAA"
+      },
+      "color.ink.950": {
+        "$type": "color",
+        "$value": "#07120D"
+      },
+      "color.ink.900": {
+        "$type": "color",
+        "$value": "#0F1715"
+      },
+      "color.ink.850": {
+        "$type": "color",
+        "$value": "#14231D"
+      },
+      "color.ink.800": {
+        "$type": "color",
+        "$value": "#1C3026"
+      },
+      "color.ink.750": {
+        "$type": "color",
+        "$value": "#17251F"
+      },
+      "color.ink.700": {
+        "$type": "color",
+        "$value": "#203D32"
+      },
+      "color.ink.650": {
+        "$type": "color",
+        "$value": "#244C3C"
+      },
+      "color.ink.600": {
+        "$type": "color",
+        "$value": "#3F3C27"
+      },
+      "color.sage.700": {
+        "$type": "color",
+        "$value": "#526253"
+      },
+      "color.sage.600": {
+        "$type": "color",
+        "$value": "#53634D"
+      },
+      "color.sage.500": {
+        "$type": "color",
+        "$value": "#667368"
+      },
+      "color.sage.450": {
+        "$type": "color",
+        "$value": "#6A7B6D"
+      },
+      "color.sage.400": {
+        "$type": "color",
+        "$value": "#6F806D"
+      },
+      "color.sage.300": {
+        "$type": "color",
+        "$value": "#8C9988"
+      },
+      "color.sage.200": {
+        "$type": "color",
+        "$value": "#BAC7B5"
+      },
+      "color.sage.100": {
+        "$type": "color",
+        "$value": "#EEE5D2"
+      },
+      "color.gold.800": {
+        "$type": "color",
+        "$value": "#76571C"
+      },
+      "color.gold.600": {
+        "$type": "color",
+        "$value": "#B7963A"
+      },
+      "color.gold.550": {
+        "$type": "color",
+        "$value": "#C9A646"
+      },
+      "color.gold.500": {
+        "$type": "color",
+        "$value": "#D4AF37"
+      },
+      "color.gold.300": {
+        "$type": "color",
+        "$value": "#E1C46C"
+      },
+      "color.gold.100": {
+        "$type": "color",
+        "$value": "#E8DDB9"
+      },
+      "color.clay.700": {
+        "$type": "color",
+        "$value": "#A14B2A"
+      },
+      "color.clay.600": {
+        "$type": "color",
+        "$value": "#AF5A36"
+      },
+      "color.clay.500": {
+        "$type": "color",
+        "$value": "#C85A32"
+      },
+      "color.clay.300": {
+        "$type": "color",
+        "$value": "#E38B61"
+      },
+      "color.clay.200": {
+        "$type": "color",
+        "$value": "#E99B72"
+      },
+      "color.leaf.700": {
+        "$type": "color",
+        "$value": "#2E6B3A"
+      },
+      "color.leaf.300": {
+        "$type": "color",
+        "$value": "#8FC79A"
+      },
+      "radius.sm": {
+        "$type": "borderRadius",
+        "$value": "8"
+      },
+      "radius.md": {
+        "$type": "borderRadius",
+        "$value": "14"
+      },
+      "radius.lg": {
+        "$type": "borderRadius",
+        "$value": "20"
+      },
+      "radius.xl": {
+        "$type": "borderRadius",
+        "$value": "24"
+      },
+      "radius.full": {
+        "$type": "borderRadius",
+        "$value": "999"
+      },
+      "space.1": {
+        "$type": "spacing",
+        "$value": "4"
+      },
+      "space.2": {
+        "$type": "spacing",
+        "$value": "8"
+      },
+      "space.3": {
+        "$type": "spacing",
+        "$value": "12"
+      },
+      "space.4": {
+        "$type": "spacing",
+        "$value": "16"
+      },
+      "space.5": {
+        "$type": "spacing",
+        "$value": "20"
+      },
+      "space.6": {
+        "$type": "spacing",
+        "$value": "24"
+      },
+      "space.8": {
+        "$type": "spacing",
+        "$value": "32"
+      },
+      "border.hairline": {
+        "$type": "borderWidth",
+        "$value": "1"
+      },
+      "border.focus": {
+        "$type": "borderWidth",
+        "$value": "2"
+      },
+      "size.touch": {
+        "$type": "sizing",
+        "$value": "48"
+      },
+      "size.icon": {
+        "$type": "sizing",
+        "$value": "24"
+      },
+      "color.sea.day": {
+        "$type": "color",
+        "$value": "#809B94"
+      },
+      "color.sea.night": {
+        "$type": "color",
+        "$value": "#32545C"
+      }
+    },
+    "athar/day": {
+      "color.surface.page": {
+        "$type": "color",
+        "$value": "{color.parchment.50}"
+      },
+      "color.surface.card": {
+        "$type": "color",
+        "$value": "{color.parchment.50}"
+      },
+      "color.surface.base": {
+        "$type": "color",
+        "$value": "{color.parchment.100}"
+      },
+      "color.surface.sunken": {
+        "$type": "color",
+        "$value": "{color.parchment.150}"
+      },
+      "color.surface.selected": {
+        "$type": "color",
+        "$value": "{color.parchment.200}"
+      },
+      "color.text.primary": {
+        "$type": "color",
+        "$value": "{color.ink.700}"
+      },
+      "color.text.secondary": {
+        "$type": "color",
+        "$value": "#183026"
+      },
+      "color.text.muted": {
+        "$type": "color",
+        "$value": "#59685D"
+      },
+      "color.text.accent": {
+        "$type": "color",
+        "$value": "{color.gold.800}"
+      },
+      "color.text.onAccent": {
+        "$type": "color",
+        "$value": "{color.ink.750}"
+      },
+      "color.text.disabled": {
+        "$type": "color",
+        "$value": "#617064"
+      },
+      "color.text.danger": {
+        "$type": "color",
+        "$value": "{color.clay.700}"
+      },
+      "color.text.success": {
+        "$type": "color",
+        "$value": "{color.leaf.700}"
+      },
+      "color.icon.primary": {
+        "$type": "color",
+        "$value": "{color.ink.700}"
+      },
+      "color.icon.secondary": {
+        "$type": "color",
+        "$value": "{color.sage.700}"
+      },
+      "color.icon.accent": {
+        "$type": "color",
+        "$value": "{color.gold.800}"
+      },
+      "color.border.subtle": {
+        "$type": "color",
+        "$value": "#8A806D"
+      },
+      "color.border.strong": {
+        "$type": "color",
+        "$value": "{color.ink.700}"
+      },
+      "color.accent.mark": {
+        "$type": "color",
+        "$value": "{color.gold.600}"
+      },
+      "color.action.primary.bg": {
+        "$type": "color",
+        "$value": "{color.gold.550}"
+      },
+      "color.action.primary.fg": {
+        "$type": "color",
+        "$value": "{color.ink.750}"
+      },
+      "color.action.primary.disabledBg": {
+        "$type": "color",
+        "$value": "{color.gold.100}"
+      },
+      "color.action.secondary.border": {
+        "$type": "color",
+        "$value": "#8A806D"
+      },
+      "color.marker.surface": {
+        "$type": "color",
+        "$value": "{color.parchment.50}"
+      },
+      "color.marker.icon": {
+        "$type": "color",
+        "$value": "{color.ink.700}"
+      },
+      "color.marker.selected": {
+        "$type": "color",
+        "$value": "{color.gold.600}"
+      },
+      "color.map.route": {
+        "$type": "color",
+        "$value": "#874326"
+      },
+      "color.map.label.place": {
+        "$type": "color",
+        "$value": "{color.ink.700}"
+      },
+      "color.map.label.region": {
+        "$type": "color",
+        "$value": "#183026"
+      },
+      "color.map.label.water": {
+        "$type": "color",
+        "$value": "{color.ink.700}"
+      },
+      "color.scrim": {
+        "$type": "color",
+        "$value": "{color.ink.950}"
+      },
+      "opacity.map.terrainNight": {
+        "$type": "opacity",
+        "$value": "0"
+      },
+      "opacity.map.softness": {
+        "$type": "opacity",
+        "$value": "0.16"
+      },
+      "opacity.scrim": {
+        "$type": "opacity",
+        "$value": "0.4"
+      },
+      "color.map.water": {
+        "$type": "color",
+        "$value": "{color.sea.day}"
+      },
+      "color.action.primary.pressed": {
+        "$type": "color",
+        "$value": "{color.gold.600}"
+      },
+      "color.focus": {
+        "$type": "color",
+        "$value": "{color.ink.700}"
+      },
+      "color.surface.pressed": {
+        "$type": "color",
+        "$value": "{color.parchment.300}"
+      },
+      "color.skeleton": {
+        "$type": "color",
+        "$value": "{color.parchment.300}"
+      }
+    },
+    "athar/night": {
+      "color.surface.page": {
+        "$type": "color",
+        "$value": "{color.ink.850}"
+      },
+      "color.surface.card": {
+        "$type": "color",
+        "$value": "{color.ink.850}"
+      },
+      "color.surface.base": {
+        "$type": "color",
+        "$value": "{color.ink.850}"
+      },
+      "color.surface.sunken": {
+        "$type": "color",
+        "$value": "{color.ink.800}"
+      },
+      "color.surface.selected": {
+        "$type": "color",
+        "$value": "{color.ink.600}"
+      },
+      "color.text.primary": {
+        "$type": "color",
+        "$value": "{color.sage.100}"
+      },
+      "color.text.secondary": {
+        "$type": "color",
+        "$value": "{color.sage.200}"
+      },
+      "color.text.muted": {
+        "$type": "color",
+        "$value": "{color.sage.300}"
+      },
+      "color.text.accent": {
+        "$type": "color",
+        "$value": "{color.gold.300}"
+      },
+      "color.text.onAccent": {
+        "$type": "color",
+        "$value": "{color.ink.750}"
+      },
+      "color.text.disabled": {
+        "$type": "color",
+        "$value": "{color.sage.400}"
+      },
+      "color.text.danger": {
+        "$type": "color",
+        "$value": "{color.clay.200}"
+      },
+      "color.text.success": {
+        "$type": "color",
+        "$value": "{color.leaf.300}"
+      },
+      "color.icon.primary": {
+        "$type": "color",
+        "$value": "{color.sage.100}"
+      },
+      "color.icon.secondary": {
+        "$type": "color",
+        "$value": "{color.sage.200}"
+      },
+      "color.icon.accent": {
+        "$type": "color",
+        "$value": "{color.gold.300}"
+      },
+      "color.border.subtle": {
+        "$type": "color",
+        "$value": "{color.sage.600}"
+      },
+      "color.border.strong": {
+        "$type": "color",
+        "$value": "{color.sage.100}"
+      },
+      "color.accent.mark": {
+        "$type": "color",
+        "$value": "{color.gold.500}"
+      },
+      "color.action.primary.bg": {
+        "$type": "color",
+        "$value": "{color.gold.500}"
+      },
+      "color.action.primary.fg": {
+        "$type": "color",
+        "$value": "{color.ink.750}"
+      },
+      "color.action.primary.disabledBg": {
+        "$type": "color",
+        "$value": "{color.ink.600}"
+      },
+      "color.action.secondary.border": {
+        "$type": "color",
+        "$value": "{color.sage.600}"
+      },
+      "color.marker.surface": {
+        "$type": "color",
+        "$value": "{color.ink.850}"
+      },
+      "color.marker.icon": {
+        "$type": "color",
+        "$value": "{color.sage.100}"
+      },
+      "color.marker.selected": {
+        "$type": "color",
+        "$value": "{color.gold.500}"
+      },
+      "color.map.route": {
+        "$type": "color",
+        "$value": "{color.clay.300}"
+      },
+      "color.map.label.place": {
+        "$type": "color",
+        "$value": "{color.sage.100}"
+      },
+      "color.map.label.region": {
+        "$type": "color",
+        "$value": "{color.sage.200}"
+      },
+      "color.map.label.water": {
+        "$type": "color",
+        "$value": "{color.sage.100}"
+      },
+      "color.scrim": {
+        "$type": "color",
+        "$value": "{color.ink.950}"
+      },
+      "opacity.map.terrainNight": {
+        "$type": "opacity",
+        "$value": "1"
+      },
+      "opacity.map.softness": {
+        "$type": "opacity",
+        "$value": "0"
+      },
+      "opacity.scrim": {
+        "$type": "opacity",
+        "$value": "0.55"
+      },
+      "color.map.water": {
+        "$type": "color",
+        "$value": "{color.sea.night}"
+      },
+      "color.action.primary.pressed": {
+        "$type": "color",
+        "$value": "{color.gold.550}"
+      },
+      "color.focus": {
+        "$type": "color",
+        "$value": "{color.gold.300}"
+      },
+      "color.surface.pressed": {
+        "$type": "color",
+        "$value": "{color.ink.800}"
+      },
+      "color.skeleton": {
+        "$type": "color",
+        "$value": "{color.ink.800}"
+      }
+    }
+  },
+  "themes": [
+    {
+      "group": "Mode",
+      "name": "Day",
+      "activeSets": [
+        "athar/day",
+        "athar/base"
+      ]
+    },
+    {
+      "group": "Mode",
+      "name": "Night",
+      "activeSets": [
+        "athar/night",
+        "athar/base"
+      ]
+    }
+  ],
+  "typographies": [
+    {
+      "name": "آية قرآنية",
+      "fontFamily": "Amiri Quran",
+      "fontSize": "28",
+      "fontWeight": "400",
+      "lineHeight": "2",
+      "letterSpacing": "0",
+      "fontStyle": "normal",
+      "textTransform": "none"
+    },
+    {
+      "name": "عنوان رئيسي",
+      "fontFamily": "IBM Plex Sans Arabic",
+      "fontSize": "24",
+      "fontWeight": "600",
+      "lineHeight": "1.3",
+      "letterSpacing": "0",
+      "fontStyle": "normal",
+      "textTransform": "none"
+    },
+    {
+      "name": "نص واجهة",
+      "fontFamily": "IBM Plex Sans Arabic",
+      "fontSize": "16",
+      "fontWeight": "400",
+      "lineHeight": "1.6",
+      "letterSpacing": "0",
+      "fontStyle": "normal",
+      "textTransform": "none"
+    },
+    {
+      "name": "بيانات مساندة",
+      "fontFamily": "IBM Plex Sans Arabic",
+      "fontSize": "12",
+      "fontWeight": "400",
+      "lineHeight": "1.4",
+      "letterSpacing": "0",
+      "fontStyle": "normal",
+      "textTransform": "none"
+    },
+    {
+      "name": "عنوان فرعي",
+      "fontFamily": "IBM Plex Sans Arabic",
+      "fontSize": "18",
+      "fontWeight": "600",
+      "lineHeight": "1.4",
+      "letterSpacing": "0",
+      "fontStyle": "normal",
+      "textTransform": "none"
+    },
+    {
+      "name": "تسمية منطقة",
+      "fontFamily": "Amiri",
+      "fontSize": "20",
+      "fontWeight": "700",
+      "lineHeight": "1.2",
+      "letterSpacing": "0",
+      "fontStyle": "normal",
+      "textTransform": "none"
+    },
+    {
+      "name": "زر وتسمية بارزة",
+      "fontFamily": "IBM Plex Sans Arabic",
+      "fontSize": "14",
+      "fontWeight": "600",
+      "lineHeight": "1.3",
+      "letterSpacing": "0",
+      "fontStyle": "normal",
+      "textTransform": "none"
+    },
+    {
+      "name": "تسمية مدينة",
+      "fontFamily": "IBM Plex Sans Arabic",
+      "fontSize": "17",
+      "fontWeight": "600",
+      "lineHeight": "1.4",
+      "letterSpacing": "0",
+      "fontStyle": "normal",
+      "textTransform": "none"
+    },
+    {
+      "name": "نص رواية",
+      "fontFamily": "Amiri",
+      "fontSize": "22",
+      "fontWeight": "400",
+      "lineHeight": "1.9",
+      "letterSpacing": "0",
+      "fontStyle": "normal",
+      "textTransform": "none"
+    },
+    {
+      "name": "تسمية مسطح مائي",
+      "fontFamily": "Amiri",
+      "fontSize": "16",
+      "fontWeight": "400",
+      "lineHeight": "1.2",
+      "letterSpacing": "0",
+      "fontStyle": "normal",
+      "textTransform": "none"
+    },
+    {
+      "name": "مقياس وزمن",
+      "fontFamily": "IBM Plex Sans Arabic",
+      "fontSize": "12",
+      "fontWeight": "500",
+      "lineHeight": "1.3",
+      "letterSpacing": "0",
+      "fontStyle": "normal",
+      "textTransform": "none"
+    },
+    {
+      "name": "هوية التطبيق",
+      "fontFamily": "Amiri",
+      "fontSize": "22",
+      "fontWeight": "700",
+      "lineHeight": "1.2",
+      "letterSpacing": "0",
+      "fontStyle": "normal",
+      "textTransform": "none"
+    },
+    {
+      "name": "نص مختصر",
+      "fontFamily": "IBM Plex Sans Arabic",
+      "fontSize": "14",
+      "fontWeight": "400",
+      "lineHeight": "1.5",
+      "letterSpacing": "0",
+      "fontStyle": "normal",
+      "textTransform": "none"
+    }
+  ]
+}

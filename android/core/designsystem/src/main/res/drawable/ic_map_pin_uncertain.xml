@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Separate arc segments keep the dashed outline compatible with API 26. -->
+    <path
+        android:pathData="M12.0000,4.8000A7.2,7.2 0,0,1 15.0144,5.4614M17.0912,6.9088A7.2,7.2 0,0,1 18.7550,9.5080M19.2000,12.0000A7.2,7.2 0,0,1 18.5386,15.0144M17.0912,17.0912A7.2,7.2 0,0,1 14.4920,18.7550M12.0000,19.2000A7.2,7.2 0,0,1 8.9856,18.5386M6.9088,17.0912A7.2,7.2 0,0,1 5.2450,14.4920M4.8000,12.0000A7.2,7.2 0,0,1 5.4614,8.9856M6.9088,6.9088A7.2,7.2 0,0,1 9.5080,5.2450"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="butt"
+        android:strokeWidth="1.6" />
+</vector>

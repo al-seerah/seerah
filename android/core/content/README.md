@@ -14,7 +14,7 @@ Offline package verification and installation module ([ADR 0003](../../../docs/a
 - **Verify before parse:** Ed25519 `NO_PREFIX` signatures (`manifest.sig`, isolated per trusted key in Tink `KeysetHandle`) are verified against raw `manifest.json` bytes before any UTF-8 decoding or JSON parsing runs.
 - **Update installer contract:** An omitted expected version uses the normal install rules. A supplied version must match the signed manifest, and the map extraction checks that the signed manifest bytes still match those used for the install checks.
 - **Hardened ZIP reading:** Inspects EOCD, Central Directory, Local File Headers, raw ASCII entry paths, file modes, contiguous offset-0 layout, CRC-32 checksums, SHA-256 digests, and bounded `DEFLATE` streams over a single pinned `FileChannel`.
-- **Strict content payloads:** Decodes and cross-validates all eight compiled JSON entries (`meta.json`, `phases.json`, `sources.json`, `places.json`, `areas.json`, `routes.json`, `events.json`, `stories.json`), rejects nulls, unknown keys, missing references, parent cycles, and `related` DAG cycles, and streams verified entries straight into Room 3 without leaving unpacked JSON on disk.
+- **Strict content payloads:** Decodes and cross-validates all eight compiled JSON entries (`meta.json`, `sources.json`, `places.json`, `areas.json`, `routes.json`, `events.json`, `texts.json`, `stories.json`), rejects nulls, unknown keys, missing references, parent cycles, and `related` DAG cycles, and streams verified entries straight into Room 3 without leaving unpacked JSON on disk.
 - **PMTiles v3 & `tile_schema: 1` checks:** Validates 127-byte headers, binary LEB128 directory entries, bounded metadata gzip streams, Goal 9 trial markers, and non-empty `reconstructed_areas` refusal without coupling to host build-pipeline provenance.
 
 ## Test fixtures
@@ -31,9 +31,14 @@ Offline package verification and installation module ([ADR 0003](../../../docs/a
 - **Hilt bindings:** `ContentModule.kt` (`SingletonComponent`) binds `PackageStorage`, `PackageStorageMaintenance`, `PackageInstaller`, and `ContentRepository` with lazy raw-resource keyring loading (`src/main/res/raw/trusted_package_keys.json`, zero constructor disk/IPC I/O for `StrictMode`).
 - **Pre-ceremony key guard:** `src/main/res/raw/trusted_package_keys.json` holds `{"keys": []}` (fail-closed) before the owner key ceremony; [check_trusted_keys.py](../../../tools/android/check_trusted_keys.py) verifies in CI that release APKs and Android source keyrings never embed test or RFC 8032 keys. Embed the production public keyring before shipping beta APKs.
 
+## Local preview variant
+
+The `preview` variant swaps the repository's database source for a private inbox loader. It validates the same eight compiled JSON documents and writes the same Room tables. A reload publishes a new generation after the database is complete, and readers finish against their leased generation. Preview databases live under the app's no-backup directory and cold start rebuilds from the current batch. The signed variants bind `ContentDatabaseManager` and continue using the signed ZIP installer and retained archive repair. See the [writer workflow](../../README.md#running-the-content-preview).
+
 ## Test
 
 ```sh
 cd android && ./gradlew :core:content:check
+./gradlew :core:content:testPreviewUnitTest # compiles only content/example under build/
 cd android && ./gradlew :core:content:connectedDebugAndroidTest -Pseerah.minifyContentAndroidTest=true
 ```

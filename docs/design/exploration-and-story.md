@@ -219,7 +219,7 @@ steps:
 - **One map picture for both modes.** The map draws a *map scene*: the year, what is framed, what is highlighted or dimmed, and which routes, movements and areas are drawn. Free exploration builds that scene from what the user touches; story mode builds it from the current step. The map has one engine, and a story is exploration with direction applied.
 - **The time rules live in one place** (`core:domain`): given the facts and a year, which places exist, with which names, and which events show. Exploration and story both use them.
 - **The build checks the story against the facts.** Every reference must exist; nothing may appear before it exists (a mosque before it was built); a route can be drawn only if it is documented; an `in-context` item appears on the map only when its parent is open or a step points to it; a step that changes both time and place without a title card gets a warning; every text has a source.
-- **Preview while writing.** A debug build of the app can load content from the writer's computer and reload it, so a scene can be watched while it is written. Directing without seeing the result is guesswork.
+- **Preview while writing.** The [dedicated preview build](../../android/README.md#running-the-content-preview) can load and reload compiled draft content from the writer's computer. App-shell Phase 1 shows import status. Scene playback comes with the story screens.
 
 ## Comparable approaches
 

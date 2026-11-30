@@ -2,6 +2,7 @@ import app.seerah.buildlogic.configureAndroid
 import app.seerah.buildlogic.configureKotlin
 import app.seerah.buildlogic.configureLicences
 import app.seerah.buildlogic.enforceMapLibreBoundary
+import app.seerah.buildlogic.enforceTestingOnlyInTests
 import app.seerah.buildlogic.intVersion
 import app.seerah.buildlogic.libs
 import com.android.build.api.dsl.LibraryExtension
@@ -28,6 +29,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             configureKotlin()
             configureLicences()
             enforceMapLibreBoundary()
+            enforceTestingOnlyInTests()
         }
     }
 }

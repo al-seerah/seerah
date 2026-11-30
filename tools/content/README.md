@@ -10,6 +10,10 @@ Validate the [synthetic example](../../content/example/) with the repository vir
 
 Validation accepts drafts, checks references and detects cycles. Compilation writes eight sorted UTF-8 JSON documents under the output directory's `data/` folder. A partial draft can pass authoring checks while still lacking fields needed to compile. Use `--strict-warnings` to fail on a step that changes both time and camera targets without a reviewed exception. Use `--require-approved` for release checks. See the [field definitions and release rules](../../docs/design/v1-content-pipeline-and-domain-spec.md) and the [signing commands](../packages/README.md).
 
+## Previewing on Android
+
+After installing the [preview APK](../../android/README.md#running-the-content-preview), run `.venv/bin/python tools/android/push_preview_content.py content/example`. The command compiles a fresh local batch and sends it to the app over ADB. Use the private checkout path for your own drafts. The device receives the compiled JSON only.
+
 ## Migrating a JSON checkout
 
 Run the migration in the content owner's environment. Choose a new sibling directory for the output. The helper preserves existing event review states. It leaves missing dates unknown and marks newly extracted sources and texts as drafts. Resolve conflicting index and detail fields before conversion.

@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # v1 app shell and feature integration
 
-**Status** — Draft, revision 3, 2026-11-30. Revised after the [EGM review](egm-review-v1-app-shell/consolidated_review_report.md) (54 findings). The owner answered decisions D1–D15 on 2026-11-30; the specification as a whole is not yet approved. The owner set the scope on 2026-11-29: the v1 shell in one specification, built in phases. Feedback and analytics are v1 requirements, but they wait for their own open decisions and get a follow-up milestone (D5).
+**Status** — Approved by the owner on 2026-11-30 (revision 3). Revised after the [EGM review](egm-review-v1-app-shell/consolidated_review_report.md) (54 findings). The owner answered decisions D1–D15 on 2026-11-30. The owner set the scope on 2026-11-29: the v1 shell in one specification, built in phases. Feedback and analytics are v1 requirements, but they wait for their own open decisions and get a follow-up milestone (D5).
 
 ## Goal
 
@@ -70,7 +70,7 @@ The Penpot file **Design** holds the approved screens (owner approval, 2026-11-2
 
 ## Owner decisions
 
-The owner answered D1–D15 on 2026-11-30. The specification as a whole is not yet approved.
+The owner answered D1–D15 on 2026-11-30.
 
 | ID | Question | Decision | Effect |
 | --- | --- | --- | --- |
@@ -248,7 +248,7 @@ Each phase ends with its tests, a documentation review, a device check per D6 an
 - `:core:designsystem`: the owner exports the Penpot tokens to `android/core/designsystem/tokens/penpot-tokens.json`. A Python script, `tools/design/generate_tokens.py`, turns the colour, typography, spacing and radius tokens into Kotlin at build time. Output stays in `build/` and is never committed. If the export is not usable, the fallback is a hand-kept Kotlin file checked against Penpot ([ADR 0004](../adr/0004-build-and-quality-tooling.md)). Fonts: the files the tokens name, with source, version, hash, `REUSE.toml` entry and notices. Light theme only, unless Penpot has a dark set.
 - `:core:designsystem` components from `Components / Core` and `Components / Icons`.
 - `:core:testing`, and the `:app` wiring: dependencies on content, user data and updates, `UpdateConfig`, the startup states with the interim screen, the backup rules written explicitly.
-- The D9 content path for development and its release guard.
+- The D9 local preview build loads the host-compiled content folder from private app storage. The interim startup screen offers reload and shows import status. The app and content library select their own preview sources, and CI checks the packaged APKs. See the [writer workflow](../../android/README.md#running-the-content-preview).
 - Build: the Navigation 3, Material 3 adaptive, Hilt ViewModel, Roborazzi, Turbine, Kover and lifecycle-process artifacts, each pinned with its licence after checking the latest stable releases; feature, test and Roborazzi convention plugins; `verifyRoborazzi` in CI.
 - Checks: screenshot tests of every component (phone and tablet, portrait and landscape, RTL, font scales 1.0 and 2.0); unit tests of the startup table; the key guard and the new release guard pass on the release APK.
 
@@ -293,7 +293,7 @@ Every `CertaintyNote` type (`EndOfYearView`, `DatePrecisionYearOnly`, `DateAppro
 
 | Phase | Paths |
 | --- | --- |
-| 1 | `android/settings.gradle.kts`, `android/gradle/libs.versions.toml`, `android/build-logic/convention/**`, `android/core/designsystem/**`, `android/core/testing/**`, `android/app/build.gradle.kts`, `android/app/src/main/**` (manifest, `MainActivity`, `SeerahApp`, backup and data-transfer rules), `tools/design/generate_tokens.py`, `tools/android/` release guard for D9, `.github/workflows/android.yml`, `REUSE.toml`, `THIRD_PARTY_NOTICES.md` |
+| 1 | `android/settings.gradle.kts`, `android/gradle/libs.versions.toml`, `android/build-logic/convention/**`, `android/core/designsystem/**`, `android/core/testing/**`, `android/app/build.gradle.kts`, `android/app/src/main/**` (manifest, `MainActivity`, `SeerahApp`, backup and data-transfer rules), `android/app/src/preview/**`, `android/app/src/signed/**`, `android/app/src/testPreview/**`, `android/core/content/src/preview/**` and its shared Room read-side code, `android/core/content/src/testPreview/**`, `tools/design/generate_tokens.py`, `tools/android/push_preview_content.py`, `tools/android/check_no_content_preview.py`, `.github/workflows/android.yml`, `REUSE.toml`, `THIRD_PARTY_NOTICES.md` |
 | 2 | The D15 module, `android/core/map/src/main/**`, `android/core/navigation/**`, `android/core/ui/**`, `android/feature/explore/**`, `android/benchmarks/**`, `android/core/content/src/main/kotlin/app/seerah/content/ContentRepository.kt` and its implementation, `android/core/domain/src/main/**`, `android/build-logic/convention/src/main/kotlin/app/seerah/buildlogic/DependencyRules.kt` |
 | 3 | `android/feature/index/**`, `android/feature/event/**`, `android/core/userdata/src/main/**` |
 | 4 | `android/feature/explore/**`, `android/feature/event/**`, the D15 module |
