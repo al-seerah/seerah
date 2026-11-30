@@ -97,7 +97,7 @@ private fun ReadyContent(state: StartupUiState.Ready, extra: @Composable () -> U
     StartupColumn {
         AppTitle()
         CenteredText(
-            text = stringResource(R.string.startup_content_version, state.contentVersion),
+            text = stringResource(R.string.startup_content_version, state.contentVersion.leftToRightIsolated()),
             color = SeerahTheme.colors.textSecondary,
         )
         if (!state.mapAvailable) {
@@ -188,3 +188,10 @@ private fun StartupScreenReadyPreview() {
         }
     }
 }
+
+/** Unicode left-to-right isolate and its closing mark. */
+private const val LEFT_TO_RIGHT_ISOLATE = '\u2066'
+private const val POP_DIRECTIONAL_ISOLATE = '\u2069'
+
+/** Keeps a Latin version label such as `1.2.0-beta` in its own order inside right-to-left text. */
+internal fun String.leftToRightIsolated(): String = "$LEFT_TO_RIGHT_ISOLATE$this$POP_DIRECTIONAL_ISOLATE"

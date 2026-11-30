@@ -35,7 +35,9 @@ class StartupScreenTest {
         show(StartupUiState.Ready(EXAMPLE_CONTENT_VERSION, mapAvailable = true))
 
         composeRule.onNodeWithText(text(R.string.app_name)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.startup_content_version, EXAMPLE_CONTENT_VERSION)).assertIsDisplayed()
+        composeRule.onNodeWithText(
+            text(R.string.startup_content_version, EXAMPLE_CONTENT_VERSION.leftToRightIsolated()),
+        ).assertIsDisplayed()
         composeRule.onAllNodesWithText(text(R.string.startup_map_unavailable)).assertCountEquals(0)
     }
 
@@ -44,7 +46,9 @@ class StartupScreenTest {
         show(StartupUiState.Ready(EXAMPLE_CONTENT_VERSION, mapAvailable = false))
 
         composeRule.onNodeWithText(text(R.string.startup_map_unavailable)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.startup_content_version, EXAMPLE_CONTENT_VERSION)).assertIsDisplayed()
+        composeRule.onNodeWithText(
+            text(R.string.startup_content_version, EXAMPLE_CONTENT_VERSION.leftToRightIsolated()),
+        ).assertIsDisplayed()
     }
 
     @Test
