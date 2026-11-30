@@ -14,6 +14,8 @@ dependencies {
     compileOnly(libs.licensee.gradlePlugin)
     compileOnly(libs.moduleGraphAssert.gradlePlugin)
     compileOnly(libs.roborazzi.gradlePlugin)
+    testImplementation(libs.junit4)
+    testImplementation(libs.kotlin.test)
 }
 
 gradlePlugin {

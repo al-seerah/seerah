@@ -14,6 +14,7 @@ android/
   core/domain/   :core:domain, pure-JVM time resolution, certainty notes and follow-along engine (see its README)
   core/map/      :core:map, the map module: the only one that touches MapLibre (see its README)
   core/model/    :core:model, pure-JVM shared domain and map metadata models (see its README)
+  core/testing/  :core:testing, shared fakes and dispatcher rule for Android tests (see its README)
   core/update/   :core:update, signed index verification and resumable package transfers (see its README)
   core/userdata/ :core:userdata, local persistence for the explore session and follow-along bookmark (see its README)
   spike/         the finished technical spike, a separate build (reference only)
@@ -93,6 +94,7 @@ Feature conventions are added with the first module that needs them.
 - **Module graph** (`assertModuleGraph`, part of `check`): features never depend on features; `core:model` and `core:designsystem` depend on no module; `core:model` and `core:domain` never depend on UI or map modules.
 - **MapLibre boundary:** only `:core:map` may declare a MapLibre dependency.
 - **Map only in `benchmark`:** `:app` may depend on `:core:map` only through `benchmark`, `testBenchmark` and `androidTestBenchmark` configurations.
+- **Test utilities:** only test configurations may depend on `:core:testing`.
 - **Licences** (Licensee): runtime dependencies must be Apache-2.0, MIT, BSD-2-Clause or BSD-3-Clause.
 - **Dependency health** (`buildHealth`): unused or misdeclared dependencies fail. The convention plugins apply the Dependency Analysis plugin to every module; the root build only configures it (ADR 0004).
 - **Formatting** (Spotless with ktlint and Compose Rules, configured in the root `.editorconfig`).

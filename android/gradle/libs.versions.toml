@@ -38,6 +38,7 @@ roborazzi = "1.79.0"
 room3 = "3.0.3"
 sqlite = "2.7.1"
 tink = "1.24.0"
+turbine = "1.2.1"
 # Quality tooling
 composeRules = "0.6.8"
 dependencyAnalysis = "3.20.4"
@@ -108,6 +109,7 @@ robolectric-shadows = { group = "org.robolectric", name = "shadows-framework", v
 roborazzi-capture = { group = "io.github.takahirom.roborazzi", name = "roborazzi", version.ref = "roborazzi" }
 roborazzi-core = { group = "io.github.takahirom.roborazzi", name = "roborazzi-core", version.ref = "roborazzi" }
 tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
+turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 
 # Gradle plugins used by build-logic
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "androidGradlePlugin" }

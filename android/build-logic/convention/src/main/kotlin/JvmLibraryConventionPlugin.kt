@@ -1,6 +1,7 @@
 import app.seerah.buildlogic.JAVA_TARGET
 import app.seerah.buildlogic.configureLicences
 import app.seerah.buildlogic.enforceMapLibreBoundary
+import app.seerah.buildlogic.enforceTestingOnlyInTests
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
@@ -31,6 +32,7 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
             }
             configureLicences()
             enforceMapLibreBoundary()
+            enforceTestingOnlyInTests()
         }
     }
 }

@@ -14,6 +14,13 @@ private const val MAPLIBRE_GROUP = "org.maplibre.gl"
 /** Configurations that belong to the `benchmark` build type, including its test configurations. */
 private val BENCHMARK_CONFIGURATION = Regex("^(test|androidTest)?benchmark", RegexOption.IGNORE_CASE)
 
+private const val TESTING_MODULE = ":core:testing"
+
+// Test declarations start with the source-set name. AGP's test classpaths start with the variant.
+private val TEST_CONFIGURATION = Regex(
+    "(test|androidTest)([A-Z].*)?|[a-z][a-zA-Z0-9]*(AndroidTest|UnitTest|TestFixtures)[A-Z].*",
+)
+
 /** Licences a runtime dependency may carry (SPDX identifiers, ADR 0004). */
 private val ALLOWED_LICENCES = listOf("Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause")
 
@@ -78,5 +85,22 @@ internal fun Project.enforceMapOnlyInBenchmark() {
 internal fun Project.configureLicences() {
     extensions.configure<LicenseeExtension> {
         ALLOWED_LICENCES.forEach(::allow)
+    }
+}
+
+/** Keeps the shared test library off production classpaths. */
+internal fun Project.enforceTestingOnlyInTests() {
+    val modulePath = path
+    configurations.configureEach {
+        if (TEST_CONFIGURATION.matches(name)) return@configureEach
+        val configurationName = name
+        dependencies.configureEach {
+            if (this is ProjectDependency && path == TESTING_MODULE) {
+                throw GradleException(
+                    "$modulePath configuration $configurationName depends on $TESTING_MODULE. " +
+                        "Only test configurations may depend on it.",
+                )
+            }
+        }
     }
 }
