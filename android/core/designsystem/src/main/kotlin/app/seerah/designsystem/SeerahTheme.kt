@@ -81,6 +81,9 @@ object SeerahTheme {
     /** Border widths, including the focus outline. */
     val borderWidths: SeerahBorderWidths get() = SeerahBorderWidths
 
+    /** Measurements specific to the core component boards. */
+    internal val core: CoreMetrics get() = CoreMetrics
+
     /** Touch target and icon sizes. */
     val sizes: SeerahSizes get() = SeerahSizes
 }

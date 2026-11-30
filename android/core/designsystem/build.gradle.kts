@@ -12,16 +12,17 @@ android {
 }
 
 dependencies {
+    api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.runtime)
+    api(libs.androidx.compose.ui)
     api(libs.androidx.compose.ui.graphics)
     api(libs.androidx.compose.ui.text)
     api(libs.androidx.compose.ui.unit)
-    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.animation)
+    implementation(libs.androidx.compose.foundation.layout)
     implementation(libs.androidx.compose.runtime.annotation)
+    implementation(libs.androidx.compose.ui.geometry)
     implementation(libs.androidx.compose.material3)
-
-    testImplementation(libs.androidx.compose.foundation.layout)
-    testImplementation(libs.androidx.compose.ui)
 }
 
 val generateSeerahTokens = tasks.register<GenerateSeerahTokens>("generateSeerahTokens") {

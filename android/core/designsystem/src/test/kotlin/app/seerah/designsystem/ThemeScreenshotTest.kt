@@ -22,7 +22,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private const val SCREENSHOT_SDK = 37
+internal const val SCREENSHOT_SDK = 36
 private const val STANDARD_FONT_SCALE = 1f
 private const val LARGE_FONT_SCALE = 2f
 
@@ -38,7 +38,7 @@ class ThemeScreenshotTest(private val device: Device, private val mode: Mode, pr
                 SpecimenCanvas {
                     assertEquals(mode.colors, SeerahTheme.colors)
                     assertEquals(SeerahTheme.colors.actionPrimaryBg, MaterialTheme.colorScheme.primary)
-                    ColorSwatches()
+                    ColorSwatches(tablet = device == Device.TABLET)
                 }
             }
         }

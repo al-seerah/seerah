@@ -1,6 +1,6 @@
 # Seerah design system
 
-`:core:designsystem` provides the Day and Night theme for Compose. The tokens come from the approved Penpot export and the [app shell specification](../../../docs/design/v1-app-shell-spec.md#phase-1-foundations).
+`:core:designsystem` provides the Day and Night theme, icons and reusable Compose components. The tokens come from the approved Penpot export and the [app shell specification](../../../docs/design/v1-app-shell-spec.md#phase-1-foundations).
 
 ## Theme API
 
@@ -17,11 +17,88 @@ Wrap Compose content with `SeerahTheme { … }` from `app.seerah.designsystem`. 
 
 The theme also supplies a Material 3 color scheme, typography and shapes. Material 3 roles use the shared surface, text, action and border tokens so stock Material components take on the Seerah theme. Use the direct semantic tokens for roles specific to the app, such as map routes and markers. [Android Material 3 theming guide](https://developer.android.com/develop/ui/compose/designsystems/material3).
 
+## Icons
+
+Use `SeerahIcon(icon, contentDescription, modifier, tint)` with a `SeerahIcons` entry. The default tint is `iconPrimary`. Pass a null description for decorative icons or a localized description when the icon conveys information. Each entry points to one `res/drawable/ic_<name>.xml` from **Components / Icons**. The vectors already have their RTL orientation.
+
+| Penpot icon | Kotlin entry | Drawable |
+| --- | --- | --- |
+| `book` | `Book` | `ic_book` |
+| `search` | `Search` | `ic_search` |
+| `layers` | `Layers` | `ic_layers` |
+| `place` | `Place` | `ic_place` |
+| `route` | `Route` | `ic_route` |
+| `compass` | `Compass` | `ic_compass` |
+| `back` | `Back` | `ic_back` |
+| `next` | `Next` | `ic_next` |
+| `close` | `Close` | `ic_close` |
+| `battle` | `Battle` | `ic_battle` |
+| `download` | `Download` | `ic_download` |
+| `settings` | `Settings` | `ic_settings` |
+| `copy` | `Copy` | `ic_copy` |
+| `share` | `Share` | `ic_share` |
+| `down` | `Down` | `ic_down` |
+| `chevron-up` | `ChevronUp` | `ic_chevron_up` |
+| `chevron-forward` | `ChevronForward` | `ic_chevron_forward` |
+| `minus` | `Minus` | `ic_minus` |
+| `check` | `Check` | `ic_check` |
+| `moon` | `Moon` | `ic_moon` |
+| `sun` | `Sun` | `ic_sun` |
+| `refresh` | `Refresh` | `ic_refresh` |
+| `info` | `Info` | `ic_info` |
+| `device` | `Device` | `ic_device` |
+| `text-size` | `TextSize` | `ic_text_size` |
+| `station` | `Station` | `ic_station` |
+| `map-pin-uncertain` | `MapPinUncertain` | `ic_map_pin_uncertain` |
+| `landmark` | `Landmark` | `ic_landmark` |
+| `story` | `Story` | `ic_story` |
+
+## Components
+
+All entries are from Penpot **Components / Core** and take an optional `modifier`. Callers supply localized strings, accessibility labels and callbacks. Put the components inside `SeerahTheme`.
+
+| Kotlin API | Penpot component | Parameters other than `modifier` |
+| --- | --- | --- |
+| `SeerahIconButton` | `button / icon` | `icon`, `contentDescription`, `onClick`, `enabled` |
+| `SeerahToolbarButton` | Bare targets within the top bars and sheet header | `icon`, `contentDescription`, `onClick`, `enabled` |
+| `SeerahPrimaryButton` | `button / primary`, `button / primary disabled` | `label`, `onClick`, `enabled`, optional `icon` |
+| `SeerahSecondaryButton` | `button / secondary` | `label`, `onClick`, `enabled`, optional `icon` |
+| `SeerahTextButton` | `button / text` | `label`, `onClick`, `enabled`, optional `icon` |
+| `SeerahScreenTopBar` | `top bar / screen` | `title`, `backDescription`, `onBack`, optional `actions` slot |
+| `SeerahReaderTopBar` | `top bar / reader` | `title`, `backDescription`, `onBack`, optional `actions` slot in the board's left-to-right order |
+| `SeerahSheetHeader` | `sheet / header` | `title`, `closeDescription`, `onClose` |
+| `SeerahListRow` | `list / row`, `list / row simple`, `list / row icon` | `title`, `onClick`, optional `subtitle`, optional `leadingIcon`, `enabled` |
+| `SeerahOptionRow` | `list / row option`, `list / row selected` | `title`, `selected`, `onClick`, optional `subtitle`, `enabled` |
+| `SeerahToggleRow` | `list / row toggle` | `title`, `checked`, `onCheckedChange`, `enabled` |
+| `SeerahExpandableSection` | `section / expandable closed`, `section / expandable open` | `title`, `expanded`, `expansionDescription`, `onExpandedChange`, `enabled`, `content` slot |
+| `SeerahReaderSource` | `reader / source` | `label`, `source`, optional `reference` |
+| `SeerahFullNarrationLink` | `reader / full narration link` | `label`, `onClick`, `enabled` |
+| `SeerahReaderStepBar` | `reader / step bar` | `counter`, `previousLabel`, `nextLabel`, `onPrevious`, `onNext`, `previousEnabled`, `nextEnabled` |
+| `SeerahExcerptBadge` | `badge / excerpt` | `label` |
+| `SeerahUncertainPlaceBadge` | `badge / uncertain place` | `label` |
+| `SeerahInfoBanner` | `banner / info` | `message` |
+| `SeerahLayerHiddenBanner` | `banner / layer hidden` | `message`, `actionLabel`, `onAction`, `actionEnabled` |
+| `SeerahSwitch` | `switch / on`, `switch / off` | `checked`, `contentDescription`, `onCheckedChange`, `enabled` |
+| `SeerahMultilineField` | `field / multiline` empty and filled | Caller-owned `state` (`TextFieldState`), `placeholder`, `contentDescription`, `enabled` |
+| `SeerahProgressBar` | `progress / bar` | `progress` from 0 to 1, optional `contentDescription` |
+| `SeerahTextSizeControl` | `segmented` text size | `sample`, four `optionDescriptions`, `selectedIndex`, `onSelect`, `enabled` |
+| `SeerahScrim` | `overlay / scrim` | Use `modifier` to size and place the overlay |
+| `SeerahScrollFade` | `overlay / scroll fade` | Use `modifier` to place the bottom fade |
+| `SeerahEventCompactCard` | `card / event compact` | `title`, `metadata`, `icon`, `onClick`, `enabled` |
+| `SeerahSituationCard` | `card / situation` | `title`, `metadata`, `body`, `readLabel`, `onRead`, optional `uncertainPlaceLabel`, `readEnabled` |
+| `SeerahReaderLoadingSkeleton` | `loading / reader skeleton` | `contentDescription` |
+| `SeerahStoryProgressButton` | `button / story progress` | `progress` from 0 to 1, `contentDescription`, `onClick`, `enabled` |
+| `SeerahIndexWithStoryProgressButton` | `button / index with story progress` | `progress` from 0 to 1, `contentDescription`, `onClick`, `enabled` |
+
+`CoreMetrics` contains measurements specified directly on the boards, such as the reader skeleton bar dimensions. The narration link and text-size options have a 48 dp minimum touch target. Text-bearing rows and cards can grow for larger type. The raised surfaces use Compose drop shadows to match Penpot's blur and offset. [Compose shadows](https://developer.android.com/develop/ui/compose/graphics/draw/shadows).
+
 ## Build and screenshots
 
 Gradle generates Kotlin under `build/generated/designTokens/` using [the token generator](../../../tools/design/README.md). To regenerate, run `./gradlew :core:designsystem:generateSeerahTokens` from `android/`. To update the design, use the owner-approved Penpot export at [tokens/penpot-tokens.json](tokens/penpot-tokens.json). The generated Kotlin stays in the build directory.
 
-The Roborazzi baselines live in `src/test/snapshots/debug/`. Both specimens run in RTL for Day and Night at font scales 1.0 and 2.0. The phone is 430 × 932 dp and the tablet is 1194 × 834 dp. The fixtures use abstract swatches and neutral Arabic text. Run these commands from `android/`.
+The Roborazzi baselines live in `src/test/snapshots/debug/`. The labelled theme specimens and component galleries run in RTL for Day and Night at font scales 1.0 and 2.0. The galleries cover a 430 × 932 dp phone. The theme specimens, bars, banners and cards also run on a 1194 × 834 dp tablet. The fixtures use neutral Arabic sample text and test pressed, focused, selected, disabled and expanded states. Captures use Robolectric SDK 36 because SDK 37 can return a blank frame with the pinned tools. [Roborazzi issue #912](https://github.com/takahirom/roborazzi/issues/912).
+
+Run these commands from `android/`.
 
 ```sh
 ./gradlew :core:designsystem:recordRoborazziDebug
