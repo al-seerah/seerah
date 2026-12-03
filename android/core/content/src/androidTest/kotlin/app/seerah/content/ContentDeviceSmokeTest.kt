@@ -59,8 +59,9 @@ class ContentDeviceSmokeTest {
 
     @Test
     fun realAndroidFilesystem_fsyncDirAndR8VerificationAndAtomicSwitchSucceed() = runBlocking<Unit> {
-        // 1. Verify raw resource keyring placeholder compiles cleanly even under R8 shrinkResources.
-        assertIs<KeyRingState.Unconfigured>(RawResourceKeyRingProvider(context).currentKeyRing())
+        // 1. Verify raw resource keyring compiles and loads cleanly even under R8 shrinkResources.
+        val embeddedRing = assertIs<KeyRingState.Configured>(RawResourceKeyRingProvider(context).currentKeyRing())
+        assertTrue(embeddedRing.keys.isNotEmpty())
 
         // 2. Verify real Android F2FS/FUSE directory fsync + atomic pointer write.
         val fsyncProbeDir = File(testRootDir, "fsync-probe").apply { mkdirs() }

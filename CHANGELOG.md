@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Embedded the production Ed25519 package-signing public key (`seerah-2026-01`) in `:core:content` (`trusted_package_keys.json`), replacing the empty pre-ceremony placeholder.
+
 ### Added
 
 - Writers can reload compiled drafts over ADB in a separate Arabic Android preview build. The preview app works offline, and CI checks that its loader stays out of the signed app builds.

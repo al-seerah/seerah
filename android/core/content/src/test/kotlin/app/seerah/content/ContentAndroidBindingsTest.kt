@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -27,19 +26,19 @@ class ContentAndroidBindingsTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val state = RawResourceKeyRingProvider(context).currentKeyRing()
 
-        // Pre-ceremony placeholder is Unconfigured (`{"keys": []}`); post-ceremony is Configured.
-        assertFalse(state is KeyRingState.Invalid, "res/raw/trusted_package_keys.json must never be Invalid.")
-        if (state is KeyRingState.Configured) {
-            for (key in state.keys) {
-                assertFalse(
-                    forbiddenTestKeyIdPrefix.containsMatchIn(key.keyId),
-                    "Forbidden test/dev/debug key_id '${key.keyId}' in main res/raw.",
-                )
-                assertFalse(
-                    key.copyBytes().toLowerHex() in rfc8032PublicKeysHex,
-                    "Forbidden RFC 8032 test vector public key in main res/raw.",
-                )
-            }
+        // Post-ceremony resource embeds the production Ed25519 public key and must remain Configured.
+        val configured = assertIs<KeyRingState.Configured>(state)
+        assertTrue(configured.keys.isNotEmpty(), "res/raw/trusted_package_keys.json must configure at least one key.")
+        assertTrue(configured.keys.any { it.keyId == "seerah-2026-01" })
+        for (key in configured.keys) {
+            assertFalse(
+                forbiddenTestKeyIdPrefix.containsMatchIn(key.keyId),
+                "Forbidden test/dev/debug key_id '${key.keyId}' in main res/raw.",
+            )
+            assertFalse(
+                key.copyBytes().toLowerHex() in rfc8032PublicKeysHex,
+                "Forbidden RFC 8032 test vector public key in main res/raw.",
+            )
         }
     }
 
@@ -58,7 +57,7 @@ class ContentAndroidBindingsTest {
         logger.warn("ContentTest", "Smoke log check", null)
 
         val keyRing = RawResourceKeyRingProvider(context).currentKeyRing()
-        assertIs<KeyRingState.Unconfigured>(keyRing)
-        assertEquals(KeyRingState.Unconfigured, keyRing)
+        val configured = assertIs<KeyRingState.Configured>(keyRing)
+        assertTrue(configured.keys.isNotEmpty())
     }
 }
