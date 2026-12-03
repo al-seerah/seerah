@@ -2,13 +2,15 @@
 
 Results of the specification's step-1 checks ([docs/design/map-trial-build.md](../design/map-trial-build.md), "Step 1 checks").
 
-As of 2026-11-20, the Oppo A55 and Huawei MatePad 11.5 are temporarily unavailable for testing. Checks 1, 4 and 11 on both devices are deferred until they are available. Trial item 11 remains open pending device measurements.
+As of 2026-11-20, the Oppo A55 and Huawei MatePad 11.5 were temporarily unavailable for testing. The Huawei MatePad 11.5 (`BTK-W09`) was tested on 2026-12-03, leaving only the Oppo A55 open for Checks 1, 4 and 11 and Trial item 11.
 
 ## Check 1: `adb push` into the benchmark app's external files folder
 
 Run on 2026-11-18 on the Galaxy A54 only (SM-A546E, Android 16). The Oppo A55 and the MatePad 11.5 are not yet run, so the check is not complete.
 
 Result on the A54: it works. The synthetic example's painted variant was pushed to `/sdcard/Android/data/app.seerah.benchmark/files/trial/example-painted-d891878a/` (`relief.pmtiles`, `metadata.json`, `report.json`, `camera-path.json`), the app listed it under "Views", and all three painted views opened from it. `relief.pmtiles` is 32,928 bytes, so this says nothing about the 2 GiB limit.
+
+Result on the Huawei MatePad 11.5 (`BTK-W09`, Android 12, tested 2026-12-03): it works with one permission step. Both Step 4 variants (`full-value-9c482d9e`, `1.365 GiB` in `43.0 s`, and `full-painted-5b3d064d`, `577.08 MiB` in `18.1 s`) were pushed file-by-file after launching `TrialActivity` once and creating the subfolders. On Huawei Android 12, `/storage/emulated/0/Android/data` is a direct `f2fs` mount where `adb shell mkdir -p .../trial` creates `2770 shell:ext_data_rw` directories that `app.seerah.benchmark` (which has no `ext_data_rw` group) cannot read until `adb shell chmod -R a+rX /sdcard/Android/data/app.seerah.benchmark/files/trial` is run. After fixing permissions, both variants loaded and opened cleanly. Only the Oppo A55 remains.
 
 ## Check 2: MapLibre honours a raster source's `maxzoom` on `pmtiles://`
 
@@ -20,7 +22,9 @@ Run on 2026-11-18 on the Galaxy A54 only, with the synthetic example's value var
 
 ## Check 4: `addOnDidFinishRenderingFrameListener` reports every frame
 
-Run on 2026-11-18 on the Galaxy A54 only. Indirect result: consistent, not proven. With the panel at its 120 Hz mode (`renderFrameRate` 120.00001, read with `adb shell dumpsys display`), the overlay's typical rate was 119.8 to 120.7 fps in all nine runs and the lowest published rate was 118.6 fps. A listener that dropped frames would read below the refresh rate while the map moved. The first two option (c) runs were made with the panel at 60 Hz (`renderFrameRate` 60.0; battery saver was on for the first run and off for the second, see the A54 run below), and the overlay read 59.5 to 60.1 fps, again equal to the refresh rate. The third was at 120 Hz and read 120.0 to 121.0 fps. Counting the frames against an independent source, such as `dumpsys gfxinfo` over the same path, was not done. Not yet run on the other two devices.
+Run on 2026-11-18 on the Galaxy A54 only. Indirect result: consistent, not proven. With the panel at its 120 Hz mode (`renderFrameRate` 120.00001, read with `adb shell dumpsys display`), the overlay's typical rate was 119.8 to 120.7 fps in all nine runs and the lowest published rate was 118.6 fps. A listener that dropped frames would read below the refresh rate while the map moved. The first two option (c) runs were made with the panel at 60 Hz (`renderFrameRate` 60.0; battery saver was on for the first run and off for the second, see the A54 run below), and the overlay read 59.5 to 60.1 fps, again equal to the refresh rate. The third was at 120 Hz and read 120.0 to 121.0 fps. Counting the frames against an independent source, such as `dumpsys gfxinfo` over the same path, was not done.
+
+Run on 2026-12-03 on the Huawei MatePad 11.5 (`BTK-W09`, Android 12): consistent with the active display refresh rate (`modeId 2`, `60.000004 Hz` during the animated camera-path runs, after `123.5–128.2 fps` launch readings on the 120 Hz-capable panel). Across all 12 runs (`4` views × `3` runs), the typical rate was `59.9–60.1 fps` and the lowest was `58.5–59.5 fps`; not independently cross-checked against `dumpsys gfxinfo`. Only the Oppo A55 remains.
 
 ## Check 5: GDAL writes each tile atomically
 
@@ -80,7 +84,9 @@ Run on 2026-11-17 with MapLibre Native Android 13.7.1 (`org.maplibre.gl:android-
 
 ## Check 11: The three devices' screen widths in dp
 
-Run on 2026-11-18 on the Galaxy A54 only, with `adb shell wm size` and `adb shell wm density`: 1080 × 2340 px at density 450 (no override), so the width in portrait is 1080 ÷ (450 ÷ 160) = **384 dp** (the specification's estimate was about 385 dp), and 832 dp in landscape. The Oppo A55 and the MatePad 11.5 are not yet run.
+Run on 2026-11-18 on the Galaxy A54, with `adb shell wm size` and `adb shell wm density`: 1080 × 2340 px at density 450 (no override), so the width in portrait is 1080 ÷ (450 ÷ 160) = **384 dp** (the specification's estimate was about 385 dp), and 832 dp in landscape.
+
+Run on 2026-12-03 on the Huawei MatePad 11.5 (`BTK-W09`), with `adb shell wm size` and `adb shell wm density`: `1440 × 2200 px` at density `300` (no override, `1.875×` scale), giving **768 dp** in portrait (`1440 ÷ 1.875`) and **1173.3 dp** in landscape (`2200 ÷ 1.875`), which is a landscape half-screen width of **586.7 dp** (exceeding the trial's `550 dp` working estimate). Only the Oppo A55 remains.
 
 ## Check 12: The per-worker memory allowance for 2,048-pixel blocks
 

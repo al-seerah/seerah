@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 Step 4 builds the full Arabian Peninsula extent (`trial/full`, `12–32° N, 34–60° E` camera bounds with `1.0°` margin -> `11.0–33.0° N, 33.0–61.0° E` data extent) for both **`value`** (`option-c` primary) and **`painted`** (`--mode pyramid`, fallback) variants, measures workstation resource consumption, tests full-extent rendering and performance on the Galaxy A54 (`SM-A546E`), audits modern coastal/urban/volcanic features for Decision 13 item 9, and records best-practice recommendations across items 1, 6, 8, 9, 10 and 11 of [docs/design/map-trial-build.md](../design/map-trial-build.md).
 
 > [!NOTE]
-> As recorded in [step-1.md](step-1.md) and [step-2.md](step-2.md), the Oppo A55 (4 GB RAM, key memory verification for items 3 and 11) and Huawei MatePad 11.5 remain temporarily unavailable. Formal `map/coverage.yaml` zoom/encoding locks are deferred until those devices are tested and map preparation begins.
+> As recorded in [step-1.md](step-1.md) and [step-2.md](step-2.md), the Huawei MatePad 11.5 (`BTK-W09`) was measured on 2026-12-03, leaving only the Oppo A55 (`4 GB` RAM, key low-end memory check for items 3 and 11) before closing the map trial and locking `map/coverage.yaml`.
 
 ## Build Provenance and Parameters
 
@@ -50,6 +50,24 @@ Key mechanical findings:
 - **Frame rate & open time pass cleanly on clean runs:** Samsung Screen Recorder added `~3–14 fps` load (`105.6–116.7 fps` recorded vs locked **`120.0 fps`** typical and `107.9–114.1 fps` lowest without recording, passing `<= 1.5 s` open, `120 fps` typical, and `>= 45 fps` lowest on A54).
 - **PSS around `208–226 MB` right after `Run path`:** On this 8 GB RAM device, clean post-run PSS sits just above `200 MB` (`+8 to +26 MB`) across all three full-extent views because ART allows `~70–90 MB` pre-GC allocation swings before reclaiming (`131–183 MB` post-GC floor on `painted`; recorded extended free pan climbed to `301 MB` on `value`). In the v1 app (`:core:map`), forwarding `ComponentCallbacks2.onTrimMemory` to `mapView.reduceMemoryUse()` and tuning tile-cache bounds should be applied and checked directly on the 4 GB Oppo A55.
 
+## Huawei MatePad 11.5 Measurements (`BTK-W09`, Item 11)
+
+Tested on 2026-12-03 with `benchmark` built from `main` (`d7f1b8f`, including `#52` `onTrimMemory` forwarding and disabled remote tile prefetching) on Huawei `BTK-W09` (`Android 12` / API `31`, ~`7.5 GiB` RAM [`MemTotal: 7855056 kB`], `1440 × 2200 px` at `300 dpi` = `768 dp` portrait / `1173.3 dp` landscape, `low_power=0`, battery `12%–15%`, active panel mode `modeId 2` [`60.000004 Hz`] during animated runs on the `120 Hz`-capable panel). Clean runs (no screen recording), cold launch `am start -S` per view, `3` automated `camera-path.json` runs:
+
+| View | Cold open | Overlay PSS (`dumpsys meminfo`) | Run 1 (cold) | Run 2 | Run 3 | All runs typical / lowest |
+| --- | --- | --- | --- | --- | --- | --- |
+| **`full-value` `option-c`** (landscape, `1.365 GiB`) | **`296 ms`** | **`219 MB`** (`192.6 MB`) | `60.0 / 59.5` | `60.0 / 59.4` | `59.9 / 59.4` | **`60.0 / 59.4 fps`** |
+| **`full-painted` `zoom12`** (landscape, `0.564 GiB`) | **`310 ms`** | **`216 MB`** (`204.5 MB`) | `60.1 / 59.6` | `60.1 / 59.8` | `60.0 / 58.9` | **`60.1 / 58.9 fps`** |
+| **`full-painted` `zoom11`** (landscape, `~0.23 GiB` est.) | **`290 ms`** | **`197 MB`** (`188.5 MB`) | `60.1 / 59.4` | `59.9 / 58.5` | `59.9 / 59.6` | **`59.9 / 58.5 fps`** |
+| **`full-value` `option-c`** (portrait, `1.365 GiB`) | **`304 ms`** | **`190 MB`** (`170.3 MB`) | `60.1 / 59.6` | `60.0 / 59.8` | `60.0 / 59.5` | **`60.0 / 59.5 fps`** |
+
+Key mechanical findings:
+
+- **Cold open and frame rate pass ADR 0002 tablet targets:** Cold open (`290–310 ms`, target `<= 1.5 s`) and animated frame rate (`59.9–60.1 fps` typical, `58.5–59.5 fps` lowest at active `60 Hz`, target screen rate typical / `>= 45 fps` lowest at `60 Hz`) pass with wide headroom.
+- **Memory (PSS):** Overlay PSS reads `190–219 MB` (`170.3–204.5 MB` in `dumpsys meminfo`), matching the Galaxy A54 pre-GC behaviour. Portrait `option-c` stays under `200 MB` (`190 MB` overlay / `170.3 MB` `dumpsys`), while landscape `option-c` (`219 MB` overlay / `192.6 MB` `dumpsys`) and `zoom12` (`216 MB` / `204.5 MB`) sit near the `200 MB` line on ~`7.5 GiB` RAM before GC.
+- **Visual rendering:** Style C relief, coastlines, and feathered extent joins read cleanly in both landscape and portrait on the 11.5" screen.
+- **Huawei Android 12 operational note:** `adb shell chmod -R a+rX /sdcard/Android/data/app.seerah.benchmark/files/trial` is required after pushing files because `/storage/emulated/0/Android/data` is a direct `f2fs` mount where `shell`-created folders default to `2770 shell:ext_data_rw`.
+
 ## Best-Practice Option Comparisons and Step 4 Decisions
 
 ### Decision 1 — Regional Zoom (11 vs 12) and Primary Encoding (Item 1 & Item 3)
@@ -66,7 +84,7 @@ Key mechanical findings:
 ### Decision 2 — Style C Terrain Readability (Item 8)
 
 - **Options compared:** Keep current Style C settings (`blur_px: 7.0`, `band_blur_px: 1.5`, `exaggeration: 7.36`, `contrast: 1.6`, `bands: 3`, latitude-calibrated to ~23° N) vs re-tuning blur/contrast or adding separate lava/valley overlays.
-- **Decision (Item 8):** **Approve current Style C settings** across the full Arabian Peninsula (`Red Sea`, `Hijaz/Asir`, `Yemen`, `Oman/Hajar`, `Sinai/Jordan Rift`). Re-confirm visual rendering on the Oppo A55 and Huawei MatePad 11.5 once available.
+- **Decision (Item 8):** **Approve current Style C settings** across the full Arabian Peninsula (`Red Sea`, `Hijaz/Asir`, `Yemen`, `Oman/Hajar`, `Sinai/Jordan Rift`), visually confirmed on both Galaxy A54 and Huawei MatePad 11.5. Re-confirm visual rendering on the Oppo A55 once available.
 
 ### Decision 3 — Modern Features Cleanup Audit (Item 9)
 
