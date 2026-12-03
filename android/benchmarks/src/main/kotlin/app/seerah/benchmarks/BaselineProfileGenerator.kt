@@ -24,6 +24,9 @@ class BaselineProfileGenerator {
         rule.collect(
             packageName = TARGET_PACKAGE,
             includeInStartupProfile = true,
+            filterPredicate = { profileRule ->
+                profileRule.contains("Lapp/seerah/") || profileRule.contains("Lorg/maplibre/")
+            },
         ) {
             pressHome()
             startActivityAndWait()
