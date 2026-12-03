@@ -1,5 +1,6 @@
 package app.seerah.shell
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -209,6 +210,9 @@ internal fun SeerahShellContent(
             callbacks.onClosePanel()
         }
     }
+
+    // NavDisplay only handles system Back when backStack.size > 1; close a single panel before exiting the activity.
+    BackHandler(enabled = panelBackStack.size == 1, onBack = popTopPanel)
 
     val openIndex: () -> Unit = {
         if (panelBackStack.lastOrNull() != SeerahRouteKey.IndexKey) {

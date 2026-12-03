@@ -1,5 +1,7 @@
 package app.seerah.shell
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -270,6 +272,49 @@ class SeerahShellTest {
             onNodeWithTag(TAG_BOTTOM_SHEET).assertIsDisplayed()
             assertEquals(0, closePanelCount)
             assertFalse(firstEvent.id.isEmpty())
+        }
+    }
+
+    @Test
+    fun systemBack_closesSingleEntryPanelBeforeExitingShell() {
+        val corpus = exampleExplorationCorpus()
+        val firstEvent = corpus.events.first()
+        var closePanelCount = 0
+        var dispatcher: OnBackPressedDispatcher? = null
+
+        runComposeUiTest {
+            setContent {
+                dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+                RightToLeft {
+                    SeerahTheme {
+                        Box(Modifier.size(430.dp, 800.dp)) {
+                            val backStack = rememberNavBackStack(
+                                SavedStateConfiguration { serializersModule = SeerahNavigationSerializersModule },
+                                SeerahRouteKey.EventKey(firstEvent.id),
+                            )
+                            SeerahShellContent(
+                                state = ExploreUiState(
+                                    isRestored = true,
+                                    corpus = corpus,
+                                    openedItem = OpenedItem.Event(firstEvent.id),
+                                ),
+                                readyState = StartupUiState.Ready("0.0.0-example", mapAvailable = true),
+                                panelBackStack = backStack,
+                                callbacks = noopCallbacks(onClosePanel = { closePanelCount++ }),
+                                panelSlots = testPanelSlots(corpus),
+                                exploreContent = { _, _, _ -> Text("map-slot") },
+                            )
+                        }
+                    }
+                }
+            }
+
+            onNodeWithTag(TAG_BOTTOM_SHEET).assertIsDisplayed()
+            runOnUiThread { dispatcher!!.onBackPressed() }
+            waitForIdle()
+
+            onNodeWithTag(TAG_BOTTOM_SHEET).assertDoesNotExist()
+            assertEquals(1, closePanelCount)
         }
     }
 
