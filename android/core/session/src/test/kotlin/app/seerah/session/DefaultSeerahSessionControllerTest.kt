@@ -574,4 +574,26 @@ class DefaultSeerahSessionControllerTest {
         assertEquals(year2Ah, controller.state.value.exploreTime)
         assertEquals(0, userData.updateCalls)
     }
+
+    @Test
+    fun layerAndIntroductionToggles_updateLiveStateWithoutWritingSession() = runTest {
+        val (controller, content, userData) = createController()
+        controller.start()
+        content.state.value = ContentState.Ready(syntheticCorpus(), generation = 1L)
+        runCurrent()
+
+        assertTrue(controller.state.value.showEventsLayer)
+        assertTrue(controller.state.value.showPlacesLayer)
+        assertFalse(controller.state.value.showIntroductions)
+
+        controller.setEventsLayerVisible(false)
+        controller.setPlacesLayerVisible(false)
+        controller.setShowIntroductions(true)
+        runCurrent()
+
+        assertFalse(controller.state.value.showEventsLayer)
+        assertFalse(controller.state.value.showPlacesLayer)
+        assertTrue(controller.state.value.showIntroductions)
+        assertEquals(0, userData.updateCalls)
+    }
 }

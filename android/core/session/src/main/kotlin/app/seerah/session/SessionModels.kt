@@ -78,6 +78,7 @@ data class LiveSessionState(
     val highlightedTargets: List<MapTargetRef> = emptyList(),
     val mapSnapshot: ResolvedMapSnapshot? = null,
     val showEventsLayer: Boolean = true,
+    val showPlacesLayer: Boolean = true,
     val showIntroductions: Boolean = false,
     val userDataNotice: UserDataNotice? = null,
     val contentUpdatedNotice: Boolean = false,

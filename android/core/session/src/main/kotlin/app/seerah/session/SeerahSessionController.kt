@@ -66,6 +66,7 @@ interface SeerahSessionController {
     fun resumeOnLaunch()
     fun dismissResumeOffer()
     fun setEventsLayerVisible(visible: Boolean)
+    fun setPlacesLayerVisible(visible: Boolean)
     fun setShowIntroductions(visible: Boolean)
     fun dismissContentUpdatedNotice()
     fun retryUserData()
@@ -447,6 +448,12 @@ internal class DefaultSeerahSessionController internal constructor(
     override fun setEventsLayerVisible(visible: Boolean) = enqueue {
         if (_state.value.showEventsLayer != visible) {
             _state.value = _state.value.copy(showEventsLayer = visible)
+        }
+    }
+
+    override fun setPlacesLayerVisible(visible: Boolean) = enqueue {
+        if (_state.value.showPlacesLayer != visible) {
+            _state.value = _state.value.copy(showPlacesLayer = visible)
         }
     }
 
