@@ -99,8 +99,9 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:navigation"))
     implementation(project(":core:session"))
-    implementation(project(":core:ui"))
     implementation(project(":feature:explore"))
+    implementation(project(":feature:index"))
+    implementation(project(":feature:event"))
     for (signedType in listOf("debug", "release", "benchmark")) {
         add("${signedType}Implementation", project(":core:update"))
         // Hilt's generated component names OkHttpClient, which :core:update's providers return.

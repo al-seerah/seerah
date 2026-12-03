@@ -25,17 +25,11 @@
     <string name="startup_repair_message">تعذّر فتح المحتوى المثبّت على هذا الجهاز.</string>
     <string name="startup_retry_action">إعادة المحاولة</string>
 
-    <!-- Phase 2 shell, accessible index, and placeholders for later phases. -->
-    <string name="shell_index_title">الفهرس</string>
-    <string name="shell_index_events_section">الأحداث</string>
-    <string name="shell_index_places_section">الأماكن</string>
-    <string name="shell_index_empty">لا توجد عناصر متاحة حالياً.</string>
-    <string name="shell_reader_placeholder_title">قراءة الموقف</string>
+    <!-- Phase 2 shell and placeholders for later phases. -->
     <string name="shell_settings_placeholder_title">الإعدادات</string>
     <string name="shell_updates_placeholder_title">التحديثات</string>
     <string name="shell_sources_placeholder_title">المصادر والطبعات</string>
     <string name="shell_privacy_placeholder_title">الخصوصية</string>
-    <string name="shell_text_settings_placeholder_title">إعدادات النص</string>
     <string name="shell_coming_soon_body">تتوفر هذه الصفحة في المراحل القادمة.</string>
     <string name="shell_item_removed_banner">لم يعد هذا العنصر موجوداً في التحديث الجديد للمحتوى.</string>
     <string name="shell_back">رجوع</string>

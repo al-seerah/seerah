@@ -1,16 +1,11 @@
 package app.seerah.shell
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -20,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -34,20 +28,19 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import app.seerah.R
-import app.seerah.designsystem.SeerahEventCompactCard
-import app.seerah.designsystem.SeerahIcons
 import app.seerah.designsystem.SeerahInfoBanner
-import app.seerah.designsystem.SeerahListRow
 import app.seerah.designsystem.SeerahScreenTopBar
 import app.seerah.designsystem.SeerahTheme
+import app.seerah.event.EventReaderRoute
+import app.seerah.event.SourceDetailRoute
+import app.seerah.event.TextSettingsRoute
 import app.seerah.explore.EventSheet
 import app.seerah.explore.ExploreRoute
 import app.seerah.explore.ExploreUiState
 import app.seerah.explore.ExploreViewModel
 import app.seerah.explore.PlaceSheet
 import app.seerah.explore.YearPageScreen
-import app.seerah.explore.eventIcon
-import app.seerah.explore.findRelatedEventsForPlace
+import app.seerah.index.IndexRoute
 import app.seerah.model.TimelinePoint
 import app.seerah.navigation.PanelPresentation
 import app.seerah.navigation.SeerahNavigationSerializersModule
@@ -57,19 +50,79 @@ import app.seerah.navigation.WIDE_PANEL_BREAKPOINT
 import app.seerah.navigation.panelPresentationMetadata
 import app.seerah.session.OpenedItem
 import app.seerah.startup.StartupUiState
-import app.seerah.ui.formatHistoricalDate
 
 const val TAG_PERSISTENT_MAP_HOST = "seerah_persistent_map_host"
 
 @Immutable
 internal data class ShellCallbacks(
     val onOpenEvent: (String) -> Unit,
+    val onOpenPlace: (String) -> Unit,
     val onClosePanel: () -> Unit,
     val onPickTime: (TimelinePoint, Boolean) -> Unit,
     val onStartStory: (String) -> Unit,
     val onExploreSituations: (String?) -> Unit,
     val onOpenVerseDialog: (String?) -> Unit,
     val onOpenYearPicker: (Boolean) -> Unit,
+)
+
+@Immutable
+internal data class ShellPanelSlots(
+    val indexContent: @Composable (
+        readyState: StartupUiState.Ready,
+        onBack: () -> Unit,
+        onOpenEvent: (String) -> Unit,
+        onOpenPlace: (String) -> Unit,
+        onResumeStory: () -> Unit,
+        previewControls: (@Composable (StartupUiState) -> Unit)?,
+    ) -> Unit,
+    val readerContent: @Composable (
+        eventId: String,
+        situationId: String?,
+        onBack: () -> Unit,
+        onOpenSource: (String) -> Unit,
+        onOpenTextSettings: () -> Unit,
+        onOpenSituation: (String, String) -> Unit,
+        onOpenEvent: (String) -> Unit,
+    ) -> Unit,
+    val sourceDetailContent: @Composable (
+        eventId: String?,
+        textId: String,
+        onClose: () -> Unit,
+    ) -> Unit,
+    val textSettingsContent: @Composable (onClose: () -> Unit) -> Unit,
+)
+
+private fun defaultShellPanelSlots(): ShellPanelSlots = ShellPanelSlots(
+    indexContent = { readyState, onBack, onOpenEvent, onOpenPlace, onResumeStory, previewControls ->
+        IndexRoute(
+            onBack = onBack,
+            onOpenEvent = onOpenEvent,
+            onOpenPlace = onOpenPlace,
+            onResumeStory = onResumeStory,
+            extraHeaderContent = previewControls?.let { controls -> { controls(readyState) } },
+        )
+    },
+    readerContent = { eventId, situationId, onBack, onOpenSource, onOpenTextSettings, onOpenSituation, onOpenEvent ->
+        EventReaderRoute(
+            eventId = eventId,
+            situationId = situationId,
+            onBack = onBack,
+            onOpenSource = onOpenSource,
+            onOpenTextSettings = onOpenTextSettings,
+            onOpenSituation = onOpenSituation,
+            onOpenEvent = onOpenEvent,
+        )
+    },
+    sourceDetailContent = { eventId, textId, onClose ->
+        SourceDetailRoute(
+            eventId = eventId,
+            textId = textId,
+            onClose = onClose,
+        )
+    },
+    textSettingsContent = { onClose ->
+        TextSettingsRoute(onClose = onClose)
+    },
 )
 
 /**
@@ -87,6 +140,7 @@ fun SeerahShell(
     val callbacks = remember(exploreViewModel) {
         ShellCallbacks(
             onOpenEvent = exploreViewModel::onOpenEvent,
+            onOpenPlace = exploreViewModel::onOpenPlace,
             onClosePanel = exploreViewModel::onClosePanel,
             onPickTime = exploreViewModel::onPickTime,
             onStartStory = exploreViewModel::onStartStoryForEvent,
@@ -95,6 +149,7 @@ fun SeerahShell(
             onOpenYearPicker = exploreViewModel::onSetYearPickerOpen,
         )
     }
+    val panelSlots = remember { defaultShellPanelSlots() }
 
     val panelBackStack = rememberNavBackStack(
         SavedStateConfiguration { serializersModule = SeerahNavigationSerializersModule },
@@ -105,6 +160,7 @@ fun SeerahShell(
         readyState = readyState,
         panelBackStack = panelBackStack,
         callbacks = callbacks,
+        panelSlots = panelSlots,
         exploreContent = { isWideWindow, openIndex, openReaderSituation ->
             ExploreRoute(
                 isWideWindow = isWideWindow,
@@ -125,6 +181,7 @@ internal fun SeerahShellContent(
     readyState: StartupUiState.Ready,
     panelBackStack: NavBackStack<NavKey>,
     callbacks: ShellCallbacks,
+    panelSlots: ShellPanelSlots,
     exploreContent: @Composable (
         isWideWindow: Boolean,
         openIndex: () -> Unit,
@@ -160,12 +217,26 @@ internal fun SeerahShellContent(
     }
 
     val openReaderSituation: (String, String?) -> Unit = { eventId, situationId ->
-        val key = SeerahRouteKey.SituationKey(
-            eventId = eventId,
-            situationId = situationId ?: eventId,
-        )
+        val key = if (situationId != null) {
+            SeerahRouteKey.SituationKey(eventId = eventId, situationId = situationId)
+        } else {
+            SeerahRouteKey.EventReaderKey(eventId = eventId)
+        }
         if (panelBackStack.lastOrNull() != key) {
             panelBackStack.add(key)
+        }
+    }
+
+    val openSource: (String) -> Unit = { textId ->
+        val key = SeerahRouteKey.SourceKey(textId)
+        if (panelBackStack.lastOrNull() != key) {
+            panelBackStack.add(key)
+        }
+    }
+
+    val openTextSettings: () -> Unit = {
+        if (panelBackStack.lastOrNull() != SeerahRouteKey.TextSettingsKey) {
+            panelBackStack.add(SeerahRouteKey.TextSettingsKey)
         }
     }
 
@@ -244,33 +315,30 @@ internal fun SeerahShellContent(
                         }
                     }
 
+                    entry<SeerahRouteKey.EventReaderKey>(
+                        metadata = panelPresentationMetadata(PanelPresentation.FULL_READER),
+                    ) { key ->
+                        panelSlots.readerContent(
+                            key.eventId,
+                            null,
+                            popTopPanel,
+                            openSource,
+                            openTextSettings,
+                            openReaderSituation,
+                        ) { relatedId -> openReaderSituation(relatedId, null) }
+                    }
+
                     entry<SeerahRouteKey.SituationKey>(
                         metadata = panelPresentationMetadata(PanelPresentation.FULL_READER),
                     ) { key ->
-                        val matchedSituation = state.corpus?.events
-                            ?.firstOrNull { it.id == key.eventId }
-                            ?.situations
-                            ?.firstOrNull { it.id == key.situationId }
-                        if (matchedSituation != null) {
-                            EventSheet(
-                                eventId = key.eventId,
-                                situationId = key.situationId,
-                                corpus = state.corpus,
-                                eventDetail = state.openedEventDetail,
-                                exploreTime = state.exploreTime,
-                                hasStoryForEvent = state.openedEventHasStory,
-                                onClose = popTopPanel,
-                                onStartStory = { callbacks.onStartStory(key.eventId) },
-                                onExploreSituations = popTopPanel,
-                                onOpenReaderSituation = { _, _ -> popTopPanel() },
-                                onOpenVerseDialog = { textId -> callbacks.onOpenVerseDialog(textId) },
-                            )
-                        } else {
-                            PlaceholderPanel(
-                                title = stringResource(R.string.shell_reader_placeholder_title),
-                                onBack = popTopPanel,
-                            )
-                        }
+                        panelSlots.readerContent(
+                            key.eventId,
+                            key.situationId,
+                            popTopPanel,
+                            openSource,
+                            openTextSettings,
+                            openReaderSituation,
+                        ) { relatedId -> openReaderSituation(relatedId, null) }
                     }
 
                     entry<SeerahRouteKey.YearKey>(
@@ -305,25 +373,27 @@ internal fun SeerahShellContent(
                     entry<SeerahRouteKey.IndexKey>(
                         metadata = panelPresentationMetadata(PanelPresentation.FULL_READER),
                     ) {
-                        AccessibleIndexPanel(
-                            state = state,
-                            readyState = readyState,
-                            onBack = popTopPanel,
-                            onOpenEvent = { eventId ->
+                        panelSlots.indexContent(
+                            readyState,
+                            popTopPanel,
+                            { eventId ->
                                 panelBackStack.removeAll { it == SeerahRouteKey.IndexKey }
                                 callbacks.onOpenEvent(eventId)
                             },
-                            previewControls = previewControls,
+                            { placeId ->
+                                panelBackStack.removeAll { it == SeerahRouteKey.IndexKey }
+                                callbacks.onOpenPlace(placeId)
+                            },
+                            popTopPanel,
+                            previewControls,
                         )
                     }
 
                     entry<SeerahRouteKey.SourceKey>(
-                        metadata = panelPresentationMetadata(PanelPresentation.FULL_READER),
-                    ) {
-                        PlaceholderPanel(
-                            title = stringResource(R.string.shell_reader_placeholder_title),
-                            onBack = popTopPanel,
-                        )
+                        metadata = panelPresentationMetadata(PanelPresentation.SHEET),
+                    ) { key ->
+                        val ownerEventId = resolveSourceOwnerEventId(panelBackStack, state.openedItem)
+                        panelSlots.sourceDetailContent(ownerEventId, key.textId, popTopPanel)
                     }
 
                     entry<SeerahRouteKey.SettingsKey>(
@@ -363,12 +433,9 @@ internal fun SeerahShellContent(
                     }
 
                     entry<SeerahRouteKey.TextSettingsKey>(
-                        metadata = panelPresentationMetadata(PanelPresentation.FULL_READER),
+                        metadata = panelPresentationMetadata(PanelPresentation.SHEET),
                     ) {
-                        PlaceholderPanel(
-                            title = stringResource(R.string.shell_text_settings_placeholder_title),
-                            onBack = popTopPanel,
-                        )
+                        panelSlots.textSettingsContent(popTopPanel)
                     }
                 },
             )
@@ -384,88 +451,6 @@ private fun RemovedNoticeBanner() {
             .fillMaxWidth()
             .padding(horizontal = SeerahTheme.spacing.s6, vertical = SeerahTheme.spacing.s2),
     )
-}
-
-/** TalkBack-reachable chronological list of events and places for Phase 2 navigation without the map. */
-@Composable
-private fun AccessibleIndexPanel(
-    state: ExploreUiState,
-    readyState: StartupUiState.Ready,
-    onBack: () -> Unit,
-    onOpenEvent: (String) -> Unit,
-    previewControls: (@Composable (StartupUiState) -> Unit)?,
-) {
-    val context = LocalContext.current
-    val corpus = state.corpus
-    val events = remember(corpus) {
-        corpus?.events.orEmpty().sortedWith(compareBy({ it.date.timelinePointOrNull }, { it.order }, { it.id }))
-    }
-    val places = remember(corpus) {
-        corpus?.places.orEmpty().sortedBy { it.states.lastOrNull()?.name ?: it.id }
-    }
-    val spacing = SeerahTheme.spacing
-    val colors = SeerahTheme.colors
-    val typography = SeerahTheme.typography
-
-    Column(modifier = Modifier.fillMaxSize()) {
-        SeerahScreenTopBar(
-            title = stringResource(R.string.shell_index_title),
-            backDescription = stringResource(R.string.shell_back),
-            onBack = onBack,
-        )
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.s6, vertical = spacing.s3),
-            verticalArrangement = Arrangement.spacedBy(spacing.s3),
-        ) {
-            if (previewControls != null) {
-                previewControls(readyState)
-            }
-            if (events.isEmpty() && places.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.shell_index_empty),
-                    style = typography.body,
-                    color = colors.textSecondary,
-                )
-            }
-            if (events.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.shell_index_events_section),
-                    style = typography.subtitle,
-                    color = colors.textPrimary,
-                )
-                events.forEach { event ->
-                    SeerahEventCompactCard(
-                        title = event.title,
-                        metadata = formatHistoricalDate(context, event.date),
-                        icon = eventIcon(event.kind),
-                        onClick = { onOpenEvent(event.id) },
-                    )
-                }
-            }
-            if (places.isNotEmpty() && corpus != null) {
-                Spacer(Modifier.height(spacing.s2))
-                Text(
-                    text = stringResource(R.string.shell_index_places_section),
-                    style = typography.subtitle,
-                    color = colors.textPrimary,
-                )
-                places.forEach { place ->
-                    val name = place.states.lastOrNull()?.name ?: place.id
-                    val firstEvent = findRelatedEventsForPlace(place.id, corpus, state.exploreTime).firstOrNull()
-                    SeerahListRow(
-                        title = name,
-                        subtitle = firstEvent?.title,
-                        leadingIcon = SeerahIcons.Place,
-                        enabled = firstEvent != null,
-                        onClick = { firstEvent?.let { onOpenEvent(it.id) } },
-                    )
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -485,16 +470,29 @@ private fun PlaceholderPanel(title: String, onBack: () -> Unit) {
     }
 }
 
+private fun resolveSourceOwnerEventId(backStack: List<NavKey>, openedItem: OpenedItem?): String? {
+    for (index in backStack.lastIndex downTo 0) {
+        when (val key = backStack[index]) {
+            is SeerahRouteKey.EventReaderKey -> return key.eventId
+            is SeerahRouteKey.SituationKey -> return key.eventId
+            is SeerahRouteKey.EventKey -> return key.eventId
+            else -> Unit
+        }
+    }
+    return (openedItem as? OpenedItem.Event)?.eventId
+}
+
 internal fun syncOpenedItemWithBackStack(openedItem: OpenedItem?, backStack: MutableList<NavKey>) {
     val targetKey = openedItem?.toRouteKey()
     if (targetKey == null) {
         backStack.removeAll { it.isExploreItemKey() }
         return
     }
-    if (backStack.lastOrNull() == targetKey) return
-    val lastIdx = backStack.lastIndex
-    if (lastIdx >= 0 && backStack[lastIdx].isExploreItemKey()) {
-        backStack[lastIdx] = targetKey
+    val existingExploreIdx = backStack.indexOfLast { it.isExploreItemKey() }
+    if (existingExploreIdx >= 0) {
+        if (backStack[existingExploreIdx] != targetKey) {
+            backStack[existingExploreIdx] = targetKey
+        }
     } else {
         backStack.add(targetKey)
     }
@@ -508,7 +506,6 @@ private fun OpenedItem.toRouteKey(): SeerahRouteKey = when (this) {
 
 private fun NavKey.isExploreItemKey(): Boolean = when (this) {
     is SeerahRouteKey.EventKey,
-    is SeerahRouteKey.SituationKey,
     is SeerahRouteKey.PlaceKey,
     is SeerahRouteKey.YearKey,
     -> true
