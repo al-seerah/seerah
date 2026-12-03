@@ -14,6 +14,8 @@ android/
   core/domain/   :core:domain, pure-JVM time resolution, certainty notes and follow-along engine (see its README)
   core/map/      :core:map, the map module: the only one that touches MapLibre (see its README)
   core/model/    :core:model, pure-JVM shared domain and map metadata models (see its README)
+  core/navigation/ :core:navigation, shared @Serializable Navigation 3 route keys (see its README)
+  core/session/  :core:session, app-scoped live exploration and follow-along state holder (see its README)
   core/testing/  :core:testing, shared fakes and dispatcher rule for Android tests (see its README)
   core/update/   :core:update, signed index verification and resumable package transfers (see its README)
   core/userdata/ :core:userdata, local persistence for the explore session and follow-along bookmark (see its README)
@@ -62,7 +64,7 @@ python3 -m unittest discover -s ../tools/android/tests   # the release guards' o
 | --- | --- |
 | `debug` | Development: LeakCanary, no shrinking. Reads signed updates from the `test` channel (`https://seerah-updates.pages.dev/v1/test/`). |
 | `release` | The shipped app: R8-shrunk, debug-signed until the beta. Reads the `stable` channel (`https://seerah-updates.pages.dev/v1/stable/`). Contains no map-trial code (`tools/android/check_no_trial_code.py` fails when its manifest names an `app.seerah.trial` component, ADR 0007 decision 10) and no RFC 8032 / test trusted package keys (`tools/android/check_trusted_keys.py` inspects both source resources and the release APK). |
-| `benchmark` | Release-like build for measuring on devices (`:app:assembleBenchmark`, application ID `app.seerah.benchmark`). Never published. Reads the `stable` channel, like `release`. The only build type that may depend on `:core:map`; its unit tests run with `check` (`:app:testBenchmarkUnitTest`). |
+| `benchmark` | Release-like build for measuring on devices (`:app:assembleBenchmark`, application ID `app.seerah.benchmark`). Never published. Reads the `stable` channel, like `release`. Runs on its own `TrialApplication` and hosts `TrialActivity` exclusively; its unit tests run with `check` (`:app:testBenchmarkUnitTest`). |
 | `preview` | Local content authoring (`:app:assemblePreview`, `app.seerah.preview`). Debug-signed and debuggable, with no shrinking, update channel or artifact upload. |
 
 The update index URL and channel are `BuildConfig` fields set per build type in `app/build.gradle.kts`, so they are fixed at compile time. Signed build types supply those fields. The `preview` build omits the updater and both fields. No runtime setting and no Gradle property can change them. The `benchmark` manifest removes `:core:update`'s WorkManager start-up initializer, so the map trial's measurements are unchanged. The `.test` application ID suffix and a separate CI artifact for the test build come in a later phase.
@@ -116,9 +118,9 @@ Two rules for the runs:
 
 | Plugin | What it sets up |
 | --- | --- |
-| `seerah.android.application` | SDK levels (min 26, compile 37.2, target 37), Java 17 bytecode, lint with warnings as errors, Kotlin warnings as errors, R8 for release, the licence check, the module dependency rules, the MapLibre boundary, the `benchmark` build type and the rule that keeps `:core:map` out of other build types |
+| `seerah.android.application` | SDK levels (min 26, compile 37.2, target 37), Java 17 bytecode, lint with warnings as errors, Kotlin warnings as errors, R8 for release, the licence check, the module dependency rules, the MapLibre boundary, the `benchmark` build type and trial-code source-set isolation (app-shell spec D8) |
 | `seerah.android.application.compose` | Compose compiler, Compose BOM and preview tooling |
-| `seerah.android.library` | Like the application plugin for a library module: SDK levels, lint, Kotlin settings, the licence check and the MapLibre boundary (the module dependency rules run from `:app`) |
+| `seerah.android.library` | Like the application plugin for a library module: SDK levels, lint, Kotlin settings, the licence check, the MapLibre boundary and the `:core:map` → `:core:model` dependency rule (the module dependency rules run from `:app`) |
 | `seerah.android.library.compose` | Compose compiler and Compose BOM for a library module, without preview tooling |
 | `seerah.android.roborazzi` | Robolectric, Compose screenshot tests and per-variant Roborazzi baseline directories |
 | `seerah.hilt` | Hilt with KSP (`api` for Android libraries so generated `@InstallIn` wrappers stay visible, `implementation` for `:app`) |
@@ -128,10 +130,10 @@ Feature conventions are added with the first module that needs them.
 
 ## Rules the build enforces
 
-- **Module graph** (`assertModuleGraph`, part of `check`): features never depend on features; `core:model` and `core:designsystem` depend on no module; `core:model` and `core:domain` never depend on UI or map modules.
-- **MapLibre boundary:** only `:core:map` may declare a MapLibre dependency.
+- **Module graph** (`assertModuleGraph`, part of `check`): features never depend on features; `core:model` and `core:designsystem` depend on no module; `core:model`, `core:domain`, and `core:map` depend only on `core:model` (where applicable); `core:session` and `core:navigation` follow their ADR 0003 boundaries.
+- **MapLibre boundary:** only `:core:map` may declare a MapLibre dependency, and `:core:map` may depend only on `:core:model`.
 - **Content preview only in `preview`:** the app checks the resolved content library variant on compile and runtime classpaths. CI also checks the built APKs.
-- **Map only in `benchmark`:** `:app` may depend on `:core:map` only through `benchmark`, `testBenchmark` and `androidTestBenchmark` configurations.
+- **Trial code only in `benchmark`:** `enforceTrialCodeOnlyInBenchmark` keeps `app.seerah.trial` and `src/*Benchmark` source sets out of `main`, `release`, `debug`, and `preview`, and `tools/android/check_no_trial_code.py` verifies both manifest components and `<application android:name>` on the built release APK.
 - **Test utilities:** only test configurations may depend on `:core:testing`.
 - **Licences** (Licensee): runtime dependencies must be Apache-2.0, MIT, BSD-2-Clause or BSD-3-Clause.
 - **Dependency health** (`buildHealth`): unused or misdeclared dependencies fail. The convention plugins apply the Dependency Analysis plugin to every module; the root build only configures it (ADR 0004).
@@ -153,7 +155,7 @@ A single activity, laid out right to left whatever the device language, that sho
   | Error | Any | The failure screen: needs a newer app, build defect (no trusted keys), not enough space (with the size when known), or content needs repair |
 
   The failure screens offer no action yet: the retry API and the store link come in later phases.
-- **Start-up work** (`StartupCoordinator`, started once per process by `MainActivity`, not by `SeerahApplication`, so the `benchmark` build type gets none of it): sweeps orphaned package files off the main thread (`PackageStorageMaintenance.cleanupOrphanedFiles()`), then, also off the main thread, creates the update platform so it reconciles pending downloads, and on each start of `ProcessLifecycleOwner`, once the content is ready and the update platform exists, calls `UpdateRepository.checkIfDue()`.
+- **Start-up work** (`StartupCoordinator`, started once per process by `MainActivity`; `benchmark` uses its own `TrialApplication` and omits `MainActivity`, so it gets none of this work): sweeps orphaned package files off the main thread (`PackageStorageMaintenance.cleanupOrphanedFiles()`), then, also off the main thread, creates the update platform so it reconciles pending downloads, and on each start of `ProcessLifecycleOwner`, once the content is ready and the update platform exists, calls `UpdateRepository.checkIfDue()`.
 - **Update source:** `UpdateConfig` is bound in `app.seerah.di.UpdateConfigModule` from the build type's `BuildConfig` fields (see Build types).
 - Hilt, edge-to-edge, Arabic as the only locale (`res/resources.properties`, generated locale config).
 - Backup rules that exclude the content folder (`files/content/`, which also holds the map package); user-data backup awaits its open decision.
