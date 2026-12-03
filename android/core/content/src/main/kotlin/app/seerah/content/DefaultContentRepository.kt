@@ -40,7 +40,7 @@ internal class DefaultContentRepository @Inject constructor(
             when (state) {
                 ActiveDbState.Loading -> ContentState.Loading
                 ActiveDbState.NotInstalled -> ContentState.NotInstalled
-                is ActiveDbState.Ready -> ContentState.Ready(state.corpus)
+                is ActiveDbState.Ready -> ContentState.Ready(state.corpus, state.generation)
                 is ActiveDbState.Error -> ContentState.Error(state.failure)
             }
         }
@@ -65,7 +65,7 @@ internal class DefaultContentRepository @Inject constructor(
                     is ActiveDbState.Ready -> {
                         emit(ContentLookupResult.Loading)
                         val result = queryWithRepairRetry(state.handle) { db ->
-                            loadEventDetail(db, eventId)
+                            loadEventDetail(db, eventId, state.generation)
                         }
                         if (result != null) {
                             emit(result)
@@ -95,7 +95,7 @@ internal class DefaultContentRepository @Inject constructor(
                             if (row == null) {
                                 ContentLookupResult.NotFound
                             } else {
-                                ContentLookupResult.Found(row.toModel())
+                                ContentLookupResult.Found(row.toModel(), state.generation)
                             }
                         }
                         if (result != null) {
@@ -107,6 +107,36 @@ internal class DefaultContentRepository @Inject constructor(
                 }
             }
         }
+
+    override fun observeStoriesForEvent(eventId: String): Flow<ContentLookupResult<List<Story>>> =
+        source.activeState.flatMapLatest { state ->
+            flow {
+                when (state) {
+                    ActiveDbState.Loading -> emit(ContentLookupResult.Loading)
+
+                    ActiveDbState.NotInstalled -> emit(ContentLookupResult.NotFound)
+
+                    is ActiveDbState.Error -> emit(ContentLookupResult.Error(state.failure))
+
+                    is ActiveDbState.Ready -> {
+                        emit(ContentLookupResult.Loading)
+                        val result = queryWithRepairRetry(state.handle) { db ->
+                            val matching = db.storyDao().getAll()
+                                .map { it.toModel() }
+                                .filter { story ->
+                                    story.chapters.any { chapter ->
+                                        chapter.scenes.any { scene -> scene.eventId == eventId }
+                                    }
+                                }
+                            ContentLookupResult.Found(matching, state.generation)
+                        }
+                        emit(result ?: ContentLookupResult.Loading)
+                    }
+                }
+            }
+        }
+
+    override fun retry() = source.retry()
 
     private suspend fun <T> queryWithRepairRetry(
         handle: ActiveDbHandle,
@@ -135,6 +165,7 @@ internal class DefaultContentRepository @Inject constructor(
     private suspend fun loadEventDetail(
         db: app.seerah.content.db.SeerahContentDatabase,
         eventId: String,
+        generation: Long,
     ): ContentLookupResult<EventDetail> {
         val eventRow = db.eventDao().getById(eventId) ?: return ContentLookupResult.NotFound
         val event = eventRow.toModel()
@@ -206,7 +237,7 @@ internal class DefaultContentRepository @Inject constructor(
         }
 
         return ContentLookupResult.Found(
-            EventDetail(
+            value = EventDetail(
                 event = event,
                 parentEvent = parentEvent,
                 childEvents = childEvents,
@@ -215,6 +246,7 @@ internal class DefaultContentRepository @Inject constructor(
                 relatedEvents = relatedEvents,
                 sources = sources,
             ),
+            generation = generation,
         )
     }
 }

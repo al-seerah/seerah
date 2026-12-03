@@ -104,6 +104,9 @@ internal interface StoryDao {
     @Query("SELECT id, sort_order, title, chapter_count FROM stories ORDER BY sort_order ASC, id ASC")
     suspend fun getSummaries(): List<StorySummaryRow>
 
+    @Query("SELECT * FROM stories ORDER BY sort_order ASC, id ASC")
+    suspend fun getAll(): List<StoryEntity>
+
     @Query("SELECT * FROM stories WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): StoryEntity?
 }

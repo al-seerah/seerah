@@ -62,12 +62,19 @@ class PreviewContentSourceTest {
         val first = assertIs<ActiveDbState.Ready>(awaitState { it is ActiveDbState.Ready })
         val repository = DefaultContentRepository(source, Dispatchers.IO, scope)
         withTimeout(TIMEOUT) {
-            assertIs<ContentLookupResult.Found<*>>(
+            val detail = assertIs<ContentLookupResult.Found<*>>(
                 repository.observeEventDetail("example-first-event").first { it !is ContentLookupResult.Loading },
             )
-            assertIs<ContentLookupResult.Found<*>>(
+            assertEquals(1L, detail.generation)
+            val story = assertIs<ContentLookupResult.Found<*>>(
                 repository.observeStory("example-story").first { it !is ContentLookupResult.Loading },
             )
+            assertEquals(1L, story.generation)
+            val storiesForEvent = assertIs<ContentLookupResult.Found<List<*>>>(
+                repository.observeStoriesForEvent("example-first-event").first { it !is ContentLookupResult.Loading },
+            )
+            assertEquals(1L, storiesForEvent.generation)
+            assertEquals(1, storiesForEvent.value.size)
         }
 
         publish(BATCH_TWO)
@@ -103,11 +110,17 @@ class PreviewContentSourceTest {
     }
 
     @Test
-    fun `missing file is rejected`(): Unit = runBlocking {
+    fun `missing file is rejected and retry recovers once fixed`(): Unit = runBlocking {
         publish(BATCH_ONE).resolve("texts.json").delete()
+        val repository = DefaultContentRepository(source, Dispatchers.IO, scope)
         source.start()
         awaitFailure()
         assertIs<ActiveDbState.Error>(source.activeState.value)
+
+        publish(BATCH_TWO)
+        repository.retry()
+        val ready = assertIs<ActiveDbState.Ready>(awaitState { it is ActiveDbState.Ready })
+        assertEquals(1L, ready.generation)
     }
 
     @Test

@@ -171,6 +171,7 @@ class ContentRoomDatabaseTest {
                 .first { it !is ContentLookupResult.Loading }
         }
         val found = assertIs<ContentLookupResult.Found<EventDetail>>(detail).value
+        assertEquals(ready.generation, detail.generation)
         assertEquals("fixture-event", found.event.id)
         assertEquals(listOf("fixture-text"), found.texts.map { it.id })
 
@@ -235,8 +236,25 @@ class ContentRoomDatabaseTest {
                 .first { it !is ContentLookupResult.Loading }
         }
         val story = assertIs<ContentLookupResult.Found<Story>>(storyRes).value
+        assertEquals(ready.generation, storyRes.generation)
         assertEquals("Synthetic Story", story.title)
         assertEquals(2, story.chapters.single().scenes.single().steps.size)
+
+        val storiesForRootRes = withTimeout(10_000L) {
+            harness.repository.observeStoriesForEvent("event-root")
+                .first { it !is ContentLookupResult.Loading }
+        }
+        val storiesForRoot = assertIs<ContentLookupResult.Found<List<Story>>>(storiesForRootRes)
+        assertEquals(ready.generation, storiesForRoot.generation)
+        assertEquals(listOf("story-main"), storiesForRoot.value.map { it.id })
+
+        val emptyStoriesRes = withTimeout(10_000L) {
+            harness.repository.observeStoriesForEvent("event-child")
+                .first { it !is ContentLookupResult.Loading }
+        }
+        val emptyStories = assertIs<ContentLookupResult.Found<List<Story>>>(emptyStoriesRes)
+        assertEquals(ready.generation, emptyStories.generation)
+        assertEquals(emptyList(), emptyStories.value)
     }
 
     @Test
@@ -436,6 +454,18 @@ class ContentRoomDatabaseTest {
                 File(root, "content/${ActivePointerStore.ACTIVE_FILE_NAME}").isFile,
                 "Transient InsufficientStorage must leave active.json intact",
             )
+
+            // Free space and retry via public ContentRepository.retry().
+            available = 2L * 1024L * 1024L * 1024L
+            h2.repository.retry()
+            val recovered = withTimeout(10_000L) {
+                h2.repository.observeContentState().first { it is ContentState.Ready }
+            } as ContentState.Ready
+            assertEquals(1, recovered.corpus.summary.packageVersion)
+
+            // Retry while already Ready is a safe no-op that preserves the same generation.
+            h2.repository.retry()
+            assertEquals(recovered, h2.repository.observeContentState().value)
         }
 
         assertTrue(isSqliteFullError(SQLiteFullException("disk full")))

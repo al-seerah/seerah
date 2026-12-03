@@ -20,6 +20,11 @@ class FakeContentRepository(initialState: ContentState = ContentState.Loading) :
 
     private val eventDetails = MutableStateFlow<Map<String, ContentLookupResult<EventDetail>>>(emptyMap())
     private val stories = MutableStateFlow<Map<String, ContentLookupResult<Story>>>(emptyMap())
+    private val storiesForEvent = MutableStateFlow<Map<String, ContentLookupResult<List<Story>>>>(emptyMap())
+
+    /** Number of times [retry] has been called on this repository. */
+    var retryCount: Int = 0
+        private set
 
     /** Updates the event lookup result for [eventId], including for existing collectors. */
     fun setEventDetailResult(eventId: String, result: ContentLookupResult<EventDetail>) {
@@ -31,6 +36,11 @@ class FakeContentRepository(initialState: ContentState = ContentState.Loading) :
         stories.update { it + (storyId to result) }
     }
 
+    /** Updates the stories-for-event lookup result for [eventId], including for existing collectors. */
+    fun setStoriesForEventResult(eventId: String, result: ContentLookupResult<List<Story>>) {
+        storiesForEvent.update { it + (eventId to result) }
+    }
+
     override fun observeContentState(): StateFlow<ContentState> = state.asStateFlow()
 
     override fun observeEventDetail(eventId: String): Flow<ContentLookupResult<EventDetail>> =
@@ -38,4 +48,11 @@ class FakeContentRepository(initialState: ContentState = ContentState.Loading) :
 
     override fun observeStory(storyId: String): Flow<ContentLookupResult<Story>> =
         stories.map { it[storyId] ?: ContentLookupResult.NotFound }.distinctUntilChanged()
+
+    override fun observeStoriesForEvent(eventId: String): Flow<ContentLookupResult<List<Story>>> =
+        storiesForEvent.map { it[eventId] ?: ContentLookupResult.NotFound }.distinctUntilChanged()
+
+    override fun retry() {
+        retryCount += 1
+    }
 }
