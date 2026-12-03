@@ -8,20 +8,27 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.seerah.model.MapTargetRef
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.maplibre.android.MapLibre
@@ -34,16 +41,23 @@ import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
+private const val PULSE_STEPS = 6
+
 /**
- * The map: a MapLibre view that draws [files] with [style], keeps the camera inside [limits] and
- * follows the lifecycle of the screen that hosts it.
+ * The map: a MapLibre view that draws [files] with [style], keeps the camera inside [limits],
+ * renders live [scene] layers and Arabic label images, and follows the lifecycle of the screen
+ * that hosts it.
  *
- * A change of [files] or [style] reloads the style; a change of [limits] re-applies them.
+ * A change of [files] or [style] reloads the style while restoring the camera position; a change
+ * of [scene] or [sceneStyle] updates GeoJSON sources and layer properties in place without
+ * reloading the style.
  *
  * @param onCamera receives the map's [MapCamera] after every style load (the first and each
  *   reload). It is the same instance every time, so a caller may treat the call as idempotent.
  * @param onEvent receives the map's rendering events: [MapEvent.FullyRendered] when a render
  *   finishes with everything drawn, and [MapEvent.FrameRendered] after each frame.
+ * @param onTap reports the tapped target (`EventRef` or `PlaceRef`) from rendered content layers.
+ * @param onCameraChange reports the latest [MapCameraSnapshot] whenever camera motion settles.
  */
 @Composable
 fun SeerahMap(
@@ -53,6 +67,11 @@ fun SeerahMap(
     modifier: Modifier = Modifier,
     onCamera: (MapCamera) -> Unit = {},
     onEvent: (MapEvent) -> Unit = {},
+    scene: MapScene = MapScene.Empty,
+    sceneStyle: MapSceneStyle = MapSceneStyle.Default,
+    cameraRequests: Flow<MapCameraRequest> = emptyFlow(),
+    onTap: (MapTargetRef) -> Unit = {},
+    onCameraChange: (MapCameraSnapshot) -> Unit = {},
 ) {
     val context = LocalContext.current
     val currentOnCamera by rememberUpdatedState(onCamera)
@@ -64,29 +83,132 @@ fun SeerahMap(
     MapLifecycle(mapView)
 
     AndroidView(factory = { mapView }, modifier = modifier)
-    map?.let { MapContent(it, files, style, limits) { camera -> currentOnCamera(camera) } }
+    map?.let {
+        MapContent(
+            map = it,
+            files = files,
+            style = style,
+            limits = limits,
+            scene = scene,
+            sceneStyle = sceneStyle,
+            cameraRequests = cameraRequests,
+            onCamera = { camera -> currentOnCamera(camera) },
+            onTap = onTap,
+            onCameraChange = onCameraChange,
+        )
+    }
 }
 
-/** Applies [limits] to [map] and loads its style, handing out the camera after every load. */
+/** Applies [limits], loads style on [files]/[style] changes, and updates live [scene] in place. */
 @Composable
 private fun MapContent(
     map: MapLibreMap,
     files: MapFiles,
     style: MapStyleSpec,
     limits: CameraLimits,
+    scene: MapScene,
+    sceneStyle: MapSceneStyle,
+    cameraRequests: Flow<MapCameraRequest>,
     onCamera: (MapCamera) -> Unit,
+    onTap: (MapTargetRef) -> Unit,
+    onCameraChange: (MapCameraSnapshot) -> Unit,
 ) {
+    val density = LocalDensity.current.density
+    val controller = remember(map, density) { MapContentController(map, density) }
     val camera = remember(map) { MapLibreCamera(map) }
     DisposableEffect(camera) { onDispose { camera.dispose() } }
+
     val currentOnCamera by rememberUpdatedState(onCamera)
+    val currentOnTap by rememberUpdatedState(onTap)
+    val currentOnCameraChange by rememberUpdatedState(onCameraChange)
+    val currentScene by rememberUpdatedState(scene)
+    val currentSceneStyle by rememberUpdatedState(sceneStyle)
+    val currentLimits by rememberUpdatedState(limits)
+
+    var loadedStyle by remember(map) { mutableStateOf<Style?>(null) }
+    var savedCameraBeforeReload by remember(map) { mutableStateOf<CameraPosition?>(null) }
+
     DisposableEffect(map, limits) {
         map.applyLimits(limits)
         onDispose {}
     }
+
     DisposableEffect(map, files, style) {
         var active = true
-        map.setStyle(Style.Builder().fromJson(styleJson(files, style))) { if (active) currentOnCamera(camera) }
+        if (loadedStyle != null) {
+            savedCameraBeforeReload = map.cameraPosition
+            loadedStyle = null
+        }
+        map.setStyle(Style.Builder().fromJson(styleJson(files, style))) { styleInstance ->
+            if (!active) return@setStyle
+            savedCameraBeforeReload?.let { previousCamera ->
+                map.moveCamera(CameraUpdateFactory.newCameraPosition(previousCamera))
+                savedCameraBeforeReload = null
+            }
+            controller.installContentLayers(styleInstance, currentSceneStyle)
+            controller.updateScene(
+                style = styleInstance,
+                scene = currentScene,
+                sceneStyle = currentSceneStyle,
+                showGhostNames = currentScene.places.any { !it.previousName.isNullOrBlank() },
+                pulseFraction = 0f,
+            )
+            loadedStyle = styleInstance
+            currentOnCameraChange(controller.currentSnapshot())
+            currentOnCamera(camera)
+        }
         onDispose { active = false }
+    }
+
+    var showGhostNames by remember { mutableStateOf(false) }
+    var pulseFraction by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(scene) {
+        val hasGhost = scene.places.any { !it.previousName.isNullOrBlank() }
+        val hasAppeared = scene.places.any { it.newlyAppeared } && !scene.reducedMotion
+        showGhostNames = hasGhost
+        if (hasAppeared) {
+            val stepDelay = TIME_TRANSITION_PULSE_MS / PULSE_STEPS
+            for (step in PULSE_STEPS downTo 1) {
+                pulseFraction = step.toFloat() / PULSE_STEPS.toFloat()
+                delay(stepDelay)
+            }
+            pulseFraction = 0f
+            val remainingGhost = (TIME_TRANSITION_GHOST_MS - TIME_TRANSITION_PULSE_MS).coerceAtLeast(0L)
+            if (hasGhost && remainingGhost > 0L) delay(remainingGhost)
+        } else if (hasGhost) {
+            delay(TIME_TRANSITION_GHOST_MS)
+        }
+        showGhostNames = false
+    }
+
+    LaunchedEffect(loadedStyle, scene, sceneStyle, showGhostNames, pulseFraction) {
+        val activeStyle = loadedStyle ?: return@LaunchedEffect
+        controller.updateScene(activeStyle, scene, sceneStyle, showGhostNames, pulseFraction)
+    }
+
+    LaunchedEffect(map, controller, cameraRequests) {
+        cameraRequests.collect { request ->
+            controller.executeCameraRequest(request, currentLimits, currentScene.reducedMotion)
+            currentOnCameraChange(controller.currentSnapshot())
+        }
+    }
+
+    DisposableEffect(map, controller) {
+        val clickListener = MapLibreMap.OnMapClickListener { latLng ->
+            val target = controller.hitTest(map.projection.toScreenLocation(latLng)) ?: return@OnMapClickListener false
+            currentOnTap(target)
+            true
+        }
+        val idleListener = MapLibreMap.OnCameraIdleListener {
+            currentOnCameraChange(controller.currentSnapshot())
+        }
+        map.addOnMapClickListener(clickListener)
+        map.addOnCameraIdleListener(idleListener)
+        onDispose {
+            map.removeOnMapClickListener(clickListener)
+            map.removeOnCameraIdleListener(idleListener)
+        }
     }
 }
 
