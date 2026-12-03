@@ -67,9 +67,12 @@ Where every document lives and what it is for. If you add a document, list it he
 | --- | --- |
 | [../android/README.md](../android/README.md) | The Android project: layout, commands, convention plugins and the rules the build enforces. |
 | [../android/core/designsystem/README.md](../android/core/designsystem/README.md) | The Penpot theme API, bundled Arabic fonts and screenshot tests. |
-| [../android/core/navigation/README.md](../android/core/navigation/README.md) | Shared `@Serializable` Navigation 3 route keys for the app shell panels. |
+| [../android/core/navigation/README.md](../android/core/navigation/README.md) | Shared `@Serializable` Navigation 3 route keys and adaptive panel scenes (`SeerahPanelSceneStrategy`). |
 | [../android/core/session/README.md](../android/core/session/README.md) | App-scoped live exploration state, restore rules, and follow-along coordination (D15). |
 | [../android/core/testing/README.md](../android/core/testing/README.md) | Shared Android fakes, dispatcher rule and synthetic startup fixtures. |
+| [../android/core/ui/README.md](../android/core/ui/README.md) | Shared Arabic-Indic digit, Hijri calendar, certainty-note, and source-citation formatters. |
+| [../android/feature/explore/README.md](../android/feature/explore/README.md) | Persistent explore shell, interactive timeline, year/place/event panels, and camera framing. |
+| [../android/benchmarks/README.md](../android/benchmarks/README.md) | Macrobenchmarks and Baseline Profile generation for `:app`. |
 | [../tools/design/README.md](../tools/design/README.md) | The Penpot token generator and its tests. |
 | [../android/spike/README.md](../android/spike/README.md) | The finished technical spike and how to build it. |
 | [../content/README.md](../content/README.md) | Content layout, schema rules and review states. |

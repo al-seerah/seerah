@@ -9,16 +9,19 @@ android/
   build-logic/   convention plugins: the shared Gradle setup every module applies
   gradle/        version catalog (libs.versions.toml) and the Gradle wrapper
   app/           :app, the application module
+  benchmarks/    :benchmarks, Macrobenchmarks and Baseline Profile generation for :app (see its README)
   core/content/  :core:content, offline package verification, PMTiles inspection, atomic storage, disposable Room 3 DB and ContentRepository (see its README)
   core/designsystem/ :core:designsystem, Penpot theme tokens, Arabic fonts and screenshot baselines (see its README)
   core/domain/   :core:domain, pure-JVM time resolution, certainty notes and follow-along engine (see its README)
   core/map/      :core:map, the map module: the only one that touches MapLibre (see its README)
   core/model/    :core:model, pure-JVM shared domain and map metadata models (see its README)
-  core/navigation/ :core:navigation, shared @Serializable Navigation 3 route keys (see its README)
+  core/navigation/ :core:navigation, shared @Serializable Navigation 3 route keys and adaptive panel scenes (see its README)
   core/session/  :core:session, app-scoped live exploration and follow-along state holder (see its README)
   core/testing/  :core:testing, shared fakes and dispatcher rule for Android tests (see its README)
+  core/ui/       :core:ui, Arabic-Indic numerals, Hijri dates, certainty-note strings and citations (see its README)
   core/update/   :core:update, signed index verification and resumable package transfers (see its README)
   core/userdata/ :core:userdata, local persistence for the explore session and follow-along bookmark (see its README)
+  feature/explore/ :feature:explore, persistent map shell, interactive timeline, year/place/event panels (see its README)
   spike/         the finished technical spike, a separate build (reference only)
 ```
 
@@ -46,7 +49,9 @@ Run from `android/`:
 ./gradlew spotlessApply        # format Kotlin and Gradle files
 ./gradlew check                # lint (warnings fail), unit tests, module rules, licences
 ./gradlew :core:designsystem:verifyRoborazziDebug # verify the Day and Night theme screenshots
+./gradlew :feature:explore:verifyRoborazziDebug # verify the explore shell and panels screenshots
 ./gradlew :app:verifyRoborazziDebug :app:verifyRoborazziPreview # verify startup and preview screens
+./gradlew :benchmarks:assembleBenchmarkRelease # verify the Macrobenchmark and Baseline Profile module
 ./gradlew buildHealth          # unused or wrongly declared dependencies
 ./gradlew assembleRelease      # R8-shrunk release APK (debug-signed until the beta)
 python3 ../tools/android/check_page_alignment.py app/build/outputs/apk/release/app-release.apk
@@ -149,20 +154,19 @@ A single activity, laid out right to left whatever the device language, that sho
   | --- | --- | --- |
   | Not installed | Any | "No content installed" (interim screen) |
   | Loading | Any | Loading |
-  | Ready | Ready | The ready placeholder: the app title and the installed content version |
-  | Ready | Not installed or broken | The ready placeholder with a "map not available" notice |
+  | Ready | Ready | `SeerahShell` hosting one persistent `ExploreRoute` (`:feature:explore`) with live map layers, Arabic labels, interactive bottom timeline, and adaptive Navigation 3 panels (bottom sheets, compact full reader hiding map from accessibility, or `430.dp` tablet side pane) |
+  | Ready | Not installed or broken | `SeerahShell` with a non-blocking "map not available" banner, chronological time browsing, and the accessible `IndexKey` list |
   | Ready | Still being read | Loading, so the notice does not flash on a healthy start. A slow map read never holds back the other rows |
-  | Error | Any | The failure screen: needs a newer app, build defect (no trusted keys), not enough space (with the size when known), or content needs repair |
+  | Error | Any | The failure screen: needs a newer app, build defect (no trusted keys), not enough space (with the size when known, plus retry action), or content needs repair (with retry action) |
 
-  The failure screens offer no action yet: the retry API and the store link come in later phases.
-- **Start-up work** (`StartupCoordinator`, started once per process by `MainActivity`; `benchmark` uses its own `TrialApplication` and omits `MainActivity`, so it gets none of this work): sweeps orphaned package files off the main thread (`PackageStorageMaintenance.cleanupOrphanedFiles()`), then, also off the main thread, creates the update platform so it reconciles pending downloads, and on each start of `ProcessLifecycleOwner`, once the content is ready and the update platform exists, calls `UpdateRepository.checkIfDue()`.
+- **Start-up work** (`StartupCoordinator` and `SeerahSessionController`, started once per process by `MainActivity`; `benchmark` uses its own `TrialApplication` and omits `MainActivity`, so it gets none of this work): sweeps orphaned package files off the main thread (`PackageStorageMaintenance.cleanupOrphanedFiles()`), creates the update platform to reconcile pending downloads, restores saved time/focus/bookmark from DataStore via `:core:session`, and on each start of `ProcessLifecycleOwner`, once the content is ready and the update platform exists, calls `UpdateRepository.checkIfDue()`.
 - **Update source:** `UpdateConfig` is bound in `app.seerah.di.UpdateConfigModule` from the build type's `BuildConfig` fields (see Build types).
-- Hilt, edge-to-edge, Arabic as the only locale (`res/resources.properties`, generated locale config).
+- Hilt, edge-to-edge, `configChanges` on `MainActivity` to preserve the MapLibre surface across rotation and multi-window resizes, Arabic as the only locale (`res/resources.properties`, generated locale config).
 - Backup rules that exclude the content folder (`files/content/`, which also holds the map package); user-data backup awaits its open decision.
 - Debug builds: StrictMode (logs main-thread disk and network use) and LeakCanary.
-- Screenshot tests of every startup screen (Day and Night, phone and tablet, font scales 1.0 and 2.0), recorded with `./gradlew :app:recordRoborazziDebug` into `app/src/test/snapshots/debug/`.
+- Screenshot tests of every startup and explore screen (Day and Night, phone and tablet, font scales 1.0 and 2.0), verified in CI with Roborazzi (`:core:designsystem`, `:feature:explore`, `:app`).
 - A placeholder launcher icon until the logo is designed.
 
 ## Set up when first needed
 
-Kept out until there is code for them to work on: Kover coverage (with the first logic module), the Gradle Managed Device for device tests, and `:benchmarks` with Baseline Profiles (with the first real screen).
+Kept out until needed in later phases: Kover coverage (beyond unit-test modules) and Gradle Managed Devices for automated emulator runs; `:benchmarks` with Macrobenchmarks and Baseline Profiles is active in [`android/benchmarks/`](benchmarks/README.md).
