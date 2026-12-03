@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.seerah.android.application.compose)
     alias(libs.plugins.seerah.hilt)
     alias(libs.plugins.seerah.android.roborazzi)
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 // Where each build type reads signed updates (v1 update spec, shell integration). The values are fixed at compile
@@ -34,6 +35,9 @@ android {
         release {
             // Debug-signed until the beta, so test builds install without a keystore (ADR 0004).
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles("preview-guard.pro")
+            buildConfigField("String", "UPDATE_INDEX_URL", "\"$stableUpdateIndexUrl\"")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"STABLE\"")
         }
         create("preview") {
             initWith(getByName("debug"))
@@ -47,22 +51,36 @@ android {
             buildConfigField("String", "UPDATE_INDEX_URL", "\"$testUpdateIndexUrl\"")
             buildConfigField("String", "UPDATE_CHANNEL", "\"TEST\"")
         }
-        for (signedType in listOf("release", "benchmark")) {
-            named(signedType) {
-                // Benchmark snapshots release before this build script runs.
-                proguardFiles("preview-guard.pro")
-                buildConfigField("String", "UPDATE_INDEX_URL", "\"$stableUpdateIndexUrl\"")
-                buildConfigField("String", "UPDATE_CHANNEL", "\"STABLE\"")
-            }
+        named("benchmark") {
+            // Benchmark snapshots release before this build script runs.
+            proguardFiles("preview-guard.pro")
+            buildConfigField("String", "UPDATE_INDEX_URL", "\"$stableUpdateIndexUrl\"")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"STABLE\"")
         }
     }
-    for (signedType in listOf("debug", "release", "benchmark")) {
-        sourceSets.named(signedType) {
+    val signedBuildTypes = setOf("debug", "release", "benchmark", "nonMinifiedRelease", "benchmarkRelease")
+    sourceSets.configureEach {
+        if (name in signedBuildTypes) {
             kotlin.directories += "src/signed/kotlin"
         }
     }
     for (signedTest in listOf("testDebug", "testBenchmark")) {
         sourceSets.maybeCreate(signedTest).kotlin.directories += "src/testSigned/kotlin"
+    }
+}
+
+baselineProfile {
+    mergeIntoMain = true
+    automaticGenerationDuringBuild = false
+}
+
+// Release-derived Baseline Profile build types need the signed updater module too.
+configurations.configureEach {
+    if (name == "nonMinifiedReleaseImplementation" || name == "benchmarkReleaseImplementation") {
+        defaultDependencies {
+            add(project.dependencies.create(project(":core:update")))
+            add(project.dependencies.create(libs.okhttp.client.get()))
+        }
     }
 }
 
@@ -79,6 +97,10 @@ dependencies {
     implementation(project(":core:content"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:model"))
+    implementation(project(":core:navigation"))
+    implementation(project(":core:session"))
+    implementation(project(":core:ui"))
+    implementation(project(":feature:explore"))
     for (signedType in listOf("debug", "release", "benchmark")) {
         add("${signedType}Implementation", project(":core:update"))
         // Hilt's generated component names OkHttpClient, which :core:update's providers return.
@@ -89,25 +111,34 @@ dependencies {
 
     implementation(libs.androidx.activity)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.foundation.layout)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.runtime)
+    implementation(libs.androidx.compose.runtime.annotation)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.text)
     implementation(libs.androidx.compose.ui.unit)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.common)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.savedstate)
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.core)
+    runtimeOnly(libs.androidx.profileinstaller)
 
     // LeakCanary installs itself; no code refers to it.
     debugRuntimeOnly(libs.leakcanary)
 
     // JUnit, Robolectric and the Roborazzi screenshot tools come from the seerah.android.roborazzi plugin.
+    testImplementation(project(":core:map"))
     testImplementation(project(":core:testing"))
     testDebugImplementation(project(":core:update"))
     testBenchmarkImplementation(project(":core:update"))
@@ -123,5 +154,6 @@ dependencies {
     benchmarkImplementation(project(":core:map"))
     benchmarkImplementation(libs.androidx.core.ktx)
     benchmarkImplementation(libs.kotlinx.coroutines.core)
-    testBenchmarkImplementation(project(":core:map"))
+
+    baselineProfile(project(":benchmarks"))
 }
