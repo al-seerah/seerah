@@ -90,6 +90,7 @@ internal class ContentDatabaseManager internal constructor(
     private sealed interface UpstreamSignal {
         data class StorageChanged(val state: InstalledPackageState) : UpstreamSignal
         data class RepairRequested(val info: InstalledPackageInfo) : UpstreamSignal
+        data object RetryRequested : UpstreamSignal
     }
 
     private sealed interface RebuildResult {
@@ -105,6 +106,7 @@ internal class ContentDatabaseManager internal constructor(
     }
 
     private val repairRequests = MutableSharedFlow<InstalledPackageInfo>(extraBufferCapacity = 1)
+    private val retryRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     override val activeState: StateFlow<ActiveDbState> = buildUpstreamFlow()
         .stateIn(
@@ -120,6 +122,10 @@ internal class ContentDatabaseManager internal constructor(
         if (failedHandle is SignedDbHandle) repairRequests.tryEmit(failedHandle.info)
     }
 
+    override fun retry() {
+        retryRequests.tryEmit(Unit)
+    }
+
     private fun buildUpstreamFlow(): Flow<ActiveDbState> = flow {
         var currentHandle: SignedDbHandle? = null
         var quarantinedError: PackageFailure? = null
@@ -132,6 +138,7 @@ internal class ContentDatabaseManager internal constructor(
             val signals = merge(
                 storage.observeInstalled(PackageKind.CONTENT).map { UpstreamSignal.StorageChanged(it) },
                 repairRequests.map { UpstreamSignal.RepairRequested(it) },
+                retryRequests.map { UpstreamSignal.RetryRequested },
             ).conflate()
 
             signals.collect { signal ->
@@ -172,7 +179,13 @@ internal class ContentDatabaseManager internal constructor(
                                     is ActivationOutcome.Activated -> {
                                         val previous = currentHandle
                                         currentHandle = activation.handle
-                                        emit(ActiveDbState.Ready(activation.handle, activation.corpus))
+                                        emit(
+                                            ActiveDbState.Ready(
+                                                activation.handle,
+                                                activation.corpus,
+                                                activation.handle.info.generation,
+                                            ),
+                                        )
                                         retireCloseAndUnpin(previous)
                                     }
 
@@ -208,7 +221,49 @@ internal class ContentDatabaseManager internal constructor(
                         when (activation) {
                             is ActivationOutcome.Activated -> {
                                 currentHandle = activation.handle
-                                emit(ActiveDbState.Ready(activation.handle, activation.corpus))
+                                emit(
+                                    ActiveDbState.Ready(
+                                        activation.handle,
+                                        activation.corpus,
+                                        activation.handle.info.generation,
+                                    ),
+                                )
+                            }
+
+                            ActivationOutcome.Superseded -> Unit
+
+                            is ActivationOutcome.Failed -> {
+                                if (activation.quarantined) quarantinedError = activation.failure
+                                emit(ActiveDbState.Error(activation.failure))
+                            }
+                        }
+                    }
+
+                    UpstreamSignal.RetryRequested -> {
+                        if (currentHandle != null) return@collect
+                        val activeInfo = storage.currentInstalled(PackageKind.CONTENT)
+                        if (activeInfo == null) {
+                            val err = quarantinedError
+                            emit(if (err != null) ActiveDbState.Error(err) else ActiveDbState.NotInstalled)
+                            return@collect
+                        }
+                        quarantinedError = null
+                        rebuildAttemptedGens.clear()
+                        emit(ActiveDbState.Loading)
+                        val activation = activateGeneration(
+                            info = activeInfo,
+                            rebuildAttemptedGens = rebuildAttemptedGens,
+                        )
+                        when (activation) {
+                            is ActivationOutcome.Activated -> {
+                                currentHandle = activation.handle
+                                emit(
+                                    ActiveDbState.Ready(
+                                        activation.handle,
+                                        activation.corpus,
+                                        activation.handle.info.generation,
+                                    ),
+                                )
                             }
 
                             ActivationOutcome.Superseded -> Unit

@@ -46,4 +46,17 @@ class FakeContentRepositoryTest {
             assertEquals(ready, awaitItem())
         }
     }
+
+    @Test
+    fun `stories for event and retry track updates cleanly`() = runTest {
+        val repository = FakeContentRepository()
+        val found = ContentLookupResult.Found(listOf(exampleStory()), generation = 2L)
+        repository.setStoriesForEventResult("example-first-event", found)
+
+        assertEquals(found, repository.observeStoriesForEvent("example-first-event").first())
+        assertEquals(ContentLookupResult.NotFound, repository.observeStoriesForEvent("other").first())
+        assertEquals(0, repository.retryCount)
+        repository.retry()
+        assertEquals(1, repository.retryCount)
+    }
 }

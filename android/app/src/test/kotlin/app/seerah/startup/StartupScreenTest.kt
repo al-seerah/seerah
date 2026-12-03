@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.seerah.R
 import app.seerah.RightToLeft
@@ -94,6 +95,23 @@ class StartupScreenTest {
             composeRule.onNodeWithText(text(title)).assertIsDisplayed()
             composeRule.onAllNodes(hasClickAction()).assertCountEquals(0)
         }
+    }
+
+    @Test
+    fun retryButton_isShownAndInvokedOnRecoverableFailuresWhenCallbackProvided() {
+        var retried = 0
+        composeRule.setContent {
+            RightToLeft {
+                SeerahTheme {
+                    StartupScreen(
+                        state = StartupUiState.Failed(StartupFailure.NeedsRepair),
+                        onRetry = { retried++ },
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithText(text(R.string.startup_retry_action)).performClick()
+        kotlin.test.assertEquals(1, retried)
     }
 
     private fun show(initial: StartupUiState) {

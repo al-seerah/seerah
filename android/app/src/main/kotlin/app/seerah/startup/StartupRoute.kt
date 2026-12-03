@@ -5,8 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.seerah.shell.SeerahShell
 
-/** Connects [StartupViewModel] to [StartupScreen]. */
+/** Connects [StartupViewModel] to [StartupScreen] and transitions to [SeerahShell] once ready. */
 @Composable
 fun StartupRoute(
     modifier: Modifier = Modifier,
@@ -14,5 +15,16 @@ fun StartupRoute(
     previewControls: (@Composable (StartupUiState) -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    StartupScreen(state, modifier, previewControls)
+    StartupScreen(
+        state = state,
+        modifier = modifier,
+        previewControls = previewControls,
+        onRetry = viewModel::retryContent,
+        readyContent = { ready ->
+            SeerahShell(
+                readyState = ready,
+                previewControls = previewControls,
+            )
+        },
+    )
 }

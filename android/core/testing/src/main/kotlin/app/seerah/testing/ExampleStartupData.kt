@@ -4,6 +4,7 @@ import app.seerah.content.InstalledPackageInfo
 import app.seerah.content.PackageKind
 import app.seerah.model.BaseSourceMetadata
 import app.seerah.model.CalendarAxis
+import app.seerah.model.CameraTransition
 import app.seerah.model.ContentPackageSummary
 import app.seerah.model.EventDepth
 import app.seerah.model.EventKind
@@ -16,6 +17,7 @@ import app.seerah.model.KnownAccuracy
 import app.seerah.model.MapCredit
 import app.seerah.model.MapMetadata
 import app.seerah.model.MapSourcesMetadata
+import app.seerah.model.MapTargetRef
 import app.seerah.model.Phase
 import app.seerah.model.Place
 import app.seerah.model.PlaceKind
@@ -24,7 +26,16 @@ import app.seerah.model.PlaceState
 import app.seerah.model.ReliefEncoding
 import app.seerah.model.ReliefSourceMetadata
 import app.seerah.model.SeerahEvent
+import app.seerah.model.ShotSize
 import app.seerah.model.StateStart
+import app.seerah.model.StepCamera
+import app.seerah.model.StepPanel
+import app.seerah.model.StepTime
+import app.seerah.model.Story
+import app.seerah.model.StoryChapter
+import app.seerah.model.StoryScene
+import app.seerah.model.StoryStep
+import app.seerah.model.StorySummary
 import app.seerah.model.TimelinePoint
 import app.seerah.model.Visibility
 
@@ -68,7 +79,47 @@ fun exampleExplorationCorpus(generation: Long = 1, packageVersion: Int = 1): Exp
                 prominence = 1,
             ),
         ),
-        storySummaries = emptyList(),
+        storySummaries = listOf(
+            StorySummary("example-story", sortOrder = 0, title = "Synthetic walkthrough", chapterCount = 1),
+        ),
+    )
+}
+
+/** The matching synthetic story from `content/example/stories/example-story.yaml`. */
+fun exampleStory(): Story {
+    val time = TimelinePoint(CalendarAxis.PRE_HIJRA, year = 2)
+    return Story(
+        id = "example-story",
+        title = "Synthetic walkthrough",
+        chapters = listOf(
+            StoryChapter(
+                id = "example-chapter",
+                phaseId = "example-phase",
+                order = 1,
+                title = "Synthetic chapter",
+                scenes = listOf(
+                    StoryScene(
+                        id = "example-scene",
+                        eventId = "example-first-event",
+                        order = 1,
+                        title = "Synthetic scene",
+                        steps = listOf(
+                            StoryStep(
+                                id = "example-step",
+                                order = 1,
+                                camera = StepCamera.Frame(
+                                    targets = listOf(MapTargetRef.PlaceRef("example-port")),
+                                    shot = ShotSize.WIDE,
+                                    transition = CameraTransition.CUT,
+                                ),
+                                time = StepTime.At(time),
+                                panel = StepPanel(titleCard = true, textIds = listOf("example-text")),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
     )
 }
 

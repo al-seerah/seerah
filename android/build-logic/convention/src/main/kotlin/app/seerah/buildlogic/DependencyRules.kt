@@ -1,7 +1,9 @@
 package app.seerah.buildlogic
 
 import app.cash.licensee.LicenseeExtension
+import com.android.build.api.dsl.ApplicationExtension
 import com.jraska.module.graph.assertion.GraphRulesExtension
+import java.io.File
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.artifacts.ProjectDependency
@@ -11,9 +13,11 @@ import org.gradle.kotlin.dsl.configure
 
 /** The only module allowed to depend on MapLibre (ADR 0003). */
 private const val MAP_MODULE = ":core:map"
+private const val MODEL_MODULE = ":core:model"
 private const val MAPLIBRE_GROUP = "org.maplibre.gl"
+private const val TRIAL_PACKAGE_PATH = "app/seerah/trial"
 
-/** Configurations that belong to the `benchmark` build type, including its test configurations. */
+/** Configurations and source sets that belong to the `benchmark` build type, including its tests. */
 private val BENCHMARK_CONFIGURATION = Regex("^(test|androidTest)?benchmark", RegexOption.IGNORE_CASE)
 
 private const val TESTING_MODULE = ":core:testing"
@@ -35,6 +39,7 @@ internal fun Project.configureModuleGraphRules() {
         maxHeight = 6
         allowed = arrayOf(
             ":app -> :(core|feature):.*",
+            ":app -> :benchmarks",
             ":feature:.* -> :core:.*",
             ":core:.* -> :core:.*",
         )
@@ -42,7 +47,11 @@ internal fun Project.configureModuleGraphRules() {
             ":feature:.* -X> :feature:.*",
             ":core:model -X> :.*",
             ":core:designsystem -X> :.*",
-            ":core:domain -X> :core:(content|userdata|map|designsystem|ui|navigation|update)",
+            ":core:domain -X> :core:(?!model$).*",
+            ":core:map -X> :core:(?!model$).*",
+            ":core:navigation -X> :core:(content|domain|map|session|update|userdata)",
+            ":core:session -X> :core:(designsystem|map|navigation|ui|update)",
+            ":core:ui -X> :core:(content|map|navigation|session|update|userdata)",
         )
     }
 }
@@ -63,20 +72,68 @@ internal fun Project.enforceMapLibreBoundary() {
 }
 
 /**
- * Fails the build when `:app` declares a project dependency on `:core:map` in a configuration
- * that does not belong to the `benchmark` build type. A configuration belongs to it when its name
- * starts with `benchmark`, `testBenchmark` or `androidTestBenchmark` (case-insensitive), so the map
- * trial can never reach the release build.
+ * Fails the build when `:core:map` declares a non-test project dependency on anything other than
+ * `:core:model` (ADR 0003).
  */
-internal fun Project.enforceMapOnlyInBenchmark() {
+internal fun Project.enforceMapOnlyDependsOnModel() {
+    if (path != MAP_MODULE) return
     configurations.configureEach {
-        if (BENCHMARK_CONFIGURATION.containsMatchIn(name)) return@configureEach
+        if (TEST_CONFIGURATION.matches(name)) return@configureEach
         val configurationName = name
         dependencies.configureEach {
-            if (this is ProjectDependency && path == MAP_MODULE) {
+            if (this is ProjectDependency && path != MODEL_MODULE) {
                 throw GradleException(
-                    "Configuration $configurationName declares $MAP_MODULE. " +
-                        "Only the benchmark build type may depend on it.",
+                    "$MAP_MODULE configuration $configurationName depends on $path. " +
+                        "Only $MODEL_MODULE may be a production dependency of $MAP_MODULE (ADR 0003).",
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Replaces the earlier `enforceMapOnlyInBenchmark` rule (app-shell spec D8): `:core:map` ships in
+ * the real app, while map-trial code (`app.seerah.trial` and the `benchmark` / `testBenchmark` /
+ * `androidTestBenchmark` source sets) must stay strictly in `benchmark` and never reach `release`,
+ * `debug`, `preview`, or `main`.
+ */
+internal fun Project.enforceTrialCodeOnlyInBenchmark() {
+    val modulePath = path
+    pluginManager.withPlugin("com.android.application") {
+        afterEvaluate {
+            val android = extensions.getByType(ApplicationExtension::class.java)
+            val sourceSets = android.sourceSets.associate { sourceSet ->
+                val dirs = sourceSet.kotlin.directories.map(::file) + sourceSet.java.directories.map(::file)
+                sourceSet.name to dirs
+            }
+            validateTrialSourceSets(modulePath, sourceSets)
+        }
+    }
+}
+
+internal fun validateTrialSourceSets(modulePath: String, sourceSets: Map<String, Collection<File>>) {
+    for ((sourceSetName, dirs) in sourceSets) {
+        if (BENCHMARK_CONFIGURATION.containsMatchIn(sourceSetName)) continue
+        for (dir in dirs) {
+            val normalizedPath = dir.invariantSeparatorsPath
+            if (normalizedPath.endsWith("/src/benchmark") || normalizedPath.contains("/src/benchmark/") ||
+                normalizedPath.endsWith("/src/testBenchmark") || normalizedPath.contains("/src/testBenchmark/") ||
+                normalizedPath.endsWith("/src/androidTestBenchmark") ||
+                normalizedPath.contains("/src/androidTestBenchmark/")
+            ) {
+                throw GradleException(
+                    "$modulePath sourceSet '$sourceSetName' includes benchmark directory $normalizedPath. " +
+                        "Only benchmark source sets may include trial code (ADR 0007 D8).",
+                )
+            }
+            if (!dir.isDirectory) continue
+            val trialRoot = File(dir, TRIAL_PACKAGE_PATH)
+            val hasTrialFiles = trialRoot.isDirectory &&
+                trialRoot.walkTopDown().any { it.isFile }
+            if (hasTrialFiles) {
+                throw GradleException(
+                    "$modulePath sourceSet '$sourceSetName' contains trial code under $TRIAL_PACKAGE_PATH in " +
+                        "$normalizedPath. Trial code must stay in the benchmark build type only.",
                 )
             }
         }

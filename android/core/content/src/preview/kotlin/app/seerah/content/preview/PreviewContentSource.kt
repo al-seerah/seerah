@@ -76,10 +76,21 @@ internal class PreviewContentSource(
         if (started.compareAndSet(false, true)) reload()
     }
 
-    override fun reload() {
+    override fun reload() = triggerReload(showLoading = false)
+
+    override fun retry() {
+        if (active.value !is ActiveDbState.Ready) {
+            triggerReload(showLoading = true)
+        }
+    }
+
+    private fun triggerReload(showLoading: Boolean) {
         scope.launch {
             if (!reloadLock.tryLock()) return@launch
             try {
+                if (showLoading && active.value is ActiveDbState.Error) {
+                    active.value = ActiveDbState.Loading
+                }
                 loadStatus.value = PreviewLoadStatus.Loading
                 val root = previewRoot()
                 val payload = readPublishedPayload(root.toPath())
@@ -165,7 +176,7 @@ internal class PreviewContentSource(
             currentCoroutineContext().ensureActive()
             val previous = (active.value as? ActiveDbState.Ready)?.handle as? PreviewDbHandle
             generation = nextGeneration
-            active.value = ActiveDbState.Ready(handle, corpus)
+            active.value = ActiveDbState.Ready(handle, corpus, nextGeneration)
             published = true
             if (previous != null) retire(previous)
             loadStatus.value = PreviewLoadStatus.Loaded

@@ -16,6 +16,7 @@ import app.seerah.model.TimelinePoint
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Test
 
@@ -106,5 +107,89 @@ class FollowAlongEngineTest {
 
         val missingStory = FollowAlongEngine.restoreOnRelaunch(savedBookmark, emptyList())
         assertEquals(FollowAlongState.Inactive, missingStory)
+    }
+
+    @Test
+    fun resolveReturnTarget_returnsEffectiveTimeCameraAndSceneEvent_andNullWhenInactiveOrMissing() {
+        val timeLapseTo = TimelinePoint(CalendarAxis.HIJRI, 2)
+        val lapseStep = StoryStep(
+            id = "s-lapse",
+            order = 1,
+            camera = StepCamera.Follow(
+                routeId = "r-1",
+                fromStationIndex = 0,
+                toStationIndex = 1,
+                shot = ShotSize.CLOSE,
+            ),
+            time = StepTime.TimeLapse(TimelinePoint(CalendarAxis.HIJRI, 1), timeLapseTo),
+            panel = StepPanel(titleCard = false),
+        )
+        val multiSceneStory = story.copy(
+            chapters = story.chapters + StoryChapter(
+                id = "ch-2",
+                order = 2,
+                title = "فصل ٢",
+                scenes = listOf(
+                    StoryScene(
+                        id = "sc-3",
+                        eventId = null,
+                        order = 1,
+                        title = "مشهد ٣",
+                        steps = listOf(lapseStep),
+                    ),
+                ),
+            ),
+        )
+
+        assertNull(FollowAlongEngine.resolveReturnTarget(FollowAlongState.Inactive, multiSceneStory))
+
+        val activeFirst = FollowAlongEngine.start(multiSceneStory, atStepId = "s2")
+        val targetFirst = FollowAlongEngine.resolveReturnTarget(activeFirst, multiSceneStory)
+        assertEquals(
+            StoryReturnTarget(
+                time = TimelinePoint(CalendarAxis.HIJRI, 1),
+                camera = StepCamera.Frame(listOf(MapTargetRef.PlaceRef("p-1")), ShotSize.MEDIUM, CameraTransition.FLY),
+                sceneEventId = "ev-1",
+                step = activeFirst.let { FollowAlongEngine.resolveCurrentStep(it, multiSceneStory)!! },
+            ),
+            targetFirst,
+        )
+
+        val suspendedLapse = FollowAlongState.Suspended(
+            FollowAlongBookmark("story-1", "ch-2", "sc-3", "s-lapse", fallbackStepIndex = 3),
+        )
+        val targetLapse = FollowAlongEngine.resolveReturnTarget(suspendedLapse, multiSceneStory)
+        assertEquals(timeLapseTo, targetLapse?.time)
+        assertEquals(lapseStep.camera, targetLapse?.camera)
+        assertNull(targetLapse?.sceneEventId)
+    }
+
+    @Test
+    fun startForEventInOrder_respectsCallerOrderOverLexicographicalStoryId() {
+        val storyA = story.copy(id = "story-a")
+        val storyZ = story.copy(
+            id = "story-z",
+            chapters = listOf(
+                StoryChapter(
+                    id = "z-ch",
+                    order = 1,
+                    title = "فصل ز",
+                    scenes = listOf(
+                        StoryScene(
+                            "z-sc",
+                            eventId = "ev-1",
+                            order = 1,
+                            title = "مشهد ز",
+                            steps = listOf(step("z-1", 1)),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val picked = FollowAlongEngine.startForEventInOrder("ev-1", listOf(storyZ, storyA))
+        assertEquals("story-z", picked?.bookmark?.storyId)
+        assertEquals("z-1", picked?.bookmark?.stepId)
+        assertNull(FollowAlongEngine.startForEventInOrder("missing-event", listOf(storyZ, storyA)))
     }
 }

@@ -193,6 +193,13 @@ class StartupViewModelTest {
         assertEquals(1, storage.reads)
     }
 
+    @Test
+    fun retryContent_delegatesToContentRepositoryRetry() = runTest {
+        val viewModel = collectedViewModel()
+        viewModel.retryContent()
+        assertEquals(1, content.retryCount)
+    }
+
     /** Starts collecting, as the screen does, so the state is shared while the test runs. */
     private fun TestScope.collectedViewModel(storage: PackageStorage = packages): StartupViewModel {
         val viewModel = StartupViewModel(content, storage)

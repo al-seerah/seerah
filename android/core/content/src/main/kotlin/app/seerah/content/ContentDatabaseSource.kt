@@ -10,6 +10,8 @@ internal interface ContentDatabaseSource {
     val activeState: StateFlow<ActiveDbState>
 
     fun requestRepair(failedHandle: ActiveDbHandle)
+
+    fun retry()
 }
 
 /** Protects an open Room database until every query on that generation has finished. */
@@ -59,6 +61,6 @@ internal open class ActiveDbHandle(val db: SeerahContentDatabase) {
 internal sealed interface ActiveDbState {
     data object Loading : ActiveDbState
     data object NotInstalled : ActiveDbState
-    data class Ready(val handle: ActiveDbHandle, val corpus: ExplorationCorpus) : ActiveDbState
+    data class Ready(val handle: ActiveDbHandle, val corpus: ExplorationCorpus, val generation: Long) : ActiveDbState
     data class Error(val failure: PackageFailure) : ActiveDbState
 }

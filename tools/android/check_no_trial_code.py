@@ -21,6 +21,10 @@ from collections.abc import Mapping
 from pathlib import Path
 
 TRIAL_PACKAGE = "app.seerah.trial"
+ELEMENT_WITH_NAME = re.compile(
+    r"^\s*E: (?:application|activity|activity-alias|service|receiver|provider) "
+)
+APPLICATION_ELEMENT = re.compile(r"^\s*E: application ")
 COMPONENT_ELEMENT = re.compile(r"^\s*E: (?:activity|activity-alias|service|receiver|provider) ")
 NAME_ATTRIBUTE = re.compile(r':name\(0x[0-9a-f]+\)="([^"]*)"')
 ANY_ELEMENT = re.compile(r"^\s*E: ")
@@ -86,6 +90,20 @@ def read_manifest(apk: str, env: Mapping[str, str]) -> str:
     return result.stdout
 
 
+def application_name(dump: str) -> str | None:
+    """The manifest `<application android:name>` value, or None if not declared."""
+    in_application = False
+    for line in dump.splitlines():
+        if ANY_ELEMENT.match(line):
+            if in_application:
+                return None
+            if APPLICATION_ELEMENT.match(line):
+                in_application = True
+        elif in_application and (match := NAME_ATTRIBUTE.search(line)):
+            return match.group(1)
+    return None
+
+
 def main(args: list[str]) -> int:
     if len(args) != 1:
         print(__doc__)
@@ -100,12 +118,16 @@ def main(args: list[str]) -> int:
     except ValueError as error:
         print(f"error: {error}")
         return 1
+    app_name = application_name(dump)
+    trial_app = app_name is not None and app_name.startswith(TRIAL_PACKAGE)
     trial = [name for name in names if name.startswith(TRIAL_PACKAGE)]
+    if trial_app:
+        print(f"error: {args[0]} declares the trial application {app_name}")
     for name in trial:
         print(f"error: {args[0]} declares the trial component {name}")
-    if not trial:
+    if not trial_app and not trial:
         print(f"ok: {args[0]} declares no {TRIAL_PACKAGE} component")
-    return 1 if trial else 0
+    return 1 if (trial_app or trial) else 0
 
 
 if __name__ == "__main__":

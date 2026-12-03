@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Top bar & map controls (Penpot Map / Home). -->
+    <string name="explore_app_title">سيرة رسول الله ﷺ</string>
+    <string name="explore_index_cd">الفهرس</string>
+    <string name="explore_story_cd">متابعة القصة</string>
+    <string name="explore_map_options_cd">خيارات الخريطة</string>
+    <string name="explore_reset_north_cd">إعادة توجيه الشمال</string>
+
+    <!-- Time bar & empty year. -->
+    <string name="explore_prev_event_year_cd">سنة الحدث السابق</string>
+    <string name="explore_next_event_year_cd">سنة الحدث التالي</string>
+    <string name="explore_open_year_picker_cd">اختيار السنة</string>
+    <string name="explore_open_year_summary_cd">ملخص السنة</string>
+    <string name="explore_events_hidden_banner">طبقة الأحداث مخفية</string>
+    <string name="explore_show_events_action">إظهار الأحداث</string>
+    <string name="explore_empty_year_banner">لا توجد أحداث مضافة لسنة %1$s بعد</string>
+    <string name="explore_empty_bounds_notice">لا توجد سنوات مؤرخة في هذا المحتوى بعد.</string>
+    <string name="explore_map_unavailable_banner">الخريطة غير متاحة الآن. يمكنك التصفح عبر الفهرس.</string>
+    <string name="explore_timeline_pre_birth">قبل</string>
+
+    <!-- Notices & dialogs. -->
+    <string name="explore_userdata_load_failed">تعذّر تحميل آخر موضع محفوظ.</string>
+    <string name="explore_retry">إعادة المحاولة</string>
+    <string name="explore_dismiss">حسناً</string>
+    <string name="explore_content_updated">تم تحديث المحتوى.</string>
+    <string name="explore_replace_story_title">استبدال نقطة المتابعة؟</string>
+    <string name="explore_replace_story_body">لديك قصة محفوظة (%1$s). هل تريد بدء (%2$s) واستبدال موضع المتابعة؟</string>
+    <string name="explore_replace_story_confirm">نعم، ابدأ القصة</string>
+    <string name="explore_cancel">إلغاء</string>
+
+    <!-- Map options (Penpot Map / Map options). -->
+    <string name="map_options_title">خيارات الخريطة</string>
+    <string name="map_options_elements_section">عناصر الخريطة</string>
+    <string name="map_options_events_toggle">الأحداث والمواقف</string>
+    <string name="map_options_places_toggle">الأماكن</string>
+    <string name="map_options_introductions_toggle">إظهار المقدمات خارج نطاق الحدث</string>
+    <string name="map_options_introductions_hint">تظهر المواقف المرتبطة بالحدث خارج نطاقه المحلي.</string>
+    <string name="map_options_legend_title">دليل العلامات</string>
+    <string name="map_options_legend_place">مدينة أو مكان</string>
+    <string name="map_options_legend_station">محطة في رحلة</string>
+    <string name="map_options_legend_battle">غزوة أو معركة</string>
+    <string name="map_options_legend_landmark">معلم</string>
+    <string name="map_options_legend_approximate">موضع تقريبي</string>
+    <string name="map_options_preserve_note">تغيير الطبقات يحفظ السنة وموضع الخريطة.</string>
+    <string name="map_options_done">تم</string>
+
+    <!-- Year summary, picker, and full page (Penpot Year boards). -->
+    <string name="year_summary_counts">%1$s أحداث · %2$s تغيّر في الخريطة</string>
+    <string name="year_summary_full_page">عرض صفحة السنة كاملة</string>
+    <string name="year_summary_event_here">حدث · أنت هنا</string>
+    <string name="year_summary_map_change">تغيّر في الخريطة</string>
+    <string name="year_picker_title">اختيار السنة</string>
+    <string name="year_picker_jump_placeholder">اذهب إلى سنة…</string>
+    <string name="year_picker_era_hijri">هـ</string>
+    <string name="year_picker_era_pre_hijra">ق.هـ</string>
+    <string name="year_picker_hint">الخريطة تعرض حالة نهاية السنة المختارة. فتح موقف يضبط الخريطة على دقة تاريخه.</string>
+    <string name="year_picker_empty_subtitle">لا أحداث مضافة بعد</string>
+    <string name="year_picker_footer_note">اختيار السنة لا يغير نقطة المتابعة.</string>
+    <string name="year_picker_jump_go">انتقال</string>
+    <string name="year_page_title">صفحة السنة</string>
+    <string name="year_page_change_year">اختيار سنة أخرى</string>
+    <string name="year_page_end_of_year_note">الخريطة تعرض حالة نهاية السنة</string>
+    <string name="year_page_stat_events">أحداث</string>
+    <string name="year_page_stat_map_changes">تغيّر في الخريطة</string>
+    <string name="year_page_stat_unlocated">موقف بلا موضع</string>
+    <string name="year_page_section_events">الأحداث</string>
+    <string name="year_page_section_map_changes">تغيّرات الخريطة</string>
+    <string name="year_page_section_other">أخرى</string>
+    <string name="year_page_unlocated_subtitle">يظهر في التسلسل دون علامة</string>
+    <string name="year_page_place_rename_subtitle">اسم مكان</string>
+    <string name="year_page_landmark_appeared_subtitle">معلم جديد يظهر</string>
+    <string name="year_page_area_changed_subtitle">تغيّر منطقة</string>
+    <string name="year_page_show_on_map">عرض السنة على الخريطة</string>
+
+    <!-- Place sheet, Event sheet, Situation & Verse dialogs (Penpot Map sheets). -->
+    <string name="place_sheet_meta">مكان · %1$s</string>
+    <string name="place_sheet_description">الأحداث المرتبطة بالمكان حتى الزمن المعروض.</string>
+    <string name="place_sheet_related_events">الأحداث المرتبطة · %1$s</string>
+    <string name="place_sheet_related_event_subtitle">حدث مرتبط · %1$s</string>
+    <string name="event_sheet_follow_story">تابع القصة</string>
+    <string name="event_sheet_explore_situations">استكشف المواقف</string>
+    <string name="event_sheet_read_situation">قراءة الموقف</string>
+    <string name="event_sheet_read_event">قراءة الحدث</string>
+    <string name="event_sheet_open_verse">القرآن والمكان</string>
+    <string name="event_sheet_situations_note">التوزيع للتصفح داخل المنطقة؛ لا يحدد موضعًا دقيقًا.</string>
+    <string name="event_sheet_show_introductions">مقدمات خارج العرض · عرض الكل</string>
+    <string name="event_sheet_focus_event_area">التركيز على منطقة الحدث</string>
+    <string name="event_sheet_introductions_banner">تُعرض المواقف المرتبطة خارج النطاق المحلي.</string>
+    <string name="event_sheet_place_unknown_badge">الموضع غير معروف</string>
+    <string name="event_sheet_general_place_badge">داخل منطقة %1$s · الموضع الدقيق غير معروف</string>
+    <string name="event_sheet_general_place_body">يُعرض المكان العام فقط، دون تحديد نقطة بعينها.</string>
+    <string name="event_sheet_unknown_place_body">لم يثبت موضع هذا الموقف، لذلك لا يظهر على الخريطة. تبقى الخريطة على آخر موضع معروف.</string>
+    <string name="verse_dialog_title">القرآن والمكان</string>
+    <string name="verse_dialog_note">ارتباط بالحدث، وليس إثباتًا لموضع النزول.</string>
+    <string name="verse_dialog_show_explanation">عرض الشرح</string>
+    <string name="verse_dialog_hide_explanation">إخفاء الشرح</string>
+
+    <!-- Common actions. -->
+    <string name="action_back">رجوع</string>
+    <string name="action_close">إغلاق</string>
+</resources>

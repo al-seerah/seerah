@@ -143,6 +143,7 @@ android/
     content/            :core:content       offline verification (Ed25519 signature, ZIP, PMTiles) and atomic storage of installed content packages
     update/             :core:update        checks for, downloads, and stages content updates (delegating verification and install to `:core:content`)
     userdata/           :core:userdata      progress, settings and the explore session (DataStore)
+    session/            :core:session       app-scoped live exploration and follow-along state (D15 in v1-app-shell-spec)
     map/                :core:map           the only module that touches MapLibre: map composable, style, label images, time states, camera limits
     designsystem/       :core:designsystem  theme from the Penpot tokens, fonts, reusable components (no app models)
     ui/                 :core:ui            model-aware UI pieces: Arabic dates, source citations, place-accuracy notes
@@ -175,6 +176,8 @@ flowchart TD
 ```
 
 **Amendment (2026-11-28, [v1 Android spec](../design/v1-android-package-and-map-spec.md) D1 & [v1 content/domain spec](../design/v1-content-pipeline-and-domain-spec.md) D3):** All offline package verification (Ed25519 signatures, ZIP reading, `manifest.json` / `map.json` / PMTiles v3 validation) and atomic `<filesDir>/content/` storage live in `:core:content`, while future `:core:update` handles networking and depends on `:core:content`. Because `:core:domain` is pure JVM (`seerah.jvm.library`), it depends **only on `:core:model`** and is forbidden from depending on `:core:content` or `:core:userdata` (`DependencyRules.kt`). Features collect reactive snapshots from `:core:content` and pass immutable `:core:model` data into `:core:domain`.
+
+**Amendment (2026-12-03, [v1 app shell spec](../design/v1-app-shell-spec.md) D15):** `:core:session` (Android library depending on `:core:domain`, `:core:content`, `:core:userdata`, and `:core:model`) owns the app-scoped live `StateFlow` state (active time, saved focus, opened item, follow-along state, highlights, one-time camera commands, and debounced session persistence) so features never depend on each other and `FollowAlongEngine` has one single caller.
 
 - Features never depend on other features; they navigate through keys in `core:navigation` and share state through the explore session.
 - Only `core:map` depends on MapLibre.

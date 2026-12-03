@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hijri calendar month names (1..12). -->
+    <string name="hijri_month_1">محرم</string>
+    <string name="hijri_month_2">صفر</string>
+    <string name="hijri_month_3">ربيع الأول</string>
+    <string name="hijri_month_4">ربيع الآخر</string>
+    <string name="hijri_month_5">جمادى الأولى</string>
+    <string name="hijri_month_6">جمادى الآخرة</string>
+    <string name="hijri_month_7">رجب</string>
+    <string name="hijri_month_8">شعبان</string>
+    <string name="hijri_month_9">رمضان</string>
+    <string name="hijri_month_10">شوال</string>
+    <string name="hijri_month_11">ذو القعدة</string>
+    <string name="hijri_month_12">ذو الحجة</string>
+
+    <!-- Date formatting templates. -->
+    <string name="date_hijri_year">%1$s هـ</string>
+    <string name="date_pre_hijra_year">%1$s ق.هـ</string>
+    <string name="date_pre_hijra_with_prophethood">%1$s ق.هـ · السنة %2$s من البعثة</string>
+    <string name="date_end_of_year">نهاية %1$s</string>
+    <string name="date_day_month_year">%1$s %2$s %3$s</string>
+    <string name="date_month_year">%1$s %2$s</string>
+    <string name="date_unknown">التاريخ غير محدد</string>
+    <string name="date_approximate_label">%1$s (تقريبًا)</string>
+    <string name="source_citation_full">%1$s · %2$s</string>
+
+    <!-- Historical certainty disclosures (v1-app-shell-spec Phase 2: all 11 CertaintyNote types). -->
+    <string name="certainty_end_of_year_view">الخريطة تعرض حالة نهاية %1$s.</string>
+    <string name="certainty_date_precision_year_only">تاريخ هذا الحدث موثق بالسنة فقط (%1$s) دون تحديد الشهر.</string>
+    <string name="certainty_date_approximate">التاريخ تقريبي وفق المصادر.</string>
+    <string name="certainty_date_unknown">لم يثبت تاريخ محدد لهذا الحدث في المصادر.</string>
+    <string name="certainty_date_dispute_note">اختلاف في التاريخ: %1$s</string>
+    <string name="certainty_general_place_spot_unknown">داخل منطقة %1$s · الموضع الدقيق غير معروف.</string>
+    <string name="certainty_exact_spot_unknown_no_marker">لم يثبت موضع هذا الموقف، لذلك لا يظهر على الخريطة. تبقى الخريطة على آخر موضع معروف.</string>
+    <string name="certainty_off_map_location">يقع هذا الموضع خارج نطاق خريطة شبه الجزيرة العربية في هذا الإصدار.</string>
+    <string name="certainty_undocumented_route_stations_only">المحطات موثقة دون مسار محدد مرسوم بينها.</string>
+    <string name="certainty_estimated_distance_km">المسافة تقديرية (نحو %1$s كم) وليست منصوصة في المصدر.</string>
+    <string name="certainty_route_accuracy_note">توضيح المسار: %1$s</string>
+</resources>

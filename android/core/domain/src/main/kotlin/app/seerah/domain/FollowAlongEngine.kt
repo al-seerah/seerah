@@ -1,10 +1,13 @@
 package app.seerah.domain
 
 import app.seerah.model.FollowAlongBookmark
+import app.seerah.model.StepCamera
+import app.seerah.model.StepTime
 import app.seerah.model.Story
 import app.seerah.model.StoryChapter
 import app.seerah.model.StoryScene
 import app.seerah.model.StoryStep
+import app.seerah.model.TimelinePoint
 
 /**
  * Pure follow-along playback state tracked in the exploration session.
@@ -29,12 +32,21 @@ sealed interface FollowAlongState {
         val canGoNext: Boolean get() = flatIndex < totalSteps - 1
     }
 
-    /**
-     * Follow-along mode is paused, preserving [bookmark] with an option to resume manually without
+    /** Follow-along mode is paused, preserving [bookmark] with an option to resume manually without
      * auto-playing.
      */
     data class Suspended(val bookmark: FollowAlongBookmark, val offerResume: Boolean = true) : FollowAlongState
 }
+
+/**
+ * Time and camera target resolved for returning from free exploration to the active/suspended story step.
+ */
+data class StoryReturnTarget(
+    val time: TimelinePoint,
+    val camera: StepCamera,
+    val sceneEventId: String?,
+    val step: StoryStep,
+)
 
 /**
  * Pure immutable state machine governing guided follow-along navigation rules:
@@ -66,7 +78,17 @@ object FollowAlongEngine {
      */
     fun startForEvent(eventId: String, stories: List<Story>): FollowAlongState.Active? {
         require(eventId.isNotBlank()) { "startForEvent requires a non-blank eventId." }
-        for (story in stories.sortedBy { it.id }) {
+        return startForEventInOrder(eventId, stories.sortedBy { it.id })
+    }
+
+    /**
+     * Starts follow-along at the first scene anchored to [eventId] searching [orderedStories] in
+     * caller-supplied story display order (app-shell D11), then `(chapter.order, scene.order)`.
+     * Returns null if no scene anchors [eventId].
+     */
+    fun startForEventInOrder(eventId: String, orderedStories: List<Story>): FollowAlongState.Active? {
+        require(eventId.isNotBlank()) { "startForEvent requires a non-blank eventId." }
+        for (story in orderedStories) {
             val flattened = flatten(story)
             val matchIndex = flattened.indexOfFirst { it.scene.eventId == eventId }
             if (matchIndex >= 0) {
@@ -170,6 +192,32 @@ object FollowAlongEngine {
         val flattened = flatten(story)
         val idx = resolveIndex(flattened, bookmark) ?: return null
         return flattened[idx].step
+    }
+
+    /**
+     * Resolves the step time, camera instruction, and owning [StoryScene.eventId] needed by the
+     * app shell to return to the current story step (app shell spec).
+     */
+    fun resolveReturnTarget(state: FollowAlongState, story: Story): StoryReturnTarget? {
+        val bookmark = when (state) {
+            FollowAlongState.Inactive -> return null
+            is FollowAlongState.Active -> state.bookmark
+            is FollowAlongState.Suspended -> state.bookmark
+        }
+        if (bookmark.storyId != story.id) return null
+        val flattened = flatten(story)
+        val idx = resolveIndex(flattened, bookmark) ?: return null
+        val hit = flattened[idx]
+        val stepTime = when (val t = hit.step.time) {
+            is StepTime.At -> t.point
+            is StepTime.TimeLapse -> t.to
+        }
+        return StoryReturnTarget(
+            time = stepTime,
+            camera = hit.step.camera,
+            sceneEventId = hit.scene.eventId,
+            step = hit.step,
+        )
     }
 
     private fun flatten(story: Story): List<FlattenedStep> {

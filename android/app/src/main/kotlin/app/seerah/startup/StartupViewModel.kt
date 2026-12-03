@@ -24,7 +24,7 @@ private const val STOP_TIMEOUT_MILLIS = 5_000L
 /** Exposes the one [StartupUiState] built from the content state and the installed map package. */
 @HiltViewModel
 class StartupViewModel @Inject constructor(
-    contentRepository: ContentRepository,
+    private val contentRepository: ContentRepository,
     private val packageStorage: PackageStorage,
 ) : ViewModel() {
     /** The current screen state. It is [StartupUiState.Loading] until both inputs have reported. */
@@ -38,6 +38,11 @@ class StartupViewModel @Inject constructor(
         // The storage reports Loading until something reads the installed packages from disk. Signed builds do that
         // through the content manager, but the startup state must not depend on another component's side effect.
         viewModelScope.launch { packageStorage.currentInstalled(PackageKind.MAP) }
+    }
+
+    /** Retries loading or repairing active content after a transient or recoverable failure. */
+    fun retryContent() {
+        contentRepository.retry()
     }
 
     /**

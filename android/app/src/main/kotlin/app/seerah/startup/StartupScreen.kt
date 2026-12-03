@@ -29,6 +29,7 @@ import app.seerah.RightToLeft
 import app.seerah.designsystem.SeerahIcon
 import app.seerah.designsystem.SeerahIcons
 import app.seerah.designsystem.SeerahInfoBanner
+import app.seerah.designsystem.SeerahPrimaryButton
 import app.seerah.designsystem.SeerahReaderLoadingSkeleton
 import app.seerah.designsystem.SeerahTheme
 
@@ -44,7 +45,15 @@ fun StartupScreen(
     state: StartupUiState,
     modifier: Modifier = Modifier,
     previewControls: (@Composable (StartupUiState) -> Unit)? = null,
+    onRetry: (() -> Unit)? = null,
+    readyContent: (@Composable (StartupUiState.Ready) -> Unit)? = null,
 ) {
+    if (state is StartupUiState.Ready && readyContent != null) {
+        Box(modifier = modifier.fillMaxSize()) {
+            readyContent(state)
+        }
+        return
+    }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -65,7 +74,10 @@ fun StartupScreen(
 
             is StartupUiState.Ready -> ReadyContent(state) { previewControls?.invoke(state) }
 
-            is StartupUiState.Failed -> FailureContent(state.failure) { previewControls?.invoke(state) }
+            is StartupUiState.Failed -> FailureContent(
+                failure = state.failure,
+                onRetry = onRetry,
+            ) { previewControls?.invoke(state) }
         }
     }
 }
@@ -108,7 +120,7 @@ private fun ReadyContent(state: StartupUiState.Ready, extra: @Composable () -> U
 }
 
 @Composable
-private fun FailureContent(failure: StartupFailure, extra: @Composable () -> Unit) {
+private fun FailureContent(failure: StartupFailure, onRetry: (() -> Unit)? = null, extra: @Composable () -> Unit) {
     val text = failure.text()
     MessageContent(
         title = stringResource(text.title),
@@ -120,6 +132,12 @@ private fun FailureContent(failure: StartupFailure, extra: @Composable () -> Uni
             CenteredText(
                 text = stringResource(R.string.startup_space_needed, size),
                 color = SeerahTheme.colors.textSecondary,
+            )
+        }
+        if (onRetry != null && (failure is StartupFailure.NotEnoughSpace || failure is StartupFailure.NeedsRepair)) {
+            SeerahPrimaryButton(
+                label = stringResource(R.string.startup_retry_action),
+                onClick = onRetry,
             )
         }
         extra()
