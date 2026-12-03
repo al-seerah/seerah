@@ -45,7 +45,7 @@ jobs:
         run: ./gradlew spotlessCheck check buildHealth assembleRelease assembleBenchmark assembleDebug assemblePreview --console=plain
 
       - name: Verify screenshots
-        run: ./gradlew :core:designsystem:verifyRoborazziDebug :feature:explore:verifyRoborazziDebug :app:verifyRoborazziDebug :app:verifyRoborazziPreview --console=plain
+        run: ./gradlew :core:designsystem:verifyRoborazziDebug :feature:explore:verifyRoborazziDebug :feature:index:verifyRoborazziDebug :feature:event:verifyRoborazziDebug :app:verifyRoborazziDebug :app:verifyRoborazziPreview --console=plain
 
       - name: Release guard tests
         run: python3 -m unittest discover -s ../tools/android/tests
