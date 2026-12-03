@@ -20,8 +20,10 @@ android/
   core/testing/  :core:testing, shared fakes and dispatcher rule for Android tests (see its README)
   core/ui/       :core:ui, Arabic-Indic numerals, Hijri dates, certainty-note strings and citations (see its README)
   core/update/   :core:update, signed index verification and resumable package transfers (see its README)
-  core/userdata/ :core:userdata, local persistence for the explore session and follow-along bookmark (see its README)
+  core/userdata/ :core:userdata, local persistence for explore session, follow-along bookmark, display settings and reading progress (see its README)
+  feature/event/   :feature:event, full event and situation reader, original texts, source sheets, copy/share and text size settings (see its README)
   feature/explore/ :feature:explore, persistent map shell, interactive timeline, year/place/event panels (see its README)
+  feature/index/   :feature:index, phases and events chronological index, resume card, places directory and reading progress (see its README)
   spike/         the finished technical spike, a separate build (reference only)
 ```
 
@@ -50,6 +52,8 @@ Run from `android/`:
 ./gradlew check                # lint (warnings fail), unit tests, module rules, licences
 ./gradlew :core:designsystem:verifyRoborazziDebug # verify the Day and Night theme screenshots
 ./gradlew :feature:explore:verifyRoborazziDebug # verify the explore shell and panels screenshots
+./gradlew :feature:index:verifyRoborazziDebug   # verify the phases, places and progress index screenshots
+./gradlew :feature:event:verifyRoborazziDebug   # verify the reader, source and text-settings screenshots
 ./gradlew :app:verifyRoborazziDebug :app:verifyRoborazziPreview # verify startup and preview screens
 ./gradlew :benchmarks:assembleBenchmarkRelease # verify the Macrobenchmark and Baseline Profile module
 ./gradlew buildHealth          # unused or wrongly declared dependencies
@@ -155,7 +159,7 @@ A single activity, laid out right to left whatever the device language, that sho
   | Not installed | Any | "No content installed" (interim screen) |
   | Loading | Any | Loading |
   | Ready | Ready | `SeerahShell` hosting one persistent `ExploreRoute` (`:feature:explore`) with live map layers, Arabic labels, interactive bottom timeline, and adaptive Navigation 3 panels (bottom sheets, compact full reader hiding map from accessibility, or `430.dp` tablet side pane) |
-  | Ready | Not installed or broken | `SeerahShell` with a non-blocking "map not available" banner, chronological time browsing, and the accessible `IndexKey` list |
+  | Ready | Not installed or broken | `SeerahShell` with a non-blocking "map not available" banner, chronological time browsing, and full `:feature:index` + `:feature:event` reading panels |
   | Ready | Still being read | Loading, so the notice does not flash on a healthy start. A slow map read never holds back the other rows |
   | Error | Any | The failure screen: needs a newer app, build defect (no trusted keys), not enough space (with the size when known, plus retry action), or content needs repair (with retry action) |
 
@@ -164,7 +168,7 @@ A single activity, laid out right to left whatever the device language, that sho
 - Hilt, edge-to-edge, `configChanges` on `MainActivity` to preserve the MapLibre surface across rotation and multi-window resizes, Arabic as the only locale (`res/resources.properties`, generated locale config).
 - Backup rules that exclude the content folder (`files/content/`, which also holds the map package); user-data backup awaits its open decision.
 - Debug builds: StrictMode (logs main-thread disk and network use) and LeakCanary.
-- Screenshot tests of every startup and explore screen (Day and Night, phone and tablet, font scales 1.0 and 2.0), verified in CI with Roborazzi (`:core:designsystem`, `:feature:explore`, `:app`).
+- Screenshot tests of every startup, explore, index and reader screen (Day and Night, phone and tablet, font scales 1.0 and 2.0), verified in CI with Roborazzi (`:core:designsystem`, `:feature:explore`, `:feature:index`, `:feature:event`, `:app`).
 - A placeholder launcher icon until the logo is designed.
 
 ## Set up when first needed
