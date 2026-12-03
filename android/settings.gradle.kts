@@ -20,6 +20,7 @@ rootProject.name = "seerah"
 // Modules are added when their first real code lands (ADR 0003).
 // The spike in spike/ is a separate build and is not included here.
 include(":app")
+include(":benchmarks")
 include(":core:content")
 include(":core:designsystem")
 include(":core:domain")
@@ -28,5 +29,7 @@ include(":core:model")
 include(":core:navigation")
 include(":core:session")
 include(":core:testing")
+include(":core:ui")
 include(":core:update")
 include(":core:userdata")
+include(":feature:explore")

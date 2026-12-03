@@ -39,6 +39,7 @@ internal fun Project.configureModuleGraphRules() {
         maxHeight = 6
         allowed = arrayOf(
             ":app -> :(core|feature):.*",
+            ":app -> :benchmarks",
             ":feature:.* -> :core:.*",
             ":core:.* -> :core:.*",
         )
