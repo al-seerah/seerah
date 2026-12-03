@@ -55,6 +55,22 @@ class GuardTest(unittest.TestCase):
         self.install_printing(fixture("release_manifest.txt"))
         self.assertEqual(self.run_guard(), 0)
 
+    def test_trial_application_fails(self):
+        dump = (
+            "N: android=http://schemas.android.com/apk/res/android\n"
+            "  E: manifest (line=2)\n"
+            "    E: application (line=5)\n"
+            '      A: http://schemas.android.com/apk/res/android:name(0x01010003)="app.seerah.trial.TrialApplication"\n'
+            "      E: activity (line=8)\n"
+            '        A: http://schemas.android.com/apk/res/android:name(0x01010003)="app.seerah.MainActivity"\n'
+        )
+        self.assertEqual(guard.application_name(dump), "app.seerah.trial.TrialApplication")
+        self.install_printing(dump)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(self.run_guard(), 1)
+        self.assertIn("app.seerah.trial.TrialApplication", out.getvalue())
+
     def test_trial_component_fails(self):
         self.install_printing(fixture("trial_manifest.txt"))
         out = io.StringIO()

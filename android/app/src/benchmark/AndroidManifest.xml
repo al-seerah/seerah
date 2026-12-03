@@ -2,8 +2,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- The map trial's screen, only in the benchmark build type; removed after the trial. -->
-    <application>
+    <!-- The map trial's screen and application class, only in the benchmark build type. -->
+    <application
+        android:name="app.seerah.trial.TrialApplication"
+        tools:replace="android:name">
+        <activity
+            android:name="app.seerah.MainActivity"
+            tools:node="remove" />
+
         <activity
             android:name="app.seerah.trial.TrialActivity"
             android:exported="true"

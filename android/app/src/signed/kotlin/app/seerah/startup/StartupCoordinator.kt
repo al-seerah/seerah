@@ -19,8 +19,8 @@ import kotlinx.coroutines.withContext
 /**
  * The work the shell starts once per process (app shell spec, "Startup", steps 3 to 5).
  *
- * It lives in the shell and not in `SeerahApplication`, because the `benchmark` build type shares that class and must
- * not get extra start-up work. The [updates] provider is resolved only after the cleanup sweep, because creating the
+ * It lives in the shell and not in `SeerahApplication` (and `benchmark` uses its own `TrialApplication`), so the map
+ * trial does not get extra start-up work. The [updates] provider is resolved only after the cleanup sweep, because creating the
  * update platform reads and writes files that the sweep may remove, and it touches disk, so it runs off the main
  * thread. Creating it lets the update platform reconcile downloads that were pending.
  *

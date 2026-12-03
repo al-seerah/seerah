@@ -4,8 +4,8 @@ import app.seerah.buildlogic.configureLicences
 import app.seerah.buildlogic.configureModuleGraphRules
 import app.seerah.buildlogic.enforceContentPreviewOnlyInPreview
 import app.seerah.buildlogic.enforceMapLibreBoundary
-import app.seerah.buildlogic.enforceMapOnlyInBenchmark
 import app.seerah.buildlogic.enforceTestingOnlyInTests
+import app.seerah.buildlogic.enforceTrialCodeOnlyInBenchmark
 import app.seerah.buildlogic.intVersion
 import app.seerah.buildlogic.libs
 import com.android.build.api.dsl.ApplicationExtension
@@ -55,7 +55,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             configureLicences()
             configureModuleGraphRules()
             enforceMapLibreBoundary()
-            enforceMapOnlyInBenchmark()
+            enforceTrialCodeOnlyInBenchmark()
             enforceContentPreviewOnlyInPreview()
             enforceTestingOnlyInTests()
         }
