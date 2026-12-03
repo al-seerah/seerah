@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="index_title">الفهرس</string>
+    <string name="index_back">رجوع</string>
+    <string name="index_tab_phases">المراحل والأحداث</string>
+    <string name="index_tab_places">الأماكن</string>
+    <string name="index_empty">لا توجد عناصر متاحة حالياً.</string>
+    <string name="index_empty_bounds_note">لا توجد سنوات مؤرخة في هذا المحتوى؛ تعرض القائمة جميع العناصر.</string>
+
+    <!-- Resume card -->
+    <string name="index_resume_eyebrow">متابعة من حيث توقفت</string>
+    <string name="index_resume_story_subtitle">متابعة القصة</string>
+    <string name="index_resume_place_subtitle">آخر موضع محفوظ</string>
+    <string name="index_resume_action">استئناف</string>
+
+    <!-- D3 Progress & Skippable phases -->
+    <string name="index_progress_complete">مكتمل</string>
+    <string name="index_progress_in_progress">قيد القراءة</string>
+    <string name="index_progress_skipped">تم تجاوزها</string>
+    <string name="index_progress_percent">%1$s٪</string>
+    <string name="index_progress_count">%1$s / %2$s</string>
+    <string name="index_progress_cd">تقدّم المرحلة %1$s: %2$s٪</string>
+    <string name="index_skip_phase">تجاوز المرحلة</string>
+    <string name="index_unskip_phase">إلغاء التجاوز</string>
+
+    <!-- Location notes & places tab -->
+    <string name="index_location_offmap">خارج نطاق الخريطة</string>
+    <string name="index_location_unknown">موضع غير محدد</string>
+    <string name="index_place_related_count">%1$s أحداث مرتبطة</string>
+    <string name="index_place_no_events">لا أحداث مرتبطة حتى الآن</string>
+
+    <!-- Progress persistence notices -->
+    <string name="index_progress_load_failed">تعذّر قراءة سجل القراءة المحفوظ.</string>
+    <string name="index_progress_retry">إعادة المحاولة</string>
+    <string name="index_progress_dismiss">متابعة</string>
+</resources>
