@@ -12,6 +12,7 @@ class SeerahRouteKeyTest {
     private val allKeys = listOf(
         SeerahRouteKey.IndexKey,
         SeerahRouteKey.EventKey("example-first-event"),
+        SeerahRouteKey.EventReaderKey("example-first-event"),
         SeerahRouteKey.SituationKey("example-first-event", "example-situation"),
         SeerahRouteKey.PlaceKey("example-port"),
         SeerahRouteKey.SourceKey("example-text"),
@@ -39,6 +40,7 @@ class SeerahRouteKeyTest {
     @Test
     fun blankIdentifiers_areRejected() {
         assertFailsWith<IllegalArgumentException> { SeerahRouteKey.EventKey(" ") }
+        assertFailsWith<IllegalArgumentException> { SeerahRouteKey.EventReaderKey(" ") }
         assertFailsWith<IllegalArgumentException> { SeerahRouteKey.SituationKey("", "sit") }
         assertFailsWith<IllegalArgumentException> { SeerahRouteKey.SituationKey("ev", " ") }
         assertFailsWith<IllegalArgumentException> { SeerahRouteKey.PlaceKey("") }
