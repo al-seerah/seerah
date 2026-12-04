@@ -42,6 +42,7 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
 private const val PULSE_STEPS = 6
+private const val ROUTE_REVEAL_STEPS = 8
 
 /**
  * The map: a MapLibre view that draws [files] with [style], keeps the camera inside [limits],
@@ -162,11 +163,22 @@ private fun MapContent(
 
     var showGhostNames by remember { mutableStateOf(false) }
     var pulseFraction by remember { mutableFloatStateOf(0f) }
+    var routeRevealFraction by remember { mutableFloatStateOf(1f) }
 
     LaunchedEffect(scene) {
         val hasGhost = scene.places.any { !it.previousName.isNullOrBlank() }
         val hasAppeared = scene.places.any { it.newlyAppeared } && !scene.reducedMotion
+        val hasProgressiveRoute = scene.routes.any { it.progressiveReveal } && !scene.reducedMotion
+        routeRevealFraction = if (hasProgressiveRoute) 1f / ROUTE_REVEAL_STEPS else 1f
         showGhostNames = hasGhost
+        if (hasProgressiveRoute) {
+            val stepDelay = ROUTE_DRAW_DURATION_MS / ROUTE_REVEAL_STEPS
+            for (step in 2..ROUTE_REVEAL_STEPS) {
+                delay(stepDelay)
+                routeRevealFraction = step.toFloat() / ROUTE_REVEAL_STEPS.toFloat()
+            }
+            routeRevealFraction = 1f
+        }
         if (hasAppeared) {
             val stepDelay = TIME_TRANSITION_PULSE_MS / PULSE_STEPS
             for (step in PULSE_STEPS downTo 1) {
@@ -182,9 +194,9 @@ private fun MapContent(
         showGhostNames = false
     }
 
-    LaunchedEffect(loadedStyle, scene, sceneStyle, showGhostNames, pulseFraction) {
+    LaunchedEffect(loadedStyle, scene, sceneStyle, showGhostNames, pulseFraction, routeRevealFraction) {
         val activeStyle = loadedStyle ?: return@LaunchedEffect
-        controller.updateScene(activeStyle, scene, sceneStyle, showGhostNames, pulseFraction)
+        controller.updateScene(activeStyle, scene, sceneStyle, showGhostNames, pulseFraction, routeRevealFraction)
     }
 
     LaunchedEffect(map, controller, cameraRequests) {

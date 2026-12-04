@@ -15,6 +15,9 @@ private const val CIRCLE_SEGMENTS = 24
 private const val EARTH_RADIUS_METERS = 6_371_000.0
 private const val DIMMED_OPACITY = 0.45
 private const val FULL_OPACITY = 1.0
+private const val AREA_HIGHLIGHTED_OPACITY = 0.26
+private const val AREA_DEFAULT_OPACITY = 0.14
+private const val AREA_DIMMED_OPACITY = 0.07
 private const val HIGHLIGHT_SORT_BONUS = 100
 private const val PROMINENCE_2_MIN_ZOOM = 5.5
 private const val PROMINENCE_3_MIN_ZOOM = 8.0
@@ -27,6 +30,7 @@ internal const val PROP_OPACITY = "opacity"
 internal const val PROP_MIN_ZOOM = "min_zoom"
 internal const val PROP_SORT_KEY = "sort_key"
 internal const val PROP_HIGHLIGHTED = "highlighted"
+internal const val PROP_BEARING = "bearing"
 
 /** Pure GeoJSON builders for `:core:map` content sources. */
 internal object MapGeoJson {
@@ -39,11 +43,16 @@ internal object MapGeoJson {
             val geometry = JSONObject()
                 .put("type", "Polygon")
                 .put("coordinates", JSONArray().put(ring))
+            val opacity = when {
+                area.dimmed -> AREA_DIMMED_OPACITY
+                area.highlighted -> AREA_HIGHLIGHTED_OPACITY
+                else -> AREA_DEFAULT_OPACITY
+            }
             val props = JSONObject()
                 .put(PROP_TARGET_TYPE, "area")
                 .put(PROP_TARGET_ID, area.id)
                 .put(PROP_HIGHLIGHTED, area.highlighted)
-                .put(PROP_OPACITY, if (area.dimmed) DIMMED_OPACITY else FULL_OPACITY)
+                .put(PROP_OPACITY, opacity)
             features.put(feature(geometry, props))
         }
         return featureCollection(features)
@@ -108,6 +117,59 @@ internal object MapGeoJson {
                 .put(PROP_HIGHLIGHTED, route.highlighted)
                 .put(PROP_OPACITY, if (route.dimmed) DIMMED_OPACITY else FULL_OPACITY)
             features.put(feature(geometry, props))
+        }
+        return featureCollection(features)
+    }
+
+    fun routeStationsFeatureCollection(
+        routes: List<MapRouteOverlay>,
+        stationImageKey: (MapRouteStation) -> String,
+    ): String {
+        val features = JSONArray()
+        for (route in routes) {
+            for (station in route.stations) {
+                val props = JSONObject()
+                    .put(PROP_TARGET_TYPE, "place")
+                    .put(PROP_TARGET_ID, station.placeId)
+                    .put(PROP_MARKER_IMAGE, stationImageKey(station))
+                    .put(PROP_OPACITY, if (route.dimmed) DIMMED_OPACITY else FULL_OPACITY)
+                features.put(feature(pointGeometry(station.coordinates), props))
+            }
+        }
+        return featureCollection(features)
+    }
+
+    fun movementsLineFeatureCollection(movements: List<MapMovementArrow>): String {
+        val features = JSONArray()
+        for (movement in movements) {
+            if (movement.path.size < 2) continue
+            val coords = JSONArray()
+            movement.path.forEach { pt -> coords.put(coord(pt)) }
+            val geometry = JSONObject()
+                .put("type", "LineString")
+                .put("coordinates", coords)
+            val props = JSONObject()
+                .put(PROP_TARGET_TYPE, "movement")
+                .put(PROP_TARGET_ID, movement.id)
+            features.put(feature(geometry, props))
+        }
+        return featureCollection(features)
+    }
+
+    fun movementsArrowheadFeatureCollection(
+        movements: List<MapMovementArrow>,
+        arrowImageKey: (MapMovementArrow) -> String,
+    ): String {
+        val features = JSONArray()
+        for (movement in movements) {
+            val tip = movement.path.lastOrNull() ?: continue
+            if (movement.path.size < 2) continue
+            val props = JSONObject()
+                .put(PROP_TARGET_TYPE, "movement")
+                .put(PROP_TARGET_ID, movement.id)
+                .put(PROP_MARKER_IMAGE, arrowImageKey(movement))
+                .put(PROP_BEARING, movement.bearingDegrees)
+            features.put(feature(pointGeometry(tip), props))
         }
         return featureCollection(features)
     }
