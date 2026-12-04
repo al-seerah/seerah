@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_back">رجوع</string>
+    <string name="settings_title">الإعدادات</string>
+
+    <!-- Main Settings rows -->
+    <string name="settings_section_general">التفضيلات والمحتوى</string>
+    <string name="settings_row_updates_title">المحتوى والتحديثات</string>
+    <string name="settings_row_updates_available_subtitle">يتوفر تحديث جديد (%1$s)</string>
+    <string name="settings_row_updates_uptodate_subtitle">الإصدار %1$s محدّث</string>
+    <string name="settings_row_updates_preview_subtitle">وضع المعاينة المحلي</string>
+    <string name="settings_row_text_size_title">حجم خط القراءة</string>
+    <string name="settings_row_sources_title">المصادر والطبعات</string>
+    <string name="settings_row_sources_subtitle">%1$s مصدراً موثّقاً</string>
+    <string name="settings_row_privacy_title">الخصوصية والبيانات</string>
+    <string name="settings_row_privacy_subtitle">لا يوجد تتبّع أو جمع بيانات</string>
+
+    <string name="settings_text_size_small">صغير</string>
+    <string name="settings_text_size_medium">متوسط</string>
+    <string name="settings_text_size_large">كبير</string>
+    <string name="settings_text_size_extra_large">كبير جداً</string>
+
+    <!-- Open-source and map notices -->
+    <string name="settings_section_notices">الإشعارات والتراخيص</string>
+    <string name="settings_notices_map_credits_heading">حقوق بيانات الخريطة</string>
+    <string name="settings_notices_map_credits_fallback">البيانات الأساسية: Natural Earth (النطاق العام). بيانات الارتفاع: Copernicus DEM GLO-30.</string>
+    <string name="settings_notices_oss_body">الخطوط المضمّنة: Amiri و Amiri Quran (SIL OFL 1.1)، و IBM Plex Sans Arabic (SIL OFL 1.1). عارض الخرائط: MapLibre Native (BSD-2-Clause). شيفرة التطبيق منشورة برخصة Apache-2.0، ومحتوى السيرة محفوظ الحقوق.</string>
+    <string name="settings_version_footer">إصدار التطبيق: %1$s</string>
+    <string name="settings_content_version_footer">إصدار المحتوى المثبّت: %1$s</string>
+
+    <!-- Content on device / Updates screen -->
+    <string name="updates_title">المحتوى والتحديثات</string>
+    <string name="updates_installed_heading">المثبّت على الجهاز</string>
+    <string name="updates_package_content">حزمة المحتوى</string>
+    <string name="updates_package_map">حزمة الخريطة</string>
+    <string name="updates_version_value">الإصدار %1$s</string>
+    <string name="updates_not_installed">غير مثبّتة</string>
+    <string name="updates_preview_notice">تعمل هذه النسخة بوضع المعاينة المحلي من الحاسوب ولا تتصل بخادم التحديثات.</string>
+    <string name="updates_check_action">التحقق من التحديثات</string>
+    <string name="updates_available_heading">تحديث متاح</string>
+    <string name="updates_total_size">الحجم الإجمالي للتنزيل: %1$s</string>
+    <string name="updates_download_action">تنزيل التحديث</string>
+    <string name="updates_needs_app_update_title">يلزم تحديث التطبيق أولاً</string>
+    <string name="updates_needs_app_update_body">يوجد إصدار أحدث من المحتوى أو الخريطة يتطلب تحديث التطبيق من المتجر (الحد الأدنى للإصدار: %1$s).</string>
+    <string name="updates_open_store_action">تحديث التطبيق</string>
+    <string name="updates_queued_status">تمت جدولة التنزيل وسيبدأ قريباً…</string>
+    <string name="updates_downloading_title">جارٍ التنزيل…</string>
+    <string name="updates_downloading_bytes">%1$s من %2$s (%3$s٪)</string>
+    <string name="updates_verifying_title">جارٍ التحقق والتثبيت…</string>
+    <string name="updates_verifying_body">يتم فحص التوقيع الرقمي وتجهيز حزمة %1$s للاستخدام دون إنترنت.</string>
+    <string name="updates_cancel_action">إلغاء التنزيل</string>
+    <string name="updates_done_banner">تم تحديث الحزم وتثبيتها بنجاح. جميع البيانات جاهزة دون إنترنت.</string>
+    <string name="updates_up_to_date_banner">المحتوى والخريطة محدّثان إلى آخر إصدار.</string>
+    <string name="updates_paused_title">توقف التنزيل مؤقتاً</string>
+    <string name="updates_resume_action">متابعة التنزيل</string>
+    <string name="updates_recheck_action">التحقق من جديد</string>
+    <string name="updates_space_title">المساحة غير كافية</string>
+    <string name="updates_space_body">لا توجد مساحة كافية لإكمال التنزيل أو التثبيت. تبقى الحزم المثبّتة حالياً صالحة للاستخدام.</string>
+    <string name="updates_space_needed">المساحة المطلوبة: %1$s</string>
+    <string name="updates_retry_action">إعادة المحاولة</string>
+    <string name="updates_failed_title">تعذّر إكمال التحديث</string>
+
+    <string name="updates_failure_network">تعذّر الاتصال بخادم التحديثات. تحقق من اتصالك بالإنترنت.</string>
+    <string name="updates_failure_http">استجابة غير صالحة من الخادم. حاول مرة أخرى لاحقاً.</string>
+    <string name="updates_failure_bad_range">تغيّر الملف أثناء الاستئناف. يرجى إعادة المحاولة.</string>
+    <string name="updates_failure_integrity">فشل التحقق من سلامة الحزمة المنزّلة.</string>
+    <string name="updates_failure_storage">لا توجد مساحة كافية على الجهاز.</string>
+    <string name="updates_failure_local_state">تعذّرت قراءة حالة التحديث المحلية.</string>
+    <string name="updates_failure_package_rejected">تم رفض الحزمة عند التحقق منها.</string>
+    <string name="updates_failure_offer_changed">توفّر عرض تحديث أحدث. تحقّق من التحديثات من جديد.</string>
+    <string name="updates_failure_scheduler">تعذّرت جدولة التنزيل على النظام.</string>
+    <string name="updates_failure_interrupted">انقطع التنزيل قبل اكتماله ويمكن استئنافه من حيث توقف.</string>
+    <string name="updates_failure_keyring">حلقة مفاتيح التحقق غير مهيأة في هذا البناء.</string>
+    <string name="updates_failure_signature">فشل التحقق من التوقيع الرقمي لفهرس التحديثات.</string>
+    <string name="updates_failure_invalid_index">تعذّرت قراءة فهرس التحديثات.</string>
+    <string name="updates_failure_unsupported_format">يتطلب هذا التحديث إصداراً أحدث من التطبيق.</string>
+    <string name="updates_failure_stale_index">بيانات فهرس التحديثات قديمة مقارنة بالحالة المحلية.</string>
+
+    <!-- Sources & Editions screen -->
+    <string name="sources_title">المصادر والطبعات</string>
+    <string name="sources_empty">لا توجد قائمة مصادر متاحة حالياً.</string>
+    <string name="sources_kind_quran">القرآن الكريم</string>
+    <string name="sources_kind_hadith">الحديث الشريف</string>
+    <string name="sources_kind_seerah">كتب السيرة والتاريخ</string>
+    <string name="sources_kind_atlas">الأطالس والخرائط</string>
+    <string name="sources_kind_shamail">الشمائل</string>
+    <string name="sources_kind_commentary">الشروح والتفسير</string>
+    <string name="sources_edition_label">الطبعة: %1$s</string>
+
+    <!-- Privacy & Analytics screen -->
+    <string name="privacy_title">الخصوصية والبيانات</string>
+    <string name="privacy_offline_heading">العمل دون إنترنت</string>
+    <string name="privacy_offline_body">بعد تنزيل المحتوى والخريطة، يعمل التطبيق كاملاً على جهازك دون الحاجة إلى اتصال بالإنترنت.</string>
+    <string name="privacy_no_tracking_heading">لا تتبّع ولا جمع بيانات</string>
+    <string name="privacy_no_tracking_body">لا يتطلب التطبيق إنشاء حساب، ولا يضم أي تحليلات استخدام أو إعلانات أو إرسال تلقائي للملاحظات في هذا الإصدار.</string>
+    <string name="privacy_local_data_heading">بياناتك المحلية</string>
+    <string name="privacy_local_data_body">يُحفظ موضع القراءة وتقدّم المراحل وإشارة المتابعة وحجم الخط داخل جهازك فقط ولا يُرسل إلى أي جهة.</string>
+    <string name="privacy_updates_heading">الاتصال عند التحقق من التحديثات</string>
+    <string name="privacy_updates_body">يتحقق التطبيق من توفر التحديثات وفق تفضيلات الشبكة وتوفير البيانات دون تنزيل تلقائي. عند التحقق من التحديثات أو تنزيل الحزم، يطّلع خادم التحديثات على عنوان الشبكة (IP) ووقت الطلب فقط، كما في أي اتصال إنترنت عادي.</string>
+
+    <!-- Onboarding / First Launch flow (D1 option A & D12) -->
+    <string name="onboarding_welcome_title">مرحباً بك</string>
+    <string name="onboarding_welcome_body">تطبيق تفاعلي يعمل دون إنترنت لاستعراض أحداث السيرة النبوية على خريطة شبه الجزيرة العربية مع النصوص الأصلية ومصادرها.</string>
+    <string name="onboarding_welcome_setup_note">للاستخدام الأول يلزم تنزيل حزمتي المحتوى والخريطة وتثبيتهما على جهازك.</string>
+    <string name="onboarding_start_action">ابدأ الإعداد</string>
+    <string name="onboarding_download_title">تنزيل المحتوى والخريطة</string>
+    <string name="onboarding_download_body">تحققنا من توفر أحدث حزم المحتوى والخريطة. يلزم تثبيتهما معاً قبل البدء.</string>
+    <string name="onboarding_download_action">تنزيل المحتوى والخريطة</string>
+    <string name="onboarding_checking_body">جارٍ الاتصال للتحقق من الحزم المتاحة…</string>
+    <string name="onboarding_no_connection_title">لا يوجد اتصال بالإنترنت</string>
+    <string name="onboarding_no_connection_body">تعذّر الوصول إلى خادم التحديثات لتنزيل المحتوى والخريطة عند البدء الأول.</string>
+    <string name="onboarding_empty_channel_title">لا توجد حزم متاحة الآن</string>
+    <string name="onboarding_empty_channel_body">لم يُنشر أي إصدار جاهز للتنزيل في هذه القناة بعد.</string>
+</resources>
