@@ -17,7 +17,7 @@ From PRD v0.2 §13 and the open items elsewhere in it. **Don't hard-code an answ
 | Accessibility details, failure states | Implementation spec |
 | Final application ID (permanent after the first Play Store upload; `app.seerah` for development) | Before the first upload |
 | Buying the project domain; whether the packages move to Cloudflare R2; whether public builds carry one index address or an ordered list (e.g. the domain, then `seerah-updates.pages.dev` as a fallback) | Before the first public release ([ADR 0008](adr/0008-update-hosting-and-index.md)) |
-| Analytics tool and data; feedback fields and how feedback is delivered | Before any data collection is turned on |
+| Analytics tool and data; feedback fields and how feedback is delivered | Direction `D1a–D7a` approved by the owner on 2026-12-04 ([ADR 0010](adr/0010-feedback-and-analytics.md), [feedback and analytics specification](design/v1-feedback-and-analytics-spec.md)); formal ADR/spec confirmation pending before turning on data collection |
 | Closed-beta size, distribution, length; success criteria for going public | Before the beta is evaluated |
 | Event categories | Not decided |
 | How daily life, legislation and Shama'il topics are split into situations | Not decided |
