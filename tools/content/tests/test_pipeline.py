@@ -129,7 +129,7 @@ def test_story_warning_and_editorial_exception(corpus):
     def another_step(doc):
         steps = doc["chapters"][0]["scenes"][0]["steps"]
         step = copy.deepcopy(steps[0])
-        step.update(id="next", order=2)
+        step.update(id="next", order=len(steps) + 1)
         step["time"]["year"] = 1
         step["camera"]["targets"] = ["event:example-first-event"]
         steps.append(step)
@@ -141,7 +141,7 @@ def test_story_warning_and_editorial_exception(corpus):
     change(
         corpus,
         STORY,
-        lambda d: d["chapters"][0]["scenes"][0]["steps"][1].update(
+        lambda d: d["chapters"][0]["scenes"][0]["steps"][-1].update(
             review_notes={"accept_multi_change": "Reviewed transition"}
         ),
     )
