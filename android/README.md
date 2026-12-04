@@ -158,8 +158,8 @@ A single activity, laid out right to left whatever the device language, that sho
   | --- | --- | --- |
   | Not installed | Any | "No content installed" (interim screen) |
   | Loading | Any | Loading |
-  | Ready | Ready | `SeerahShell` hosting one persistent `ExploreRoute` (`:feature:explore`) with live map layers, Arabic labels, interactive bottom timeline, and adaptive Navigation 3 panels (bottom sheets, compact full reader hiding map from accessibility, or `430.dp` tablet side pane) |
-  | Ready | Not installed or broken | `SeerahShell` with a non-blocking "map not available" banner, chronological time browsing, and full `:feature:index` + `:feature:event` reading panels |
+  | Ready | Ready | `SeerahShell` hosting one persistent `ExploreRoute` (`:feature:explore`) with live map layers, Arabic labels, interactive bottom timeline, guided follow-along mode (`StoryStepPanel`, `StoryPausedBanner`, cold-start `ResumeStorySheet`, `Follow` routes/movements/time-lapse), and adaptive Navigation 3 panels (bottom sheets, compact full reader with docked `ReaderStoryBar` hiding map from accessibility, or `430.dp` tablet side pane) |
+  | Ready | Not installed or broken | `SeerahShell` with a non-blocking "map not available" banner, chronological time browsing, guided follow-along reading and bookmark resume, and full `:feature:index` + `:feature:event` reading panels |
   | Ready | Still being read | Loading, so the notice does not flash on a healthy start. A slow map read never holds back the other rows |
   | Error | Any | The failure screen: needs a newer app, build defect (no trusted keys), not enough space (with the size when known, plus retry action), or content needs repair (with retry action) |
 
