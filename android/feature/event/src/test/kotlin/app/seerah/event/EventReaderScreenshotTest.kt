@@ -51,6 +51,7 @@ class EventReaderScreenshotTest(
                         Screen.Loading,
                         Screen.Reader,
                         Screen.ReaderExpanded,
+                        Screen.ReaderStoryBar,
                         -> Box(Modifier.fillMaxSize()) {
                             EventReaderScreen(
                                 state = readerState(screen),
@@ -101,6 +102,7 @@ class EventReaderScreenshotTest(
         ReaderExpanded,
         SourceSheet,
         TextSettings,
+        ReaderStoryBar,
     }
 
     companion object {
@@ -161,6 +163,18 @@ private fun readerState(screen: EventReaderScreenshotTest.Screen): EventReaderUi
             certaintyNotes = listOf(CertaintyNote.OffMapLocation),
             isOffMap = true,
         ),
+        storyBar = if (screen == EventReaderScreenshotTest.Screen.ReaderStoryBar) {
+            ReaderStoryBarState(
+                storyTitle = "مسار المتابعة التجريبي الكامل",
+                stepIndex = 0,
+                totalSteps = 2,
+                isPaused = false,
+                canGoBack = false,
+                canGoNext = true,
+            )
+        } else {
+            null
+        },
     )
 }
 

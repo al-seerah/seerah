@@ -52,6 +52,10 @@ class MapLabelRendererTest {
         val eventMarker = MapLabelRenderer.renderEventMarker(orderNumber = 2, highlighted = true, style, density = 2f)
         val region = MapLabelRenderer.renderRegionLabel("إقليم للمعاينة", style, density = 2f)
         val pill = MapLabelRenderer.renderEventTitlePill("حدث للمعاينة", style, density = 2f)
+        val station = MapLabelRenderer.renderStationBadge(stationNumber = 3, highlighted = true, style, density = 2f)
+        val arrow = MapLabelRenderer.renderMovementArrowhead(style, density = 2f)
         assertTrue(eventMarker.width > 0 && region.width > 0 && pill.width > pill.height)
+        assertTrue(station.width > 0 && station.height == station.width)
+        assertTrue(arrow.width > 0 && arrow.height == arrow.width)
     }
 }

@@ -8,6 +8,7 @@ import app.seerah.model.KnownAccuracy
 import app.seerah.model.MapTargetRef
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -29,6 +30,8 @@ import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
 import org.maplibre.android.style.layers.PropertyFactory.iconImage
 import org.maplibre.android.style.layers.PropertyFactory.iconOffset
 import org.maplibre.android.style.layers.PropertyFactory.iconOpacity
+import org.maplibre.android.style.layers.PropertyFactory.iconRotate
+import org.maplibre.android.style.layers.PropertyFactory.iconRotationAlignment
 import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
@@ -43,6 +46,9 @@ private const val SOURCE_AREAS_FILL = "seerah-areas-fill"
 private const val SOURCE_AREAS_LABEL = "seerah-areas-label"
 private const val SOURCE_GENERAL_AREAS = "seerah-general-areas"
 private const val SOURCE_ROUTES = "seerah-routes"
+private const val SOURCE_ROUTE_STATIONS = "seerah-route-stations"
+private const val SOURCE_MOVEMENTS_LINE = "seerah-movements-line"
+private const val SOURCE_MOVEMENTS_ARROW = "seerah-movements-arrow"
 private const val SOURCE_PLACES = "seerah-places"
 private const val SOURCE_EVENTS = "seerah-events"
 
@@ -51,16 +57,19 @@ private const val LAYER_AREAS_LABEL = "seerah-areas-label-layer"
 private const val LAYER_GENERAL_AREAS_FILL = "seerah-general-areas-fill-layer"
 private const val LAYER_GENERAL_AREAS_OUTLINE = "seerah-general-areas-outline-layer"
 private const val LAYER_ROUTES = "seerah-routes-layer"
+private const val LAYER_ROUTE_STATIONS = "seerah-route-stations-layer"
+private const val LAYER_MOVEMENTS_LINE = "seerah-movements-line-layer"
+private const val LAYER_MOVEMENTS_ARROW = "seerah-movements-arrow-layer"
 private const val LAYER_PLACES_MARKER = "seerah-places-marker-layer"
 private const val LAYER_PLACES_LABEL = "seerah-places-label-layer"
 private const val LAYER_EVENTS_MARKER = "seerah-events-marker-layer"
 private const val LAYER_EVENTS_LABEL = "seerah-events-label-layer"
 
 private const val EMPTY_FC = """{"type":"FeatureCollection","features":[]}"""
-private const val AREA_FILL_OPACITY = 0.14f
 private const val GENERAL_AREA_FILL_OPACITY = 0.12f
 private const val GENERAL_AREA_OUTLINE_WIDTH = 1.5f
 private const val ROUTE_LINE_WIDTH = 3f
+private const val MOVEMENT_LINE_WIDTH = 3.5f
 private const val PLACE_LABEL_OFFSET_DP = 18f
 private const val EVENT_LABEL_OFFSET_DP = 22f
 private const val EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
@@ -68,6 +77,7 @@ private const val TILE_SIZE_PX = 512.0
 
 internal const val TIME_TRANSITION_GHOST_MS = 2_000L
 internal const val TIME_TRANSITION_PULSE_MS = 600L
+internal const val ROUTE_DRAW_DURATION_MS = 500L
 
 /**
  * Manages the GeoJSON sources, style images, content layers, tap hit-testing, and camera updates
@@ -82,13 +92,16 @@ internal class MapContentController(private val map: MapLibreMap, private val de
         style.addSource(GeoJsonSource(SOURCE_AREAS_LABEL, EMPTY_FC))
         style.addSource(GeoJsonSource(SOURCE_GENERAL_AREAS, EMPTY_FC))
         style.addSource(GeoJsonSource(SOURCE_ROUTES, EMPTY_FC))
+        style.addSource(GeoJsonSource(SOURCE_ROUTE_STATIONS, EMPTY_FC))
+        style.addSource(GeoJsonSource(SOURCE_MOVEMENTS_LINE, EMPTY_FC))
+        style.addSource(GeoJsonSource(SOURCE_MOVEMENTS_ARROW, EMPTY_FC))
         style.addSource(GeoJsonSource(SOURCE_PLACES, EMPTY_FC))
         style.addSource(GeoJsonSource(SOURCE_EVENTS, EMPTY_FC))
 
         style.addLayer(
             FillLayer(LAYER_AREAS_FILL, SOURCE_AREAS_FILL).withProperties(
                 fillColor(sceneStyle.areaTint),
-                fillOpacity(AREA_FILL_OPACITY),
+                fillOpacity(toNumber(get(PROP_OPACITY))),
             ),
         )
         style.addLayer(
@@ -121,6 +134,31 @@ internal class MapContentController(private val map: MapLibreMap, private val de
                 lineCap(Property.LINE_CAP_ROUND),
                 lineJoin(Property.LINE_JOIN_ROUND),
                 lineOpacity(toNumber(get(PROP_OPACITY))),
+            ),
+        )
+        style.addLayer(
+            LineLayer(LAYER_MOVEMENTS_LINE, SOURCE_MOVEMENTS_LINE).withProperties(
+                lineColor(sceneStyle.markerSelected),
+                lineWidth(MOVEMENT_LINE_WIDTH),
+                lineCap(Property.LINE_CAP_ROUND),
+                lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+        )
+        style.addLayer(
+            SymbolLayer(LAYER_ROUTE_STATIONS, SOURCE_ROUTE_STATIONS).withProperties(
+                iconImage(get(PROP_MARKER_IMAGE)),
+                iconOpacity(toNumber(get(PROP_OPACITY))),
+                iconAllowOverlap(true),
+                iconIgnorePlacement(true),
+            ),
+        )
+        style.addLayer(
+            SymbolLayer(LAYER_MOVEMENTS_ARROW, SOURCE_MOVEMENTS_ARROW).withProperties(
+                iconImage(get(PROP_MARKER_IMAGE)),
+                iconRotate(toNumber(get(PROP_BEARING))),
+                iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+                iconAllowOverlap(true),
+                iconIgnorePlacement(true),
             ),
         )
         style.addLayer(
@@ -175,6 +213,7 @@ internal class MapContentController(private val map: MapLibreMap, private val de
         sceneStyle: MapSceneStyle,
         showGhostNames: Boolean,
         pulseFraction: Float,
+        routeRevealFraction: Float = 1f,
     ) {
         updateLayerColors(style, sceneStyle)
 
@@ -253,6 +292,45 @@ internal class MapContentController(private val map: MapLibreMap, private val de
             }
         }
 
+        val revealedRoutes = scene.routes.map { route ->
+            val clamped = routeRevealFraction.coerceIn(0f, 1f)
+            val slicedRoute = if (route.progressiveReveal && clamped < 1f && route.coordinates.size >= 2) {
+                val endIdx = (route.coordinates.size * clamped).roundToInt().coerceIn(2, route.coordinates.size)
+                val stationCount = if (route.stations.isNotEmpty()) {
+                    (route.stations.size * clamped).roundToInt().coerceIn(1, route.stations.size)
+                } else {
+                    0
+                }
+                route.copy(
+                    coordinates = route.coordinates.subList(0, endIdx),
+                    stations = route.stations.take(stationCount),
+                )
+            } else {
+                route
+            }
+            for (station in slicedRoute.stations) {
+                val sKey = "rs_${station.stationNumber}_${station.highlighted}_$styleKey"
+                if (registeredImages.add(sKey)) {
+                    imagesToAdd[sKey] = MapLabelRenderer.renderStationBadge(
+                        stationNumber = station.stationNumber,
+                        highlighted = station.highlighted,
+                        style = sceneStyle,
+                        density = density,
+                    )
+                }
+            }
+            slicedRoute
+        }
+
+        val movementArrowKeys = HashMap<String, String>(scene.movements.size)
+        for (movement in scene.movements) {
+            val aKey = "ma_$styleKey"
+            movementArrowKeys[movement.id] = aKey
+            if (registeredImages.add(aKey)) {
+                imagesToAdd[aKey] = MapLabelRenderer.renderMovementArrowhead(sceneStyle, density)
+            }
+        }
+
         if (imagesToAdd.isNotEmpty()) {
             style.addImages(HashMap(imagesToAdd))
         }
@@ -264,7 +342,21 @@ internal class MapContentController(private val map: MapLibreMap, private val de
         style.getSourceAs<GeoJsonSource>(SOURCE_GENERAL_AREAS)
             ?.setGeoJson(MapGeoJson.generalAreasFeatureCollection(scene.places, scene.events))
         style.getSourceAs<GeoJsonSource>(SOURCE_ROUTES)
-            ?.setGeoJson(MapGeoJson.routesFeatureCollection(scene.routes))
+            ?.setGeoJson(MapGeoJson.routesFeatureCollection(revealedRoutes))
+        style.getSourceAs<GeoJsonSource>(SOURCE_ROUTE_STATIONS)
+            ?.setGeoJson(
+                MapGeoJson.routeStationsFeatureCollection(revealedRoutes) { station ->
+                    "rs_${station.stationNumber}_${station.highlighted}_$styleKey"
+                },
+            )
+        style.getSourceAs<GeoJsonSource>(SOURCE_MOVEMENTS_LINE)
+            ?.setGeoJson(MapGeoJson.movementsLineFeatureCollection(scene.movements))
+        style.getSourceAs<GeoJsonSource>(SOURCE_MOVEMENTS_ARROW)
+            ?.setGeoJson(
+                MapGeoJson.movementsArrowheadFeatureCollection(scene.movements) {
+                    movementArrowKeys.getValue(it.id)
+                },
+            )
         style.getSourceAs<GeoJsonSource>(SOURCE_PLACES)
             ?.setGeoJson(
                 MapGeoJson.placesFeatureCollection(
@@ -377,6 +469,7 @@ internal class MapContentController(private val map: MapLibreMap, private val de
         style.getLayerAs<FillLayer>(LAYER_GENERAL_AREAS_FILL)?.setProperties(fillColor(sceneStyle.generalAreaColor))
         style.getLayerAs<LineLayer>(LAYER_GENERAL_AREAS_OUTLINE)?.setProperties(lineColor(sceneStyle.generalAreaColor))
         style.getLayerAs<LineLayer>(LAYER_ROUTES)?.setProperties(lineColor(sceneStyle.routeColor))
+        style.getLayerAs<LineLayer>(LAYER_MOVEMENTS_LINE)?.setProperties(lineColor(sceneStyle.markerSelected))
     }
 
     private fun clampPosition(position: CameraPosition?, maxZoom: Double, limits: CameraLimits): CameraPosition? {

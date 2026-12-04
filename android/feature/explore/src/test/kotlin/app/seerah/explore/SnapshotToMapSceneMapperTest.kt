@@ -27,6 +27,12 @@ import app.seerah.model.RouteGeometry
 import app.seerah.model.SeerahEvent
 import app.seerah.model.ShotSize
 import app.seerah.model.StateStart
+import app.seerah.model.StepCamera
+import app.seerah.model.StepMovement
+import app.seerah.model.StepPanel
+import app.seerah.model.StepRouteDrawing
+import app.seerah.model.StepTime
+import app.seerah.model.StoryStep
 import app.seerah.model.TimelinePoint
 import app.seerah.model.Visibility
 import app.seerah.session.MapCameraCommand
@@ -185,5 +191,68 @@ class SnapshotToMapSceneMapperTest {
                 pad,
             ),
         )
+    }
+
+    @Test
+    fun mapSnapshotToScene_rendersStationsMovementsFocusAndHighlightedArea() {
+        val corpus = syntheticCorpus()
+        val step = StoryStep(
+            id = "step-1",
+            order = 1,
+            camera = StepCamera.Follow("route-1", 0, 1, ShotSize.MEDIUM, CameraTransition.FLY),
+            time = StepTime.At(year1Ah),
+            highlight = listOf(MapTargetRef.PlaceRef("place-a")),
+            focusMode = true,
+            drawRoute = StepRouteDrawing("route-1", 0, 1),
+            showMovement = StepMovement(fromPlaceId = "place-a", toPlaceId = "place-b", routeId = "route-1"),
+            showAreaId = "area-1",
+            panel = StepPanel(titleCard = true),
+        )
+        val snapshot = MapSnapshotBuilder.forStoryStep(corpus, step, sceneEventId = "event-1")
+
+        val scene = mapSnapshotToScene(
+            snapshot = snapshot,
+            showEvents = true,
+            showPlaces = true,
+            corpus = corpus,
+        )
+
+        assertTrue(scene.places.first { it.id == "place-a" }.highlighted)
+        assertTrue(scene.places.first { it.id == "place-b" }.dimmed)
+        assertEquals(1, scene.routes.size)
+        val route = scene.routes.single()
+        assertTrue(route.progressiveReveal)
+        assertEquals(2, route.stations.size)
+        assertEquals(1, route.stations.first().stationNumber)
+        assertEquals(2, route.stations.last().stationNumber)
+        assertEquals(1, scene.movements.size)
+        assertTrue(scene.movements.single().path.size >= 2)
+        assertTrue(scene.areas.single().highlighted)
+
+        val directStep = step.copy(
+            drawRoute = null,
+            camera = StepCamera.Frame(listOf(MapTargetRef.PlaceRef("place-a")), ShotSize.MEDIUM),
+            showMovement = StepMovement(fromPlaceId = "place-a", toPlaceId = "place-b", routeId = null),
+        )
+        val directScene = mapSnapshotToScene(
+            snapshot = MapSnapshotBuilder.forStoryStep(corpus, directStep, sceneEventId = "event-1"),
+            showEvents = true,
+            showPlaces = true,
+            corpus = corpus,
+        )
+        assertEquals(1, directScene.movements.size)
+        assertEquals(2, directScene.movements.single().path.size)
+        assertTrue(directScene.movements.single().bearingDegrees in 0.0..360.0)
+
+        val followReq = assertIs<MapCameraRequest.FramePoints>(
+            mapCameraCommandToRequest(
+                MapCameraCommand.FollowRoute("route-1", 0, 1, ShotSize.CLOSE, CameraTransition.PAN),
+                corpus,
+                MapViewportPadding(bottomPx = 100),
+            ),
+        )
+        assertEquals(2, followReq.points.size)
+        assertEquals(ShotSize.CLOSE, followReq.shot)
+        assertEquals(CameraTransition.PAN, followReq.transition)
     }
 }

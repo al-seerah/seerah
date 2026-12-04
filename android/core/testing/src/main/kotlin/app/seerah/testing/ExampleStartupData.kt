@@ -322,3 +322,82 @@ fun exampleRichEventDetail(): EventDetail {
         sources = corpus.sources,
     )
 }
+
+/**
+ * Rich multi-chapter, multi-step synthetic [Story] covering every director's toolkit move
+ * (`Frame`, `Follow`, `TimeLapse`, `At`, `highlight`, `focusMode`, `reveal`, `drawRoute`,
+ * `showMovement`, `showAreaId`, `titleCard`, `textIds`, `linkingSentence`, `exploreHere`,
+ * and end-of-story).
+ */
+fun exampleRichStory(): Story {
+    val t1 = TimelinePoint(CalendarAxis.PRE_HIJRA, year = 2)
+    val t2 = TimelinePoint(CalendarAxis.HIJRI, year = 1, month = 3)
+    val t3 = TimelinePoint(CalendarAxis.HIJRI, year = 2, month = 9)
+    return Story(
+        id = "example-rich-story",
+        title = "مسار المتابعة التجريبي الكامل",
+        chapters = listOf(
+            StoryChapter(
+                id = "rich-chapter-1",
+                phaseId = "phase-intro",
+                order = 1,
+                title = "الفصل التجريبي الأول",
+                scenes = listOf(
+                    StoryScene(
+                        id = "rich-scene-1",
+                        eventId = "example-rich-event",
+                        order = 1,
+                        title = "المشهد التجريبي الأول",
+                        steps = listOf(
+                            StoryStep(
+                                id = "rich-step-1",
+                                order = 1,
+                                camera = StepCamera.Frame(
+                                    targets = listOf(MapTargetRef.PlaceRef("example-port")),
+                                    shot = ShotSize.MEDIUM,
+                                    transition = CameraTransition.FLY,
+                                ),
+                                time = StepTime.TimeLapse(t1, t2),
+                                highlight = listOf(MapTargetRef.PlaceRef("example-port")),
+                                focusMode = true,
+                                reveal = listOf(MapTargetRef.PlaceRef("example-port")),
+                                drawRoute = app.seerah.model.StepRouteDrawing("example-route", 0, 1),
+                                showMovement = app.seerah.model.StepMovement(
+                                    fromPlaceId = "example-port",
+                                    toPlaceId = "example-offmap-place",
+                                    routeId = "example-route",
+                                ),
+                                showAreaId = "example-area",
+                                panel = StepPanel(
+                                    titleCard = true,
+                                    textIds = listOf("example-verse-1", "example-editorial-2"),
+                                    linkingSentence = "جملة ربط تحريرية تجريبية تمهّد للمشهد التالي.",
+                                    exploreHere = true,
+                                ),
+                            ),
+                            StoryStep(
+                                id = "rich-step-2",
+                                order = 2,
+                                camera = StepCamera.Follow(
+                                    routeId = "example-route",
+                                    fromStationIndex = 0,
+                                    toStationIndex = 1,
+                                    shot = ShotSize.CLOSE,
+                                    transition = CameraTransition.PAN,
+                                ),
+                                time = StepTime.At(t3),
+                                highlight = listOf(MapTargetRef.EventRef("example-rich-event")),
+                                panel = StepPanel(
+                                    titleCard = false,
+                                    textIds = listOf("example-excerpt-1"),
+                                    linkingSentence = "خاتمة تجريبية للخطوة الأخيرة من المسار.",
+                                    exploreHere = false,
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+}

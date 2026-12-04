@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.TextPaint
@@ -26,6 +27,9 @@ private const val EVENT_NUMBER_TEXT_SP = 14f
 private const val STANDARD_MARKER_DP = 32f
 private const val HIGHLIGHT_MARKER_DP = 44f
 private const val EVENT_MARKER_DP = 36f
+private const val STATION_BADGE_DP = 24f
+private const val STATION_NUMBER_TEXT_SP = 12f
+private const val ARROW_SIZE_DP = 26f
 private const val LABEL_GAP_DP = 2f
 private const val PILL_PADDING_H_DP = 10f
 private const val PILL_PADDING_V_DP = 4f
@@ -240,6 +244,67 @@ internal object MapLabelRenderer {
         canvas.drawRoundRect(rect, cornerRadius, cornerRadius, bgPaint)
         canvas.drawRoundRect(rect, cornerRadius, cornerRadius, borderPaint)
         canvas.drawText(title, width / 2f, padV - fm.ascent, textPaint)
+        return bitmap
+    }
+
+    fun renderStationBadge(stationNumber: Int, highlighted: Boolean, style: MapSceneStyle, density: Float): Bitmap {
+        val safeDensity = density.coerceAtLeast(1f)
+        val sizePx = max(1, ceil(STATION_BADGE_DP * safeDensity).toInt())
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val cx = sizePx / 2f
+        val cy = sizePx / 2f
+        val radius = sizePx / 2f - STROKE_DP * safeDensity
+
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.style = Paint.Style.FILL
+            color = if (highlighted) style.markerSelected else style.routeColor
+        }
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.style = Paint.Style.STROKE
+            strokeWidth = STROKE_DP * safeDensity
+            color = style.markerSurface
+        }
+        canvas.drawCircle(cx, cy, radius, fillPaint)
+        canvas.drawCircle(cx, cy, radius, borderPaint)
+
+        val textPaint = textPaint(
+            textSizePx = STATION_NUMBER_TEXT_SP * safeDensity,
+            color = if (highlighted) style.highlightedForegroundColor else style.markerSurface,
+            typeface = style.placeTypeface ?: Typeface.DEFAULT_BOLD,
+        ).apply {
+            textAlign = Paint.Align.CENTER
+        }
+        val baseline = cy - (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2f
+        canvas.drawText(stationNumber.toArabicIndic(), cx, baseline, textPaint)
+        return bitmap
+    }
+
+    fun renderMovementArrowhead(style: MapSceneStyle, density: Float): Bitmap {
+        val safeDensity = density.coerceAtLeast(1f)
+        val sizePx = max(1, ceil(ARROW_SIZE_DP * safeDensity).toInt())
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        // North-pointing arrowhead so MapLibre `iconRotate` clockwise bearing (0 = North) aligns accurately.
+        val path = Path().apply {
+            moveTo(sizePx * 0.5f, sizePx * 0.12f)
+            lineTo(sizePx * 0.85f, sizePx * 0.86f)
+            lineTo(sizePx * 0.5f, sizePx * 0.68f)
+            lineTo(sizePx * 0.15f, sizePx * 0.86f)
+            close()
+        }
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.style = Paint.Style.FILL
+            color = style.markerSelected
+        }
+        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.style = Paint.Style.STROKE
+            strokeWidth = 1.25f * safeDensity
+            strokeJoin = Paint.Join.ROUND
+            color = style.highlightedForegroundColor
+        }
+        canvas.drawPath(path, fillPaint)
+        canvas.drawPath(path, strokePaint)
         return bitmap
     }
 

@@ -76,11 +76,24 @@ object MapSnapshotBuilder {
     /**
      * Builds the snapshot for one [StoryStep] shot, turning its camera targets, reveals, movement
      * endpoints, and route segments into the exact same resolved exploration visibility structures.
+     * Optional [overridePoint] drives chronological `TimeLapse` intermediate years.
      */
-    fun forStoryStep(corpus: ExplorationCorpus, step: StoryStep, sceneEventId: String? = null): ResolvedMapSnapshot {
-        val (snapshotTime, effectivePoint) = when (val t = step.time) {
-            is StepTime.At -> SnapshotTime.SinglePoint(t.point) to t.point
-            is StepTime.TimeLapse -> SnapshotTime.TimeLapse(t.from, t.to) to t.to
+    fun forStoryStep(
+        corpus: ExplorationCorpus,
+        step: StoryStep,
+        sceneEventId: String? = null,
+        overridePoint: TimelinePoint? = null,
+    ): ResolvedMapSnapshot {
+        val (snapshotTime, effectivePoint) = if (overridePoint != null) {
+            when (val t = step.time) {
+                is StepTime.At -> SnapshotTime.SinglePoint(overridePoint) to overridePoint
+                is StepTime.TimeLapse -> SnapshotTime.TimeLapse(t.from, overridePoint) to overridePoint
+            }
+        } else {
+            when (val t = step.time) {
+                is StepTime.At -> SnapshotTime.SinglePoint(t.point) to t.point
+                is StepTime.TimeLapse -> SnapshotTime.TimeLapse(t.from, t.to) to t.to
+            }
         }
 
         val activeRouteDrawing = step.drawRoute ?: when (val cam = step.camera) {

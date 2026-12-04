@@ -97,5 +97,59 @@ class MapGeoJsonTest {
         val labels = JSONObject(MapGeoJson.areasLabelFeatureCollection(areas) { "al_${it.id}" })
         assertEquals(1, fill.getJSONArray("features").length())
         assertEquals(1, labels.getJSONArray("features").length())
+
+        val highlightedAreas = JSONObject(
+            MapGeoJson.areasFillFeatureCollection(
+                listOf(
+                    MapAreaOverlay(id = "a-hi", name = "مظللة", polygonRing = ring, highlighted = true),
+                    MapAreaOverlay(id = "a-dim", name = "خافتة", polygonRing = ring, dimmed = true),
+                ),
+            ),
+        ).getJSONArray("features")
+        assertTrue(
+            highlightedAreas.getJSONObject(0).getJSONObject("properties").getDouble(PROP_OPACITY) >
+                highlightedAreas.getJSONObject(1).getJSONObject("properties").getDouble(PROP_OPACITY),
+        )
+
+        val stationsRoute = MapRouteOverlay(
+            id = "r-stations",
+            coordinates = listOf(GeoPoint(20.60, 58.90), GeoPoint(20.68, 58.95)),
+            stations = listOf(
+                MapRouteStation(
+                    stationNumber = 1,
+                    placeId = "place-a",
+                    name = "الأولى",
+                    coordinates = GeoPoint(20.60, 58.90),
+                ),
+                MapRouteStation(
+                    stationNumber = 2,
+                    placeId = "place-b",
+                    name = "الثانية",
+                    coordinates = GeoPoint(20.68, 58.95),
+                ),
+            ),
+            progressiveReveal = true,
+        )
+        val stationFeatures = JSONObject(
+            MapGeoJson.routeStationsFeatureCollection(listOf(stationsRoute)) { "rs_${it.stationNumber}" },
+        ).getJSONArray("features")
+        assertEquals(2, stationFeatures.length())
+
+        val movements = listOf(
+            MapMovementArrow(
+                id = "move-1",
+                path = listOf(GeoPoint(20.60, 58.90), GeoPoint(20.68, 58.95)),
+                bearingDegrees = 32.5,
+            ),
+        )
+        assertEquals(
+            1,
+            JSONObject(MapGeoJson.movementsLineFeatureCollection(movements)).getJSONArray("features").length(),
+        )
+        val arrowheads = JSONObject(
+            MapGeoJson.movementsArrowheadFeatureCollection(movements) { "arrow_${it.id}" },
+        ).getJSONArray("features")
+        assertEquals(1, arrowheads.length())
+        assertEquals(32.5, arrowheads.getJSONObject(0).getJSONObject("properties").getDouble(PROP_BEARING))
     }
 }

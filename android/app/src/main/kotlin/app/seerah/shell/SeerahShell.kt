@@ -49,6 +49,7 @@ import app.seerah.navigation.SeerahPanelSceneStrategy
 import app.seerah.navigation.SeerahRouteKey
 import app.seerah.navigation.WIDE_PANEL_BREAKPOINT
 import app.seerah.navigation.panelPresentationMetadata
+import app.seerah.session.FollowAlongSession
 import app.seerah.session.OpenedItem
 import app.seerah.startup.StartupUiState
 
@@ -64,6 +65,7 @@ internal data class ShellCallbacks(
     val onExploreSituations: (String?) -> Unit,
     val onOpenVerseDialog: (String?) -> Unit,
     val onOpenYearPicker: (Boolean) -> Unit,
+    val onResumeStory: () -> Unit = {},
 )
 
 @Immutable
@@ -148,6 +150,7 @@ fun SeerahShell(
             onExploreSituations = exploreViewModel::onSetExploringSituationsEventId,
             onOpenVerseDialog = exploreViewModel::onSetVerseDialogTextId,
             onOpenYearPicker = exploreViewModel::onSetYearPickerOpen,
+            onResumeStory = exploreViewModel::onReturnToStory,
         )
     }
     val panelSlots = remember { defaultShellPanelSlots() }
@@ -166,7 +169,13 @@ fun SeerahShell(
             ExploreRoute(
                 isWideWindow = isWideWindow,
                 onOpenIndex = openIndex,
-                onOpenStory = openIndex,
+                onOpenStory = {
+                    if (state.followAlong is FollowAlongSession.Suspended) {
+                        exploreViewModel.onReturnToStory()
+                    } else {
+                        openIndex()
+                    }
+                },
                 onOpenYearPage = exploreViewModel::onOpenYear,
                 onOpenReaderSituation = openReaderSituation,
             )
@@ -388,7 +397,10 @@ internal fun SeerahShellContent(
                                 panelBackStack.removeAll { it == SeerahRouteKey.IndexKey }
                                 callbacks.onOpenPlace(placeId)
                             },
-                            popTopPanel,
+                            {
+                                panelBackStack.removeAll { it == SeerahRouteKey.IndexKey }
+                                callbacks.onResumeStory()
+                            },
                             previewControls,
                         )
                     }

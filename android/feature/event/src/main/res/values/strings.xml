@@ -66,4 +66,12 @@
     <string name="reader_text_settings_size_extra_large">حجم كبير جداً</string>
     <string name="reader_text_settings_preview_sample">هذا مثال لمعاينة حجم النص عند القراءة دون المساس بتباعد الحروف العربية.</string>
     <string name="reader_text_settings_done">تم</string>
+
+    <!-- Story bar inside reader (Phase 4). -->
+    <string name="reader_story_step_counter">الخطوة %1$s من %2$s</string>
+    <string name="reader_story_previous">السابق</string>
+    <string name="reader_story_next">التالي</string>
+    <string name="reader_story_return">العودة إلى القصة</string>
+    <string name="reader_story_end_exit">خروج</string>
+    <string name="reader_story_exit">إنهاء</string>
 </resources>

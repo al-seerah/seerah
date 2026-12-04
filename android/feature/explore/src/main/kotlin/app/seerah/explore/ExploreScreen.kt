@@ -23,6 +23,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -86,6 +90,13 @@ data class ExploreCallbacks(
     val onOpenVerseDialog: (String?) -> Unit,
     val onConfirmReplaceStory: () -> Unit,
     val onDismissReplaceStory: () -> Unit,
+    val onNextStoryStep: () -> Unit = {},
+    val onPreviousStoryStep: () -> Unit = {},
+    val onPauseStoryByExploring: () -> Unit = {},
+    val onReturnToStory: () -> Unit = {},
+    val onExitStory: (Boolean) -> Unit = {},
+    val onResumeStoryOnLaunch: () -> Unit = {},
+    val onDismissResumeOffer: () -> Unit = {},
     val onDismissContentUpdatedNotice: () -> Unit,
     val onRetryUserData: () -> Unit,
     val onContinueWithoutSavedSession: () -> Unit,
@@ -108,6 +119,13 @@ fun ExploreScreen(
     val density = LocalDensity.current.density
     val colors = SeerahTheme.colors
     val spacing = SeerahTheme.spacing
+    var resumeOfferDismissed by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(state.followAlong) {
+        if (state.followAlong !is FollowAlongSession.Suspended) {
+            resumeOfferDismissed = false
+        }
+    }
 
     LaunchedEffect(isWideWindow, state.openedItem, density) {
         val leftPad = if (isWideWindow && state.openedItem != null) (WIDE_START_PADDING_DP * density).toInt() else 0
@@ -200,6 +218,14 @@ fun ExploreScreen(
                             message = stringResource(R.string.explore_events_hidden_banner),
                             actionLabel = stringResource(R.string.explore_show_events_action),
                             onAction = { callbacks.onSetEventsLayerVisible(true) },
+                        )
+                    }
+                    val suspendedSession = state.followAlong as? FollowAlongSession.Suspended
+                    if (suspendedSession != null && !suspendedSession.offerResume && state.openedItem == null) {
+                        StoryPausedBanner(
+                            storyTitle = suspendedSession.story.title,
+                            onReturnToStory = callbacks.onReturnToStory,
+                            onExitStory = { callbacks.onExitStory(false) },
                         )
                     }
                     if (state.hasEmptyBounds) {
@@ -308,7 +334,8 @@ fun ExploreScreen(
                     }
                 }
 
-                val featuredEvent = if (state.openedItem == null && situationsEvent == null &&
+                val activeStory = state.followAlong as? FollowAlongSession.Active
+                val featuredEvent = if (activeStory == null && state.openedItem == null && situationsEvent == null &&
                     !state.isCurrentYearEmpty
                 ) {
                     state.yearSummaryData?.events?.firstOrNull()
@@ -331,7 +358,27 @@ fun ExploreScreen(
                     )
                 }
 
-                if (state.timelineBuckets.isNotEmpty() && (isWideWindow || state.openedItem == null)) {
+                if (activeStory != null && state.openedItem == null) {
+                    val storyPanelModifier = if (isWideWindow) {
+                        Modifier.widthIn(max = TABLET_BAR_WIDTH)
+                    } else {
+                        Modifier.fillMaxWidth()
+                    }
+                    StoryStepPanel(
+                        active = activeStory,
+                        sceneTitle = state.activeStorySceneTitle,
+                        chapterTitle = state.activeStoryChapterTitle,
+                        texts = state.activeStoryTexts,
+                        corpus = state.corpus,
+                        certaintyNotes = state.certaintyNotes,
+                        onPrevious = callbacks.onPreviousStoryStep,
+                        onNext = callbacks.onNextStoryStep,
+                        onPauseByExploring = callbacks.onPauseStoryByExploring,
+                        onOpenReader = { eventId -> callbacks.onOpenReaderSituation(eventId, null) },
+                        onExit = callbacks.onExitStory,
+                        modifier = storyPanelModifier,
+                    )
+                } else if (state.timelineBuckets.isNotEmpty() && (isWideWindow || state.openedItem == null)) {
                     val timeBarWidthModifier = if (isWideWindow) {
                         Modifier.widthIn(max = if (state.openedItem != null) 704.dp else 820.dp)
                     } else {
@@ -420,6 +467,23 @@ fun ExploreScreen(
                 prompt = replacePrompt,
                 onConfirm = callbacks.onConfirmReplaceStory,
                 onDismiss = callbacks.onDismissReplaceStory,
+            )
+        }
+
+        val resumeSession = state.followAlong as? FollowAlongSession.Suspended
+        if (resumeSession != null && resumeSession.offerResume && !resumeOfferDismissed && state.openedItem == null) {
+            ResumeStorySheet(
+                suspended = resumeSession,
+                onResume = callbacks.onResumeStoryOnLaunch,
+                onDismiss = {
+                    resumeOfferDismissed = true
+                    callbacks.onDismissResumeOffer()
+                },
+                modifier = if (isWideWindow) {
+                    Modifier.align(Alignment.BottomStart).widthIn(max = TABLET_BAR_WIDTH)
+                } else {
+                    Modifier.align(Alignment.BottomCenter)
+                },
             )
         }
     }

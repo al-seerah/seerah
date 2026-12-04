@@ -17,6 +17,7 @@ data class MapScene(
     val events: List<MapEventMarker> = emptyList(),
     val areas: List<MapAreaOverlay> = emptyList(),
     val routes: List<MapRouteOverlay> = emptyList(),
+    val movements: List<MapMovementArrow> = emptyList(),
     val showEvents: Boolean = true,
     val showPlaces: Boolean = true,
     val reducedMotion: Boolean = false,
@@ -63,13 +64,27 @@ data class MapAreaOverlay(
     val dimmed: Boolean = false,
 )
 
-/** One documented route line (`LineString`) ordered from start to destination. */
+/** One numbered waypoint along a drawn story route (`1`-based display [stationNumber]). */
+data class MapRouteStation(
+    val stationNumber: Int,
+    val placeId: String,
+    val name: String,
+    val coordinates: GeoPoint,
+    val highlighted: Boolean = false,
+)
+
+/** One documented route line (`LineString`) ordered from start to destination, plus optional stations. */
 data class MapRouteOverlay(
     val id: String,
     val coordinates: List<GeoPoint>,
+    val stations: List<MapRouteStation> = emptyList(),
+    val progressiveReveal: Boolean = false,
     val highlighted: Boolean = false,
     val dimmed: Boolean = false,
 )
+
+/** Directed movement indicator rendered between places (along a documented route when available). */
+data class MapMovementArrow(val id: String, val path: List<GeoPoint>, val bearingDegrees: Double)
 
 /** Plain ARGB color values and typefaces supplied by the UI theme for content layers and label bitmaps. */
 data class MapSceneStyle(

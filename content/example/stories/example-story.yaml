@@ -17,3 +17,11 @@ chapters:
             camera: {mode: frame, targets: ['place:example-port'], shot: wide, transition: cut}
             time: {mode: at, calendar: pre-hijra, year: 2, precision: year}
             panel: {title_card: true, text_ids: [example-text]}
+          - id: example-step-2
+            order: 2
+            camera: {mode: frame, targets: ['place:example-port'], shot: close, transition: fly}
+            time: {mode: at, calendar: pre-hijra, year: 2, precision: year}
+            panel:
+              title_card: false
+              linking_sentence: Synthetic follow-up transition.
+              explore_here: true

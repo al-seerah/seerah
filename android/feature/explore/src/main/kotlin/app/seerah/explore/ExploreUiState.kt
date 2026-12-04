@@ -6,6 +6,7 @@ import app.seerah.domain.YearBucket
 import app.seerah.map.CameraLimits
 import app.seerah.map.MapFiles
 import app.seerah.map.MapScene
+import app.seerah.model.ContentText
 import app.seerah.model.EventDetail
 import app.seerah.model.ExplorationCorpus
 import app.seerah.model.MapMetadata
@@ -49,6 +50,9 @@ data class ExploreUiState(
     val verseDialogTextId: String? = null,
     val certaintyNotes: List<app.seerah.domain.CertaintyNote> = emptyList(),
     val followAlong: FollowAlongSession = FollowAlongSession.Inactive,
+    val activeStorySceneTitle: String? = null,
+    val activeStoryChapterTitle: String? = null,
+    val activeStoryTexts: List<ContentText> = emptyList(),
     val userDataNotice: UserDataNotice? = null,
     val contentUpdatedNotice: Boolean = false,
     val openedItemRemoved: Boolean = false,

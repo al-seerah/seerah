@@ -318,6 +318,58 @@ class SeerahShellTest {
         }
     }
 
+    @Test
+    fun indexRoute_onResumeStory_triggersCallbackAndClosesIndex() {
+        val corpus = exampleExplorationCorpus()
+        val firstEvent = corpus.events.first()
+        var resumeCalls = 0
+        var lastOpened: String? = null
+
+        runComposeUiTest {
+            setContent {
+                RightToLeft {
+                    SeerahTheme {
+                        Box(Modifier.size(430.dp, 800.dp)) {
+                            val backStack = rememberNavBackStack(
+                                SavedStateConfiguration { serializersModule = SeerahNavigationSerializersModule },
+                                SeerahRouteKey.IndexKey,
+                            )
+                            SeerahShellContent(
+                                state = ExploreUiState(isRestored = true, corpus = corpus),
+                                readyState = StartupUiState.Ready("0.0.0-example", mapAvailable = true),
+                                panelBackStack = backStack,
+                                callbacks = noopCallbacks(
+                                    onOpenEvent = { lastOpened = it },
+                                    onResumeStory = { resumeCalls++ },
+                                ),
+                                panelSlots = ShellPanelSlots(
+                                    indexContent = { _, _, onOpenEvent, _, onResumeStory, _ ->
+                                        Column {
+                                            Button(onClick = onResumeStory) { Text("resume-story") }
+                                            Button(onClick = { onOpenEvent(firstEvent.id) }) { Text(firstEvent.title) }
+                                        }
+                                    },
+                                    readerContent = { _, _, _, _, _, _, _ -> Text("reader") },
+                                    sourceDetailContent = { _, _, _ -> Text("source") },
+                                    textSettingsContent = { Text("settings") },
+                                ),
+                                exploreContent = { _, _, _ -> Text("map-slot") },
+                            )
+                        }
+                    }
+                }
+            }
+
+            onNodeWithTag(TAG_FULL_READER).assertIsDisplayed()
+            onNodeWithText("resume-story").performClick()
+            waitForIdle()
+
+            assertEquals(1, resumeCalls)
+            assertEquals(null, lastOpened)
+            onNodeWithTag(TAG_FULL_READER).assertDoesNotExist()
+        }
+    }
+
     private fun testPanelSlots(
         corpus: app.seerah.model.ExplorationCorpus,
         onSourceShown: (String?, String) -> Unit = { _, _ -> },
@@ -363,6 +415,7 @@ class SeerahShellTest {
         onOpenEvent: (String) -> Unit = {},
         onOpenPlace: (String) -> Unit = {},
         onClosePanel: () -> Unit = {},
+        onResumeStory: () -> Unit = {},
     ) = ShellCallbacks(
         onOpenEvent = onOpenEvent,
         onOpenPlace = onOpenPlace,
@@ -372,5 +425,6 @@ class SeerahShellTest {
         onExploreSituations = {},
         onOpenVerseDialog = {},
         onOpenYearPicker = {},
+        onResumeStory = onResumeStory,
     )
 }

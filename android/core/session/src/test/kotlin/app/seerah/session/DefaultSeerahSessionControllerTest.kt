@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import app.seerah.content.ContentLookupResult
 import app.seerah.content.ContentState
 import app.seerah.domain.FollowAlongState
+import app.seerah.domain.SnapshotTime
 import app.seerah.model.CalendarAxis
 import app.seerah.model.CameraTransition
 import app.seerah.model.ContentPackageSummary
@@ -595,5 +596,128 @@ class DefaultSeerahSessionControllerTest {
         assertFalse(controller.state.value.showPlacesLayer)
         assertTrue(controller.state.value.showIntroductions)
         assertEquals(0, userData.updateCalls)
+    }
+
+    @Test
+    fun timeLapseStep_advancesYearByYear_respectsReducedMotion_andCancelsOnUserAction() = runTest {
+        val timeLapseStory = Story(
+            id = "story-tl",
+            title = "Story TimeLapse",
+            chapters = listOf(
+                StoryChapter(
+                    id = "ch-1",
+                    title = "Chapter 1",
+                    order = 1,
+                    scenes = listOf(
+                        StoryScene(
+                            id = "sc-1",
+                            eventId = "event-1",
+                            order = 1,
+                            title = "Scene 1",
+                            steps = listOf(
+                                StoryStep(
+                                    id = "step-follow",
+                                    order = 1,
+                                    camera = StepCamera.Follow(
+                                        routeId = "route-1",
+                                        fromStationIndex = 0,
+                                        toStationIndex = 1,
+                                    ),
+                                    time = StepTime.TimeLapse(from = year1Bh, to = year2Ah),
+                                    panel = StepPanel(titleCard = true, linkingSentence = "Link"),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val (controller, content, userData) = createController()
+        content.setStoriesForEventResult("event-1", ContentLookupResult.Found(listOf(timeLapseStory), generation = 1L))
+
+        controller.cameraCommands.test {
+            controller.start()
+            content.state.value = ContentState.Ready(syntheticCorpus(), generation = 1L)
+            runCurrent()
+            assertEquals(MapCameraCommand.FrameWholeMap(CameraTransition.CUT), awaitItem())
+
+            controller.startStoryForEvent("event-1")
+            runCurrent()
+
+            // Emits FollowRoute for StepCamera.Follow and starts TimeLapse at year1Bh.
+            assertEquals(
+                MapCameraCommand.FollowRoute("route-1", 0, 1, ShotSize.MEDIUM, CameraTransition.AUTO),
+                awaitItem(),
+            )
+            assertEquals(SnapshotTime.TimeLapse(year1Bh, year1Bh), controller.state.value.mapSnapshot?.time)
+
+            // Steps chronologically across 1 BH -> 1 AH -> 2 AH without a year zero.
+            advanceTimeBy(TIME_LAPSE_STEP_DELAY_MILLIS)
+            runCurrent()
+            assertEquals(SnapshotTime.TimeLapse(year1Bh, year1Ah), controller.state.value.mapSnapshot?.time)
+
+            advanceTimeBy(TIME_LAPSE_STEP_DELAY_MILLIS)
+            runCurrent()
+            assertEquals(SnapshotTime.TimeLapse(year1Bh, year2Ah), controller.state.value.mapSnapshot?.time)
+
+            // Re-running with reducedMotion = true cuts straight to end year.
+            controller.setReducedMotion(true)
+            controller.returnToStory()
+            runCurrent()
+            assertEquals(
+                MapCameraCommand.FollowRoute("route-1", 0, 1, ShotSize.MEDIUM, CameraTransition.AUTO),
+                awaitItem(),
+            )
+            assertEquals(SnapshotTime.TimeLapse(year1Bh, year2Ah), controller.state.value.mapSnapshot?.time)
+
+            // Exit with clearBookmark = true clears persisted bookmark per D11 end-of-story rule.
+            controller.exitStory(clearBookmark = true)
+            runCurrent()
+            assertEquals(FollowAlongSession.Inactive, controller.state.value.followAlong)
+            assertNull(userData.currentSession().bookmark)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun openPlacePickTimeAndResumeOffer_followActionTableAndCancelTimeLapse() = runTest {
+        val story = syntheticStory(stepCount = 2)
+        val saved = ExploreSession(
+            time = year1Ah,
+            bookmark = FollowAlongBookmark("story-1", "story-1-ch-1", "story-1-sc-1", "story-1-step-1", 0),
+        )
+        val (controller, content, userData) = createController(initialSession = saved)
+        content.setStoryResult("story-1", ContentLookupResult.Found(story, generation = 1L))
+        content.setStoriesForEventResult("event-1", ContentLookupResult.Found(listOf(story), generation = 1L))
+
+        controller.start()
+        content.state.value = ContentState.Ready(syntheticCorpus(), generation = 1L)
+        runCurrent()
+
+        // Cold launch suspends with offerResume = true; dismissing sets offerResume = false.
+        val initialSuspended = assertIs<FollowAlongSession.Suspended>(controller.state.value.followAlong)
+        assertTrue(initialSuspended.offerResume)
+        controller.dismissResumeOffer()
+        runCurrent()
+        assertFalse(assertIs<FollowAlongSession.Suspended>(controller.state.value.followAlong).offerResume)
+
+        // resumeOnLaunch activates story cleanly; openPlace suspends without mutating bookmark.
+        controller.resumeOnLaunch()
+        runCurrent()
+        val active = assertIs<FollowAlongSession.Active>(controller.state.value.followAlong)
+        controller.openPlace("place-a")
+        runCurrent()
+        val pausedAfterPlace = assertIs<FollowAlongSession.Suspended>(controller.state.value.followAlong)
+        assertEquals(active.state.bookmark, pausedAfterPlace.state.bookmark)
+        assertEquals(active.state.bookmark, userData.currentSession().bookmark)
+
+        // returnToStory resumes, then pickTime pauses again.
+        controller.returnToStory()
+        runCurrent()
+        assertIs<FollowAlongSession.Active>(controller.state.value.followAlong)
+        controller.pickTime(year2Ah, fromScrub = false)
+        runCurrent()
+        assertIs<FollowAlongSession.Suspended>(controller.state.value.followAlong)
+        assertEquals(active.state.bookmark, userData.currentSession().bookmark)
     }
 }

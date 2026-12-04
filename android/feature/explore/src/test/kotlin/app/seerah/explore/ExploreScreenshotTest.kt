@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runComposeUiTest
 import app.seerah.designsystem.SeerahTheme
 import app.seerah.domain.CertaintyNote
+import app.seerah.domain.FollowAlongEngine
+import app.seerah.domain.FollowAlongState
 import app.seerah.domain.TimelineAxis
 import app.seerah.map.MapScene
 import app.seerah.model.CalendarAxis
@@ -39,6 +41,9 @@ import app.seerah.model.TextKind
 import app.seerah.model.TimelinePoint
 import app.seerah.model.Visibility
 import app.seerah.session.FollowAlongSession
+import app.seerah.testing.exampleRichEventDetail
+import app.seerah.testing.exampleRichExplorationCorpus
+import app.seerah.testing.exampleRichStory
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.assertEquals
 import org.junit.Test
@@ -146,6 +151,14 @@ class ExploreScreenshotTest(
                             onOpenReaderSituation = { _, _ -> },
                             onOpenVerseDialog = {},
                         )
+
+                        Screen.StoryActive -> RenderExplore(syntheticStoryActiveState(finalStep = false), isWide)
+
+                        Screen.StoryEndOfStory -> RenderExplore(syntheticStoryActiveState(finalStep = true), isWide)
+
+                        Screen.StoryPaused -> RenderExplore(syntheticStoryPausedState(offerResume = false), isWide)
+
+                        Screen.ResumeSheet -> RenderExplore(syntheticStoryPausedState(offerResume = true), isWide)
                     }
                 }
             }
@@ -217,6 +230,10 @@ class ExploreScreenshotTest(
         EventOpened,
         SituationPlaceUnknown,
         SituationGeneralPlace,
+        StoryActive,
+        StoryEndOfStory,
+        StoryPaused,
+        ResumeSheet,
     }
 
     companion object {
@@ -324,6 +341,61 @@ class ExploreScreenshotTest(
                 canJumpPreviousEventYear = true,
                 canJumpNextEventYear = false,
                 yearSummaryData = YearChangesResolver.resolve(corpus, year3Ah),
+                scaleMeters = 50_000,
+                scaleWidthPx = 80,
+            )
+        }
+
+        private fun syntheticStoryActiveState(finalStep: Boolean): ExploreUiState {
+            val corpus = exampleRichExplorationCorpus()
+            val richStory = exampleRichStory()
+            val scene = richStory.chapters.first().scenes.first()
+            val detail = exampleRichEventDetail()
+            val step = if (finalStep) scene.steps.last() else scene.steps.first()
+            val stepState = FollowAlongEngine.start(richStory, atStepId = step.id)
+            val byId = detail.texts.associateBy { it.id }
+            val texts = step.panel.textIds.mapNotNull { byId[it] }
+            val buckets = TimelineAxis.buildBuckets(corpus.events, year1Bh, year3Ah)
+            return ExploreUiState(
+                isRestored = true,
+                corpus = corpus,
+                timelineBuckets = buckets,
+                exploreTime = year1Ah,
+                mapScene = MapScene.Empty,
+                showEventsLayer = true,
+                showPlacesLayer = true,
+                followAlong = FollowAlongSession.Active(
+                    story = richStory,
+                    state = stepState,
+                    sceneEventId = scene.eventId,
+                    step = step,
+                ),
+                activeStorySceneTitle = scene.title,
+                activeStoryChapterTitle = richStory.chapters.first().title,
+                activeStoryTexts = texts,
+                scaleMeters = 50_000,
+                scaleWidthPx = 80,
+            )
+        }
+
+        private fun syntheticStoryPausedState(offerResume: Boolean): ExploreUiState {
+            val corpus = exampleRichExplorationCorpus()
+            val richStory = exampleRichStory()
+            val started = FollowAlongEngine.start(richStory)
+            val buckets = TimelineAxis.buildBuckets(corpus.events, year1Bh, year3Ah)
+            return ExploreUiState(
+                isRestored = true,
+                corpus = corpus,
+                timelineBuckets = buckets,
+                exploreTime = year1Ah,
+                mapScene = MapScene.Empty,
+                showEventsLayer = true,
+                showPlacesLayer = true,
+                followAlong = FollowAlongSession.Suspended(
+                    story = richStory,
+                    state = FollowAlongState.Suspended(started.bookmark, offerResume = offerResume),
+                    offerResume = offerResume,
+                ),
                 scaleMeters = 50_000,
                 scaleWidthPx = 80,
             )

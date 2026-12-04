@@ -15,6 +15,9 @@ import app.seerah.userdata.ExploreFocus
 /** Named delay before committing continuous time-bar scrubbing to disk. */
 const val TIME_SCRUB_DEBOUNCE_MILLIS = 350L
 
+/** Named interval between intermediate years during a `StepTime.TimeLapse` story move. */
+const val TIME_LAPSE_STEP_DELAY_MILLIS = 650L
+
 /** Content panel item currently focused from exploration. */
 sealed interface OpenedItem {
     data class Event(val eventId: String) : OpenedItem
@@ -62,6 +65,22 @@ sealed interface MapCameraCommand {
     ) : MapCameraCommand {
         init {
             require(targets.isNotEmpty()) { "FrameTargets requires at least one target." }
+        }
+    }
+
+    /** Frames only the active [fromStationIndex]..[toStationIndex] station slice of [routeId]. */
+    data class FollowRoute(
+        val routeId: String,
+        val fromStationIndex: Int,
+        val toStationIndex: Int,
+        val shot: ShotSize,
+        override val transition: CameraTransition = CameraTransition.AUTO,
+    ) : MapCameraCommand {
+        init {
+            require(routeId.isNotBlank()) { "FollowRoute routeId must not be blank." }
+            require(fromStationIndex in 0..toStationIndex) {
+                "Invalid FollowRoute station range $fromStationIndex..$toStationIndex."
+            }
         }
     }
 }

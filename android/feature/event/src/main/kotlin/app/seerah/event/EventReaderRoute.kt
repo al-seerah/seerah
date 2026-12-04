@@ -71,6 +71,15 @@ fun EventReaderRoute(
                 onOpenEvent = onOpenEvent,
                 onRetry = viewModel::onRetry,
                 onDismissContentUpdatedNotice = viewModel::onDismissContentUpdatedNotice,
+                onPreviousStoryStep = viewModel::onPreviousStoryStep,
+                onNextStoryStep = viewModel::onNextStoryStep,
+                onReturnToStory = {
+                    viewModel.onReturnToStory()
+                    onBack()
+                },
+                onExitStory = { clearBookmark ->
+                    viewModel.onExitStory(clearBookmark)
+                },
             )
         }
 
