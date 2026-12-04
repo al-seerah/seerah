@@ -17,6 +17,7 @@ import app.seerah.model.ExplorationCorpus
 import app.seerah.model.MapTargetRef
 import app.seerah.model.ShotSize
 import app.seerah.model.StepCamera
+import app.seerah.model.StepTime
 import app.seerah.model.Story
 import app.seerah.model.TimelinePoint
 import app.seerah.session.di.SessionScope
@@ -62,9 +63,10 @@ interface SeerahSessionController {
     fun previousStep()
     fun pauseByExploring()
     fun returnToStory()
-    fun exitStory()
+    fun exitStory(clearBookmark: Boolean = false)
     fun resumeOnLaunch()
     fun dismissResumeOffer()
+    fun setReducedMotion(reduced: Boolean)
     fun setEventsLayerVisible(visible: Boolean)
     fun setPlacesLayerVisible(visible: Boolean)
     fun setShowIntroductions(visible: Boolean)
@@ -79,6 +81,7 @@ internal class DefaultSeerahSessionController internal constructor(
     private val userDataRepository: UserDataRepository,
     private val scope: CoroutineScope,
     private val timeScrubDebounceMillis: Long = TIME_SCRUB_DEBOUNCE_MILLIS,
+    private val timeLapseStepDelayMillis: Long = TIME_LAPSE_STEP_DELAY_MILLIS,
 ) : SeerahSessionController {
     @Inject
     constructor(
@@ -90,6 +93,7 @@ internal class DefaultSeerahSessionController internal constructor(
         userDataRepository = userDataRepository,
         scope = scope,
         timeScrubDebounceMillis = TIME_SCRUB_DEBOUNCE_MILLIS,
+        timeLapseStepDelayMillis = TIME_LAPSE_STEP_DELAY_MILLIS,
     )
 
     private val started = AtomicBoolean(false)
@@ -101,6 +105,8 @@ internal class DefaultSeerahSessionController internal constructor(
 
     private val actions = Channel<suspend () -> Unit>(Channel.UNLIMITED)
     private var scrubSaveJob: Job? = null
+    private var timeLapseJob: Job? = null
+    private var reducedMotion: Boolean = false
 
     override fun start() {
         if (!started.compareAndSet(false, true)) return
@@ -117,6 +123,7 @@ internal class DefaultSeerahSessionController internal constructor(
     }
 
     override fun pickTime(point: TimelinePoint, fromScrub: Boolean) = enqueue {
+        cancelTimeLapse()
         val current = _state.value
         val corpus = current.corpus ?: return@enqueue
         val (resolvedTime, usedFallback) = resolveTimeInBuckets(point, corpus, current.timelineBuckets)
@@ -155,6 +162,7 @@ internal class DefaultSeerahSessionController internal constructor(
 
     override fun openEvent(eventId: String) = enqueue {
         if (eventId.isBlank()) return@enqueue
+        cancelTimeLapse()
         val current = _state.value
         val corpus = current.corpus ?: return@enqueue
         val event = corpus.events.firstOrNull { it.id == eventId } ?: return@enqueue
@@ -196,6 +204,7 @@ internal class DefaultSeerahSessionController internal constructor(
 
     override fun openPlace(placeId: String) = enqueue {
         if (placeId.isBlank()) return@enqueue
+        cancelTimeLapse()
         val current = _state.value
         val corpus = current.corpus ?: return@enqueue
         if (corpus.places.none { it.id == placeId }) return@enqueue
@@ -233,6 +242,7 @@ internal class DefaultSeerahSessionController internal constructor(
     }
 
     override fun openYear(yearPoint: TimelinePoint) = enqueue {
+        cancelTimeLapse()
         val current = _state.value
         val corpus = current.corpus ?: return@enqueue
         val (resolvedTime, usedFallback) = resolveTimeInBuckets(yearPoint.yearOnly(), corpus, current.timelineBuckets)
@@ -356,6 +366,7 @@ internal class DefaultSeerahSessionController internal constructor(
     override fun previousStep() = stepBy { state, story -> FollowAlongEngine.previousStep(state, story) }
 
     override fun pauseByExploring() = enqueue {
+        cancelTimeLapse()
         val current = _state.value
         val corpus = current.corpus ?: return@enqueue
         val active = current.followAlong as? FollowAlongSession.Active ?: return@enqueue
@@ -399,7 +410,8 @@ internal class DefaultSeerahSessionController internal constructor(
         }
     }
 
-    override fun exitStory() = enqueue {
+    override fun exitStory(clearBookmark: Boolean) = enqueue {
+        cancelTimeLapse()
         val current = _state.value
         val corpus = current.corpus ?: return@enqueue
         val lastStepTime = when (val fa = current.followAlong) {
@@ -418,6 +430,10 @@ internal class DefaultSeerahSessionController internal constructor(
             mapSnapshot = snapshot,
             pendingStoryReplace = null,
         )
+        if (clearBookmark) {
+            cancelPendingScrubSave()
+            persistSession { it.copy(bookmark = null, time = targetTime ?: it.time) }
+        }
     }
 
     override fun resumeOnLaunch() = enqueue {
@@ -443,6 +459,10 @@ internal class DefaultSeerahSessionController internal constructor(
                 offerResume = false,
             ),
         )
+    }
+
+    override fun setReducedMotion(reduced: Boolean) = enqueue {
+        reducedMotion = reduced
     }
 
     override fun setEventsLayerVisible(visible: Boolean) = enqueue {
@@ -502,6 +522,7 @@ internal class DefaultSeerahSessionController internal constructor(
             }
 
             ContentState.NotInstalled, is ContentState.Error -> {
+                cancelTimeLapse()
                 if (_state.value.corpus != null) {
                     _state.value = LiveSessionState()
                 }
@@ -607,6 +628,7 @@ internal class DefaultSeerahSessionController internal constructor(
     }
 
     private suspend fun reconcileGenerationSwapLocked(corpus: ExplorationCorpus, generation: Long) {
+        cancelTimeLapse()
         val previous = _state.value
         val buckets = TimelineAxis.buildBuckets(
             events = corpus.events,
@@ -778,21 +800,71 @@ internal class DefaultSeerahSessionController internal constructor(
         story: Story,
         corpus: ExplorationCorpus,
     ) {
+        cancelTimeLapse()
         val target = FollowAlongEngine.resolveReturnTarget(activeState, story) ?: return
-        val snapshot = MapSnapshotBuilder.forStoryStep(corpus, target.step, target.sceneEventId)
+        val stepTime = target.step.time
+        val isAnimatedTimeLapse =
+            stepTime is StepTime.TimeLapse && !reducedMotion &&
+                stepTime.from.continuousYear < stepTime.to.continuousYear
+        val initialOverride = if (isAnimatedTimeLapse) {
+            TimelinePoint.fromContinuousYear(stepTime.from.continuousYear)
+        } else {
+            null
+        }
+        val snapshot = MapSnapshotBuilder.forStoryStep(
+            corpus = corpus,
+            step = target.step,
+            sceneEventId = target.sceneEventId,
+            overridePoint = initialOverride,
+        )
         _state.value = base.copy(
             followAlong = FollowAlongSession.Active(activeState, story, target.step, target.sceneEventId),
             highlightedTargets = snapshot.highlightedTargets,
             mapSnapshot = snapshot,
         )
         _cameraCommands.trySend(cameraCommandForStep(target.camera))
+
+        if (isAnimatedTimeLapse) {
+            val fromContinuous = stepTime.from.continuousYear
+            val toContinuous = stepTime.to.continuousYear
+            val intermediatePoints = ((fromContinuous + 1)..toContinuous).map { continuous ->
+                if (continuous == toContinuous) null else TimelinePoint.fromContinuousYear(continuous)
+            }
+            val expectedGeneration = base.contentGeneration
+            val expectedBookmark = activeState.bookmark
+            timeLapseJob = scope.launch {
+                for (overridePt in intermediatePoints) {
+                    delay(timeLapseStepDelayMillis)
+                    enqueue {
+                        val live = _state.value
+                        val liveFa = live.followAlong as? FollowAlongSession.Active ?: return@enqueue
+                        val liveCorpus = live.corpus ?: return@enqueue
+                        if (live.contentGeneration != expectedGeneration || liveFa.state.bookmark != expectedBookmark) {
+                            return@enqueue
+                        }
+                        val nextSnap = MapSnapshotBuilder.forStoryStep(
+                            corpus = liveCorpus,
+                            step = liveFa.step,
+                            sceneEventId = liveFa.sceneEventId,
+                            overridePoint = overridePt,
+                        )
+                        _state.value = live.copy(
+                            highlightedTargets = nextSnap.highlightedTargets,
+                            mapSnapshot = nextSnap,
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private fun cameraCommandForStep(camera: StepCamera): MapCameraCommand = when (camera) {
         is StepCamera.Frame -> MapCameraCommand.FrameTargets(camera.targets, camera.shot, camera.transition)
 
-        is StepCamera.Follow -> MapCameraCommand.FrameTargets(
-            targets = listOf(MapTargetRef.RouteRef(camera.routeId)),
+        is StepCamera.Follow -> MapCameraCommand.FollowRoute(
+            routeId = camera.routeId,
+            fromStationIndex = camera.fromStationIndex,
+            toStationIndex = camera.toStationIndex,
             shot = camera.shot ?: ShotSize.MEDIUM,
             transition = camera.transition,
         )
@@ -864,6 +936,11 @@ internal class DefaultSeerahSessionController internal constructor(
     private fun cancelPendingScrubSave() {
         scrubSaveJob?.cancel()
         scrubSaveJob = null
+    }
+
+    private fun cancelTimeLapse() {
+        timeLapseJob?.cancel()
+        timeLapseJob = null
     }
 
     private suspend fun persistSession(transform: (ExploreSession) -> ExploreSession) {
