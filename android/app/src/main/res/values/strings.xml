@@ -25,12 +25,6 @@
     <string name="startup_repair_message">تعذّر فتح المحتوى المثبّت على هذا الجهاز.</string>
     <string name="startup_retry_action">إعادة المحاولة</string>
 
-    <!-- Phase 2 shell and placeholders for later phases. -->
-    <string name="shell_settings_placeholder_title">الإعدادات</string>
-    <string name="shell_updates_placeholder_title">التحديثات</string>
-    <string name="shell_sources_placeholder_title">المصادر والطبعات</string>
-    <string name="shell_privacy_placeholder_title">الخصوصية</string>
-    <string name="shell_coming_soon_body">تتوفر هذه الصفحة في المراحل القادمة.</string>
+    <!-- Phase 2–5 shell notices. -->
     <string name="shell_item_removed_banner">لم يعد هذا العنصر موجوداً في التحديث الجديد للمحتوى.</string>
-    <string name="shell_back">رجوع</string>
 </resources>

@@ -30,7 +30,6 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import app.seerah.R
 import app.seerah.designsystem.SeerahInfoBanner
-import app.seerah.designsystem.SeerahScreenTopBar
 import app.seerah.designsystem.SeerahTheme
 import app.seerah.event.EventReaderRoute
 import app.seerah.event.SourceDetailRoute
@@ -51,6 +50,10 @@ import app.seerah.navigation.WIDE_PANEL_BREAKPOINT
 import app.seerah.navigation.panelPresentationMetadata
 import app.seerah.session.FollowAlongSession
 import app.seerah.session.OpenedItem
+import app.seerah.settings.PrivacyRoute
+import app.seerah.settings.SettingsRoute
+import app.seerah.settings.SourcesAndEditionsRoute
+import app.seerah.settings.UpdatesRoute
 import app.seerah.startup.StartupUiState
 
 const val TAG_PERSISTENT_MAP_HOST = "seerah_persistent_map_host"
@@ -76,6 +79,7 @@ internal data class ShellPanelSlots(
         onOpenEvent: (String) -> Unit,
         onOpenPlace: (String) -> Unit,
         onResumeStory: () -> Unit,
+        onOpenSettings: () -> Unit,
         previewControls: (@Composable (StartupUiState) -> Unit)?,
     ) -> Unit,
     val readerContent: @Composable (
@@ -93,15 +97,26 @@ internal data class ShellPanelSlots(
         onClose: () -> Unit,
     ) -> Unit,
     val textSettingsContent: @Composable (onClose: () -> Unit) -> Unit,
+    val settingsContent: @Composable (
+        onBack: () -> Unit,
+        onOpenUpdates: () -> Unit,
+        onOpenTextSettings: () -> Unit,
+        onOpenSourcesAndEditions: () -> Unit,
+        onOpenPrivacy: () -> Unit,
+    ) -> Unit = { _, _, _, _, _ -> },
+    val updatesContent: @Composable (onBack: () -> Unit) -> Unit = {},
+    val sourcesAndEditionsContent: @Composable (onBack: () -> Unit) -> Unit = {},
+    val privacyContent: @Composable (onBack: () -> Unit) -> Unit = {},
 )
 
 private fun defaultShellPanelSlots(): ShellPanelSlots = ShellPanelSlots(
-    indexContent = { readyState, onBack, onOpenEvent, onOpenPlace, onResumeStory, previewControls ->
+    indexContent = { readyState, onBack, onOpenEvent, onOpenPlace, onResumeStory, onOpenSettings, previewControls ->
         IndexRoute(
             onBack = onBack,
             onOpenEvent = onOpenEvent,
             onOpenPlace = onOpenPlace,
             onResumeStory = onResumeStory,
+            onOpenSettings = onOpenSettings,
             extraHeaderContent = previewControls?.let { controls -> { controls(readyState) } },
         )
     },
@@ -126,6 +141,18 @@ private fun defaultShellPanelSlots(): ShellPanelSlots = ShellPanelSlots(
     textSettingsContent = { onClose ->
         TextSettingsRoute(onClose = onClose)
     },
+    settingsContent = { onBack, onOpenUpdates, onOpenTextSettings, onOpenSourcesAndEditions, onOpenPrivacy ->
+        SettingsRoute(
+            onBack = onBack,
+            onOpenUpdates = onOpenUpdates,
+            onOpenTextSettings = onOpenTextSettings,
+            onOpenSourcesAndEditions = onOpenSourcesAndEditions,
+            onOpenPrivacy = onOpenPrivacy,
+        )
+    },
+    updatesContent = { onBack -> UpdatesRoute(onBack = onBack) },
+    sourcesAndEditionsContent = { onBack -> SourcesAndEditionsRoute(onBack = onBack) },
+    privacyContent = { onBack -> PrivacyRoute(onBack = onBack) },
 )
 
 /**
@@ -159,6 +186,18 @@ fun SeerahShell(
         SavedStateConfiguration { serializersModule = SeerahNavigationSerializersModule },
     )
 
+    val openUpdates: () -> Unit = {
+        if (panelBackStack.lastOrNull() != SeerahRouteKey.UpdatesKey) {
+            panelBackStack.add(SeerahRouteKey.UpdatesKey)
+        }
+    }
+
+    val openSettings: () -> Unit = {
+        if (panelBackStack.lastOrNull() != SeerahRouteKey.SettingsKey) {
+            panelBackStack.add(SeerahRouteKey.SettingsKey)
+        }
+    }
+
     SeerahShellContent(
         state = state,
         readyState = readyState,
@@ -178,6 +217,8 @@ fun SeerahShell(
                 },
                 onOpenYearPage = exploreViewModel::onOpenYear,
                 onOpenReaderSituation = openReaderSituation,
+                onOpenSettings = openSettings,
+                onOpenUpdates = openUpdates,
             )
         },
         modifier = modifier,
@@ -250,6 +291,30 @@ internal fun SeerahShellContent(
     val openTextSettings: () -> Unit = {
         if (panelBackStack.lastOrNull() != SeerahRouteKey.TextSettingsKey) {
             panelBackStack.add(SeerahRouteKey.TextSettingsKey)
+        }
+    }
+
+    val openSettings: () -> Unit = {
+        if (panelBackStack.lastOrNull() != SeerahRouteKey.SettingsKey) {
+            panelBackStack.add(SeerahRouteKey.SettingsKey)
+        }
+    }
+
+    val openUpdates: () -> Unit = {
+        if (panelBackStack.lastOrNull() != SeerahRouteKey.UpdatesKey) {
+            panelBackStack.add(SeerahRouteKey.UpdatesKey)
+        }
+    }
+
+    val openSourcesAndEditions: () -> Unit = {
+        if (panelBackStack.lastOrNull() != SeerahRouteKey.SourcesAndEditionsKey) {
+            panelBackStack.add(SeerahRouteKey.SourcesAndEditionsKey)
+        }
+    }
+
+    val openPrivacy: () -> Unit = {
+        if (panelBackStack.lastOrNull() != SeerahRouteKey.PrivacyKey) {
+            panelBackStack.add(SeerahRouteKey.PrivacyKey)
         }
     }
 
@@ -401,6 +466,7 @@ internal fun SeerahShellContent(
                                 panelBackStack.removeAll { it == SeerahRouteKey.IndexKey }
                                 callbacks.onResumeStory()
                             },
+                            openSettings,
                             previewControls,
                         )
                     }
@@ -415,37 +481,31 @@ internal fun SeerahShellContent(
                     entry<SeerahRouteKey.SettingsKey>(
                         metadata = panelPresentationMetadata(PanelPresentation.FULL_READER),
                     ) {
-                        PlaceholderPanel(
-                            title = stringResource(R.string.shell_settings_placeholder_title),
-                            onBack = popTopPanel,
+                        panelSlots.settingsContent(
+                            popTopPanel,
+                            openUpdates,
+                            openTextSettings,
+                            openSourcesAndEditions,
+                            openPrivacy,
                         )
                     }
 
                     entry<SeerahRouteKey.UpdatesKey>(
                         metadata = panelPresentationMetadata(PanelPresentation.FULL_READER),
                     ) {
-                        PlaceholderPanel(
-                            title = stringResource(R.string.shell_updates_placeholder_title),
-                            onBack = popTopPanel,
-                        )
+                        panelSlots.updatesContent(popTopPanel)
                     }
 
                     entry<SeerahRouteKey.SourcesAndEditionsKey>(
                         metadata = panelPresentationMetadata(PanelPresentation.FULL_READER),
                     ) {
-                        PlaceholderPanel(
-                            title = stringResource(R.string.shell_sources_placeholder_title),
-                            onBack = popTopPanel,
-                        )
+                        panelSlots.sourcesAndEditionsContent(popTopPanel)
                     }
 
                     entry<SeerahRouteKey.PrivacyKey>(
                         metadata = panelPresentationMetadata(PanelPresentation.FULL_READER),
                     ) {
-                        PlaceholderPanel(
-                            title = stringResource(R.string.shell_privacy_placeholder_title),
-                            onBack = popTopPanel,
-                        )
+                        panelSlots.privacyContent(popTopPanel)
                     }
 
                     entry<SeerahRouteKey.TextSettingsKey>(
@@ -467,23 +527,6 @@ private fun RemovedNoticeBanner() {
             .fillMaxWidth()
             .padding(horizontal = SeerahTheme.spacing.s6, vertical = SeerahTheme.spacing.s2),
     )
-}
-
-@Composable
-private fun PlaceholderPanel(title: String, onBack: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        SeerahScreenTopBar(
-            title = title,
-            backDescription = stringResource(R.string.shell_back),
-            onBack = onBack,
-        )
-        Text(
-            text = stringResource(R.string.shell_coming_soon_body),
-            style = SeerahTheme.typography.body,
-            color = SeerahTheme.colors.textSecondary,
-            modifier = Modifier.padding(SeerahTheme.spacing.s6),
-        )
-    }
 }
 
 private fun resolveSourceOwnerEventId(backStack: List<NavKey>, openedItem: OpenedItem?): String? {

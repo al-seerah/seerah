@@ -43,7 +43,9 @@
     <string name="map_options_legend_landmark">معلم</string>
     <string name="map_options_legend_approximate">موضع تقريبي</string>
     <string name="map_options_preserve_note">تغيير الطبقات يحفظ السنة وموضع الخريطة.</string>
+    <string name="map_options_open_settings">الإعدادات والتحديثات</string>
     <string name="map_options_done">تم</string>
+    <string name="explore_open_updates_action">التحديثات</string>
 
     <!-- Year summary, picker, and full page (Penpot Year boards). -->
     <string name="year_summary_counts">%1$s أحداث · %2$s تغيّر في الخريطة</string>

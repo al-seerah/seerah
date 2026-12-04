@@ -40,6 +40,7 @@ import app.seerah.designsystem.SeerahProgressBar
 import app.seerah.designsystem.SeerahScreenTopBar
 import app.seerah.designsystem.SeerahTextButton
 import app.seerah.designsystem.SeerahTheme
+import app.seerah.designsystem.SeerahToolbarButton
 import app.seerah.model.EventKind
 import app.seerah.ui.formatHistoricalDate
 import app.seerah.ui.toArabicIndicDigits
@@ -58,6 +59,7 @@ data class IndexCallbacks(
     val onToggleSkipPhase: (String) -> Unit,
     val onRetryProgress: () -> Unit,
     val onDismissProgressNotice: () -> Unit,
+    val onOpenSettings: (() -> Unit)? = null,
 )
 
 /**
@@ -84,6 +86,15 @@ fun IndexScreen(
             title = stringResource(R.string.index_title),
             backDescription = stringResource(R.string.index_back),
             onBack = callbacks.onBack,
+            actions = {
+                callbacks.onOpenSettings?.let { openSettings ->
+                    SeerahToolbarButton(
+                        icon = SeerahIcons.Settings,
+                        contentDescription = stringResource(R.string.index_settings_cd),
+                        onClick = openSettings,
+                    )
+                }
+            },
         )
 
         IndexTabSwitcher(
