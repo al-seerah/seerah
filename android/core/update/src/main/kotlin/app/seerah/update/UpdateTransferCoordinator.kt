@@ -52,7 +52,8 @@ internal class UpdateTransferCoordinator(
                     when {
                         pending.isEmpty() -> finish(TransferState.Complete)
 
-                        plan.paused != null -> state(TransferState.Paused(plan.paused, true))
+                        plan.paused != null ->
+                            state(TransferState.Paused(plan.paused, true, plan.pausedNeededBytes))
 
                         scheduler.pending(plan.token(config.channel)) -> {
                             runnable = plan.token(config.channel)
@@ -119,7 +120,10 @@ internal class UpdateTransferCoordinator(
         val partial = previous.partial
         val resumableEntry = pending.firstOrNull { fileName(it) == partial?.fileName && partial.mirror in it.urls }
         val onDisk = resumableEntry?.let { File(directory, fileName(it)).length().coerceAtMost(it.size) } ?: 0L
-        dispatch(previous.copy(attempt = newId(), paused = null), (pending.sumOf { it.size } - onDisk).coerceAtLeast(0))
+        dispatch(
+            previous.copy(attempt = newId(), paused = null, pausedNeededBytes = null),
+            (pending.sumOf { it.size } - onDisk).coerceAtLeast(0),
+        )
     }
 
     override suspend fun cancel(): UpdateTransferResult = cancel(null)
@@ -203,7 +207,7 @@ internal class UpdateTransferCoordinator(
                     TransferFailure.PACKAGE_REJECTED, TransferFailure.INTEGRITY ->
                         finish(TransferState.Failed(problem.failure))
 
-                    else -> pause(plan, problem.failure)
+                    else -> pause(plan, problem.failure, problem.neededBytes)
                 }
             }
         } catch (_: CheckFailed) {
@@ -265,7 +269,10 @@ internal class UpdateTransferCoordinator(
             }
             // Verifying and unpacking a large archive must not block cancel or checks. The writer
             // slot still fences this file, and the installer cleans up if cancellation stops it.
-            if (installNeeded) install(file, work.entry)
+            if (installNeeded) {
+                if (runnable == token) state(TransferState.Installing(work.entry.kind))
+                install(file, work.entry)
+            }
             lock.withLock {
                 val plan = activePlan(token) ?: return
                 file.remove()
@@ -276,12 +283,18 @@ internal class UpdateTransferCoordinator(
 
     private suspend fun install(file: File, entry: IndexEntry) {
         val failed = installer.install(file, entry.kind, entry.version) as? PackageResult.Failure ?: return
-        when (failed.reason) {
+        when (val failure = failed.reason) {
             is PackageFailure.DowngradeOrSameVersion -> if (!eligibility.installed(entry)) {
                 throw TransferProblem(TransferFailure.PACKAGE_REJECTED)
             }
 
-            is PackageFailure.InsufficientStorage, is PackageFailure.IoFailure ->
+            is PackageFailure.InsufficientStorage ->
+                throw TransferProblem(
+                    TransferFailure.STORAGE,
+                    neededBytes = failure.requiredBytes.takeIf { it > 0L },
+                )
+
+            is PackageFailure.IoFailure ->
                 throw TransferProblem(TransferFailure.STORAGE)
 
             else -> throw TransferProblem(TransferFailure.PACKAGE_REJECTED)
@@ -322,9 +335,9 @@ internal class UpdateTransferCoordinator(
     private suspend fun activePlan(token: TransferToken): TransferPlan? =
         store.data.first().transfer?.takeIf { it.token(config.channel) == token && it.paused == null }
 
-    private suspend fun pause(plan: TransferPlan, reason: TransferFailure) {
-        save(plan.copy(paused = reason))
-        state(TransferState.Paused(reason, true))
+    private suspend fun pause(plan: TransferPlan, reason: TransferFailure, neededBytes: Long? = null) {
+        save(plan.copy(paused = reason, pausedNeededBytes = neededBytes))
+        state(TransferState.Paused(reason, true, neededBytes))
     }
 
     private suspend fun finish(terminal: TransferState) {

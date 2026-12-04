@@ -20,7 +20,7 @@ internal data class PackageResponse(
     val body: InputStream,
 )
 
-internal class TransferProblem(val failure: TransferFailure) : RuntimeException()
+internal class TransferProblem(val failure: TransferFailure, val neededBytes: Long? = null) : RuntimeException()
 
 /** Downloads one signed archive at a time and leaves a complete verified file for installation. */
 internal class PackageDownloadRunner(private val availableBytes: (File) -> Long) {
@@ -41,7 +41,10 @@ internal class PackageDownloadRunner(private val availableBytes: (File) -> Long)
             val initial = file.length()
             if (initial < entry.size) {
                 if (availableBytes(requireNotNull(file.parentFile)) < entry.size - initial) {
-                    throw TransferProblem(TransferFailure.STORAGE)
+                    throw TransferProblem(
+                        TransferFailure.STORAGE,
+                        neededBytes = (entry.size - initial).coerceAtLeast(1L),
+                    )
                 }
                 try {
                     requestWithRangeRestart(source, mirror, entry, file, progress)
