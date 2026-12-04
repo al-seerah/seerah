@@ -6,6 +6,7 @@
 - `checkIfDue()` applies the daily interval and Android's data restrictions on foreground entry. `checkNow()` serves an explicit user request.
 - `startDownload(offerId)` and `resumeDownload()` are called from visible user actions. `cancelDownload()` revokes the current attempt. Android 14 and above use JobScheduler's user-initiated jobs. Android 8–13 use a foreground WorkManager worker.
 - WorkManager initializes at process startup with job IDs 42000–43999. The user-initiated job uses ID 41008. Android Startup applies this configuration in the isolated test host and in apps that include the updater. See [WorkManager initialization](https://developer.android.com/reference/androidx/work/WorkManager#initialize(android.content.Context,androidx.work.Configuration)).
+- `TransferState.Installing(kind)` surfaces active archive verification/installation before completion, and `TransferState.Paused(..., neededBytes)` carries required byte counts across process restarts for storage-full recovery UI.
 - The accepted index, authorized transfer and partial archive live in the channel-specific no-backup directory. Resume checks the approved package identities against the latest signed index. The installed slot determines whether a package still needs work after a restart.
 
 ## Verification

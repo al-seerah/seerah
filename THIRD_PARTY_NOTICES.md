@@ -50,12 +50,12 @@ Used on the host to build, sign and verify `content` and `map` packages (`tools/
 | `jsonschema` | MIT |
 | `pytest` (host test suite) | MIT |
 
-## Map rendering (spike, `:core:map` and `benchmark`)
+## Map rendering (`:core:map`, `release`, `benchmark` and spike)
 
 | Material | Used by | Licence |
 | --- | --- | --- |
-| MapLibre Native Android | Technical spike (`android/spike/`), `:core:map` (`android/core/map/`) and `benchmark` build type | BSD-2-Clause |
+| MapLibre Native Android | `:core:map` (`android/core/map/`), app shell (`release`, `debug`, `preview`, `benchmark`), and spike (`android/spike/`) | BSD-2-Clause |
 
-Neither the map build tools nor MapLibre Native ships in the `release` app build yet (`release` does not depend on `:core:map`). MapLibre Native moves to the shipped notices when `release` depends on `:core:map`.
+MapLibre Native ships in the app through `:core:map` and is credited in the in-app open-source and map notices section of `:feature:settings`. Map build tools (`tools/map/`) never ship in any APK.
 
 The Quran, hadith and narrations from classical works are not claimed as the project's own; see the [content licence](LICENSES/LicenseRef-Seerah-Content.txt).
