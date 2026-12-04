@@ -71,7 +71,9 @@ Where every document lives and what it is for. If you add a document, list it he
 | [../android/core/session/README.md](../android/core/session/README.md) | App-scoped live exploration state, restore rules, and follow-along coordination (D15). |
 | [../android/core/testing/README.md](../android/core/testing/README.md) | Shared Android fakes, dispatcher rule and synthetic startup fixtures. |
 | [../android/core/ui/README.md](../android/core/ui/README.md) | Shared Arabic-Indic digit, Hijri calendar, certainty-note, and source-citation formatters. |
+| [../android/feature/event/README.md](../android/feature/event/README.md) | Full event and situation reader, original texts, source sheets, copy/share and text size settings. |
 | [../android/feature/explore/README.md](../android/feature/explore/README.md) | Persistent explore shell, interactive timeline, year/place/event panels, and camera framing. |
+| [../android/feature/index/README.md](../android/feature/index/README.md) | Chronological phases/events index, places directory, resume card and D3 reading progress. |
 | [../android/benchmarks/README.md](../android/benchmarks/README.md) | Macrobenchmarks and Baseline Profile generation for `:app`. |
 | [../tools/design/README.md](../tools/design/README.md) | The Penpot token generator and its tests. |
 | [../android/spike/README.md](../android/spike/README.md) | The finished technical spike and how to build it. |

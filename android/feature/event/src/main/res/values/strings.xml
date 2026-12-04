@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_back">رجوع</string>
+    <string name="reader_close">إغلاق</string>
+    <string name="reader_copy_cd">نسخ النص مع المصدر</string>
+    <string name="reader_share_cd">مشاركة النص مع المصدر</string>
+    <string name="reader_text_size_cd">إعدادات حجم النص</string>
+    <string name="reader_copied_banner">تم نسخ النص مع مصدره.</string>
+    <string name="reader_loading_cd">جارٍ تحميل النصوص والمصادر</string>
+    <string name="reader_content_updated">تم تحديث هذا المحتوى.</string>
+    <string name="reader_dismiss">حسناً</string>
+    <string name="reader_retry">إعادة المحاولة</string>
+    <string name="reader_error_title">تعذّر فتح النص</string>
+    <string name="reader_error_message">حدث خطأ أثناء قراءة تفاصيل هذا الحدث من قاعدة البيانات المحلية.</string>
+    <string name="reader_not_found_title">المحتوى غير متاح</string>
+    <string name="reader_not_found_message">لم يعد هذا الحدث أو الموقف متاحاً في الإصدار الحالي من المحتوى.</string>
+
+    <!-- Original text & editorial blocks -->
+    <string name="reader_kind_quran">آية كريمة</string>
+    <string name="reader_kind_hadith">حديث نبوي</string>
+    <string name="reader_kind_athar">أثر</string>
+    <string name="reader_kind_narration">رواية سيرة</string>
+    <string name="reader_kind_editorial">تمهيد وتوضيح تحريري</string>
+    <string name="reader_excerpt_badge">مقتطف</string>
+    <string name="reader_read_full_narration">قراءة الرواية كاملة</string>
+    <string name="reader_collapse_full_narration">العودة إلى المقتطف</string>
+    <string name="reader_explanation_heading">الشرح وتوضيح المعاني</string>
+    <string name="reader_explanation_expanded">مفتوح</string>
+    <string name="reader_explanation_collapsed">مغلق</string>
+    <string name="reader_explanation_source_prefix">مرجع الشرح: %1$s</string>
+
+    <!-- Sources & citations -->
+    <string name="reader_source_verse_title">مصدر الآية</string>
+    <string name="reader_source_narration_title">مصدر الرواية</string>
+    <string name="reader_source_work_label">المرجع</string>
+    <string name="reader_source_locator_label">الموضع</string>
+    <string name="reader_source_edition_label">الطبعة</string>
+    <string name="reader_source_kind_label">نوع المصدر</string>
+    <string name="reader_source_link_label">الرابط المرجعي</string>
+    <string name="reader_source_kind_quran">القرآن الكريم</string>
+    <string name="reader_source_kind_hadith">كتب الحديث</string>
+    <string name="reader_source_kind_seerah">كتب السيرة</string>
+    <string name="reader_source_kind_atlas">أطالس ومعاجم</string>
+    <string name="reader_source_kind_shamail">كتب الشمائل</string>
+    <string name="reader_source_kind_commentary">شروح وتفاسير</string>
+    <string name="reader_source_missing">بيانات المصدر غير متوفرة حالياً.</string>
+
+    <!-- Event structure, off-map & certainty -->
+    <string name="reader_offmap_badge">خارج نطاق الخريطة</string>
+    <string name="reader_offmap_title">موضع خارج خريطة هذا الإصدار</string>
+    <string name="reader_situations_section">مواقف الحدث</string>
+    <string name="reader_situation_read">قراءة الموقف</string>
+    <string name="reader_outcome_heading">الخلاصة</string>
+    <string name="reader_related_events_section">أحداث ذات صلة</string>
+    <string name="reader_relation_cause_of">ممهد لـ</string>
+    <string name="reader_relation_result_of">نتيجة لـ</string>
+    <string name="reader_relation_continues">امتداد لـ</string>
+
+    <!-- Text settings sheet (Reading / Text settings & 200% test) -->
+    <string name="reader_text_settings_title">إعدادات النص</string>
+    <string name="reader_text_settings_sample_glyph">أ</string>
+    <string name="reader_text_settings_size_label">حجم خط القراءة</string>
+    <string name="reader_text_settings_size_small">حجم صغير</string>
+    <string name="reader_text_settings_size_medium">حجم متوسط</string>
+    <string name="reader_text_settings_size_large">حجم كبير</string>
+    <string name="reader_text_settings_size_extra_large">حجم كبير جداً</string>
+    <string name="reader_text_settings_preview_sample">هذا مثال لمعاينة حجم النص عند القراءة دون المساس بتباعد الحروف العربية.</string>
+    <string name="reader_text_settings_done">تم</string>
+</resources>

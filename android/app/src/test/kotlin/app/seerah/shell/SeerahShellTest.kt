@@ -1,7 +1,11 @@
 package app.seerah.shell
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,9 +19,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -36,6 +39,7 @@ import app.seerah.session.OpenedItem
 import app.seerah.startup.StartupUiState
 import app.seerah.testing.exampleExplorationCorpus
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -72,6 +76,7 @@ class SeerahShellTest {
                                 readyState = StartupUiState.Ready("0.0.0-example", mapAvailable = true),
                                 panelBackStack = backStack,
                                 callbacks = noopCallbacks(),
+                                panelSlots = testPanelSlots(corpus),
                                 exploreContent = { _, _, _ ->
                                     LaunchedEffect(Unit) { mapMounts++ }
                                     Text("persistent-map")
@@ -122,10 +127,12 @@ class SeerahShellTest {
     }
 
     @Test
-    fun indexPanel_isReachableAndOpensEventWithoutMap() {
+    fun indexPanel_isReachableAndOpensEventAndPlaceWithoutMap() {
         val corpus = exampleExplorationCorpus()
         val targetEvent = corpus.events.first()
+        val targetPlace = corpus.places.first()
         var openedEventId: String? = null
+        var openedPlaceId: String? = null
 
         runComposeUiTest {
             setContent {
@@ -144,7 +151,11 @@ class SeerahShellTest {
                                 ),
                                 readyState = StartupUiState.Ready("0.0.0-example", mapAvailable = false),
                                 panelBackStack = backStack,
-                                callbacks = noopCallbacks(onOpenEvent = { openedEventId = it }),
+                                callbacks = noopCallbacks(
+                                    onOpenEvent = { openedEventId = it },
+                                    onOpenPlace = { openedPlaceId = it },
+                                ),
+                                panelSlots = testPanelSlots(corpus),
                                 exploreContent = { _, _, _ -> Text("map-slot") },
                             )
                         }
@@ -154,18 +165,208 @@ class SeerahShellTest {
 
             onNodeWithTag(TAG_FULL_READER).assertIsDisplayed()
             onNodeWithTag(TAG_PERSISTENT_MAP_HOST).assert(hasHideFromAccessibility())
-            onAllNodesWithText(targetEvent.title).onFirst().performClick()
+            onNodeWithText(targetEvent.title).performClick()
             assertEquals(targetEvent.id, openedEventId)
         }
+
+        // Verify place action from Index pops IndexKey and notifies onOpenPlace.
+        runComposeUiTest {
+            setContent {
+                RightToLeft {
+                    SeerahTheme {
+                        Box(Modifier.size(430.dp, 800.dp)) {
+                            val backStack = rememberNavBackStack(
+                                SavedStateConfiguration { serializersModule = SeerahNavigationSerializersModule },
+                                SeerahRouteKey.IndexKey,
+                            )
+                            SeerahShellContent(
+                                state = ExploreUiState(
+                                    isRestored = true,
+                                    corpus = corpus,
+                                    exploreTime = targetEvent.date.timelinePointOrNull,
+                                ),
+                                readyState = StartupUiState.Ready("0.0.0-example", mapAvailable = false),
+                                panelBackStack = backStack,
+                                callbacks = noopCallbacks(
+                                    onOpenEvent = { openedEventId = it },
+                                    onOpenPlace = { openedPlaceId = it },
+                                ),
+                                panelSlots = testPanelSlots(corpus),
+                                exploreContent = { _, _, _ -> Text("map-slot") },
+                            )
+                        }
+                    }
+                }
+            }
+
+            onNodeWithText(targetPlace.id).performClick()
+            assertEquals(targetPlace.id, openedPlaceId)
+        }
     }
+
+    @Test
+    fun readerSourceAndTextSettings_pushAndPopWithoutClosingUnderlyingEventSheet() {
+        val corpus = exampleExplorationCorpus()
+        val firstEvent = corpus.events.first()
+        var closePanelCount = 0
+        var resolvedSourceOwner: String? = null
+
+        runComposeUiTest {
+            setContent {
+                RightToLeft {
+                    SeerahTheme {
+                        Box(Modifier.size(430.dp, 800.dp)) {
+                            val backStack = rememberNavBackStack(
+                                SavedStateConfiguration { serializersModule = SeerahNavigationSerializersModule },
+                                SeerahRouteKey.EventKey(firstEvent.id),
+                                SeerahRouteKey.EventReaderKey(firstEvent.id),
+                            )
+                            SeerahShellContent(
+                                state = ExploreUiState(
+                                    isRestored = true,
+                                    corpus = corpus,
+                                    openedItem = OpenedItem.Event(firstEvent.id),
+                                ),
+                                readyState = StartupUiState.Ready("0.0.0-example", mapAvailable = true),
+                                panelBackStack = backStack,
+                                callbacks = noopCallbacks(onClosePanel = { closePanelCount++ }),
+                                panelSlots = testPanelSlots(
+                                    corpus = corpus,
+                                    onSourceShown = { owner, _ -> resolvedSourceOwner = owner },
+                                ),
+                                exploreContent = { _, _, _ -> Text("map-slot") },
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Reader is full-screen on phone and hides map from TalkBack.
+            onNodeWithTag(TAG_FULL_READER).assertIsDisplayed()
+            onNodeWithTag(TAG_PERSISTENT_MAP_HOST).assert(hasHideFromAccessibility())
+
+            // Opening SourceKey pushes SHEET and preserves owning EventReaderKey eventId.
+            onNodeWithText("open-source").performClick()
+            waitForIdle()
+            onNodeWithTag(TAG_BOTTOM_SHEET).assertIsDisplayed()
+            assertEquals(firstEvent.id, resolvedSourceOwner)
+
+            // Closing SourceKey pops back to EventReaderKey without closing explore EventKey.
+            onNodeWithText("close-source").performClick()
+            waitForIdle()
+            onNodeWithTag(TAG_FULL_READER).assertIsDisplayed()
+            assertEquals(0, closePanelCount)
+
+            // Opening and closing TextSettingsKey pops cleanly back to EventReaderKey.
+            onNodeWithText("open-text-settings").performClick()
+            waitForIdle()
+            onNodeWithTag(TAG_BOTTOM_SHEET).assertIsDisplayed()
+            onNodeWithText("close-text-settings").performClick()
+            waitForIdle()
+            onNodeWithTag(TAG_FULL_READER).assertIsDisplayed()
+            assertEquals(0, closePanelCount)
+
+            // Closing EventReaderKey returns to underlying EventKey sheet without calling onClosePanel.
+            onNodeWithText("close-reader").performClick()
+            waitForIdle()
+            onNodeWithTag(TAG_BOTTOM_SHEET).assertIsDisplayed()
+            assertEquals(0, closePanelCount)
+            assertFalse(firstEvent.id.isEmpty())
+        }
+    }
+
+    @Test
+    fun systemBack_closesSingleEntryPanelBeforeExitingShell() {
+        val corpus = exampleExplorationCorpus()
+        val firstEvent = corpus.events.first()
+        var closePanelCount = 0
+        var dispatcher: OnBackPressedDispatcher? = null
+
+        runComposeUiTest {
+            setContent {
+                dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+                RightToLeft {
+                    SeerahTheme {
+                        Box(Modifier.size(430.dp, 800.dp)) {
+                            val backStack = rememberNavBackStack(
+                                SavedStateConfiguration { serializersModule = SeerahNavigationSerializersModule },
+                                SeerahRouteKey.EventKey(firstEvent.id),
+                            )
+                            SeerahShellContent(
+                                state = ExploreUiState(
+                                    isRestored = true,
+                                    corpus = corpus,
+                                    openedItem = OpenedItem.Event(firstEvent.id),
+                                ),
+                                readyState = StartupUiState.Ready("0.0.0-example", mapAvailable = true),
+                                panelBackStack = backStack,
+                                callbacks = noopCallbacks(onClosePanel = { closePanelCount++ }),
+                                panelSlots = testPanelSlots(corpus),
+                                exploreContent = { _, _, _ -> Text("map-slot") },
+                            )
+                        }
+                    }
+                }
+            }
+
+            onNodeWithTag(TAG_BOTTOM_SHEET).assertIsDisplayed()
+            runOnUiThread { dispatcher!!.onBackPressed() }
+            waitForIdle()
+
+            onNodeWithTag(TAG_BOTTOM_SHEET).assertDoesNotExist()
+            assertEquals(1, closePanelCount)
+        }
+    }
+
+    private fun testPanelSlots(
+        corpus: app.seerah.model.ExplorationCorpus,
+        onSourceShown: (String?, String) -> Unit = { _, _ -> },
+    ): ShellPanelSlots = ShellPanelSlots(
+        indexContent = { _, _, onOpenEvent, onOpenPlace, _, _ ->
+            Column {
+                corpus.events.forEach { ev ->
+                    Button(onClick = { onOpenEvent(ev.id) }) { Text(ev.title) }
+                }
+                corpus.places.forEach { pl ->
+                    Button(onClick = { onOpenPlace(pl.id) }) { Text(pl.id) }
+                }
+            }
+        },
+        readerContent = { eventId, _, onBack, onOpenSource, onOpenTextSettings, _, _ ->
+            Column {
+                Text("reader:$eventId")
+                Button(onClick = { onOpenSource("example-text-1") }) { Text("open-source") }
+                Button(onClick = onOpenTextSettings) { Text("open-text-settings") }
+                Button(onClick = onBack) { Text("close-reader") }
+            }
+        },
+        sourceDetailContent = { eventId, textId, onClose ->
+            LaunchedEffect(eventId, textId) { onSourceShown(eventId, textId) }
+            Column {
+                Text("source:${eventId.orEmpty()}:$textId")
+                Button(onClick = onClose) { Text("close-source") }
+            }
+        },
+        textSettingsContent = { onClose ->
+            Column {
+                Text("text-settings")
+                Button(onClick = onClose) { Text("close-text-settings") }
+            }
+        },
+    )
 
     private fun hasHideFromAccessibility(): SemanticsMatcher = SemanticsMatcher("hideFromAccessibility") { node ->
         SemanticsProperties.HideFromAccessibility in node.config
     }
 
-    private fun noopCallbacks(onOpenEvent: (String) -> Unit = {}) = ShellCallbacks(
+    private fun noopCallbacks(
+        onOpenEvent: (String) -> Unit = {},
+        onOpenPlace: (String) -> Unit = {},
+        onClosePanel: () -> Unit = {},
+    ) = ShellCallbacks(
         onOpenEvent = onOpenEvent,
-        onClosePanel = {},
+        onOpenPlace = onOpenPlace,
+        onClosePanel = onClosePanel,
         onPickTime = { _, _ -> },
         onStartStory = {},
         onExploreSituations = {},

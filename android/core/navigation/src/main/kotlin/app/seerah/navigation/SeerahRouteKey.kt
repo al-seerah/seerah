@@ -24,6 +24,13 @@ sealed interface SeerahRouteKey : NavKey {
     }
 
     @Serializable
+    data class EventReaderKey(val eventId: String) : SeerahRouteKey {
+        init {
+            require(eventId.isNotBlank()) { "EventReaderKey eventId must not be blank." }
+        }
+    }
+
+    @Serializable
     data class SituationKey(val eventId: String, val situationId: String) : SeerahRouteKey {
         init {
             require(eventId.isNotBlank()) { "SituationKey eventId must not be blank." }
@@ -69,6 +76,7 @@ val SeerahNavigationSerializersModule = SerializersModule {
     polymorphic(NavKey::class) {
         subclass(SeerahRouteKey.IndexKey::class)
         subclass(SeerahRouteKey.EventKey::class)
+        subclass(SeerahRouteKey.EventReaderKey::class)
         subclass(SeerahRouteKey.SituationKey::class)
         subclass(SeerahRouteKey.PlaceKey::class)
         subclass(SeerahRouteKey.SourceKey::class)
@@ -82,6 +90,7 @@ val SeerahNavigationSerializersModule = SerializersModule {
     polymorphic(SeerahRouteKey::class) {
         subclass(SeerahRouteKey.IndexKey::class)
         subclass(SeerahRouteKey.EventKey::class)
+        subclass(SeerahRouteKey.EventReaderKey::class)
         subclass(SeerahRouteKey.SituationKey::class)
         subclass(SeerahRouteKey.PlaceKey::class)
         subclass(SeerahRouteKey.SourceKey::class)
