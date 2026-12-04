@@ -25,6 +25,18 @@ class UpdateConfigModuleTest {
     }
 
     @Test
+    fun theApplicationId_carriesTestSuffixOnlyInDebugBuildType() {
+        if (BuildConfig.DEBUG) {
+            assertEquals("app.seerah.test", BuildConfig.APPLICATION_ID)
+        } else {
+            assertTrue(
+                BuildConfig.APPLICATION_ID == "app.seerah" || BuildConfig.APPLICATION_ID == "app.seerah.benchmark",
+                BuildConfig.APPLICATION_ID,
+            )
+        }
+    }
+
+    @Test
     fun theIndexDirectory_isHttpsAndEndsWithASlash() {
         val url = UpdateConfigModule.provideUpdateConfig().indexBaseUrl
 

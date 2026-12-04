@@ -155,8 +155,10 @@ class TransferTest {
         harness.installFailure = PackageFailure.InsufficientStorage(10, 1)
         assertEquals(UpdateTransferResult.Started, harness.start())
         harness.run(PackageSource { _, _, consume -> consume(body(200, harness.archive)) })
-        assertEquals(TransferState.Paused(TransferFailure.STORAGE, true), harness.state())
+        assertEquals(TransferState.Paused(TransferFailure.STORAGE, true, neededBytes = 10L), harness.state())
         assertContentEquals(harness.archive, harness.partial().readBytes())
+        harness.open()
+        assertEquals(TransferState.Paused(TransferFailure.STORAGE, true, neededBytes = 10L), harness.state())
         harness.installFailure = null
         assertEquals(UpdateTransferResult.Started, harness.coordinator.resume())
         harness.run(PackageSource { _, _, _ -> error("already downloaded") })
@@ -309,6 +311,33 @@ class TransferTest {
         assertTrue(retried.isCompleted)
         assertEquals(TransferState.Complete, harness.state())
         assertEquals(1, harness.installs)
+    }
+
+    @Test
+    fun installationEmitsInstallingStateAndDownloadSpacePrecheckCarriesNeededBytes() = runTest {
+        val harness = TransferHarness(backgroundScope, files.newFolder())
+        val enteredInstall = CompletableDeferred<Unit>()
+        val releaseInstall = CompletableDeferred<Unit>()
+        harness.installGate = {
+            enteredInstall.complete(Unit)
+            releaseInstall.await()
+        }
+        assertEquals(UpdateTransferResult.Started, harness.start())
+        val job = launch { harness.run(PackageSource { _, _, consume -> consume(body(200, harness.archive)) }) }
+        enteredInstall.await()
+        assertEquals(TransferState.Installing(PackageKind.CONTENT), harness.state())
+        releaseInstall.complete(Unit)
+        job.join()
+        assertEquals(TransferState.Complete, harness.state())
+
+        val lowSpaceDir = files.newFolder()
+        val entry = entry(harness.archive, MIRROR_ONE)
+        val runner = PackageDownloadRunner { 2L }
+        val error = assertFailsWith<TransferProblem> {
+            runner.download(entry, File(lowSpaceDir, "low"), PackageSource { _, _, _ -> }, null, {}, {})
+        }
+        assertEquals(TransferFailure.STORAGE, error.failure)
+        assertEquals(harness.archive.size.toLong(), error.neededBytes)
     }
 }
 

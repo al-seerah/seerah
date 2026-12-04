@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.seerah.settings.FirstLaunchRoute
 import app.seerah.shell.SeerahShell
 
 /** Connects [StartupViewModel] to [StartupScreen] and transitions to [SeerahShell] once ready. */
@@ -25,6 +26,11 @@ fun StartupRoute(
                 readyState = ready,
                 previewControls = previewControls,
             )
+        },
+        firstLaunchContent = if (previewControls == null) {
+            { FirstLaunchRoute() }
+        } else {
+            null
         },
     )
 }

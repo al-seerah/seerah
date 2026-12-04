@@ -48,6 +48,7 @@ android {
             matchingFallbacks += "debug"
         }
         debug {
+            applicationIdSuffix = ".test"
             buildConfigField("String", "UPDATE_INDEX_URL", "\"$testUpdateIndexUrl\"")
             buildConfigField("String", "UPDATE_CHANNEL", "\"TEST\"")
         }
@@ -102,6 +103,7 @@ dependencies {
     implementation(project(":feature:explore"))
     implementation(project(":feature:index"))
     implementation(project(":feature:event"))
+    implementation(project(":feature:settings"))
     for (signedType in listOf("debug", "release", "benchmark")) {
         add("${signedType}Implementation", project(":core:update"))
         // Hilt's generated component names OkHttpClient, which :core:update's providers return.

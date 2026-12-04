@@ -24,6 +24,7 @@ android/
   feature/event/   :feature:event, full event and situation reader, original texts, source sheets, copy/share and text size settings (see its README)
   feature/explore/ :feature:explore, persistent map shell, interactive timeline, year/place/event panels (see its README)
   feature/index/   :feature:index, phases and events chronological index, resume card, places directory and reading progress (see its README)
+  feature/settings/ :feature:settings, settings, package updates, sources and editions, privacy notice and D1/D12 first-launch download flow (see its README)
   spike/         the finished technical spike, a separate build (reference only)
 ```
 
@@ -54,6 +55,7 @@ Run from `android/`:
 ./gradlew :feature:explore:verifyRoborazziDebug # verify the explore shell and panels screenshots
 ./gradlew :feature:index:verifyRoborazziDebug   # verify the phases, places and progress index screenshots
 ./gradlew :feature:event:verifyRoborazziDebug   # verify the reader, source and text-settings screenshots
+./gradlew :feature:settings:verifyRoborazziDebug # verify the settings, updates, sources, privacy and onboarding screenshots
 ./gradlew :app:verifyRoborazziDebug :app:verifyRoborazziPreview # verify startup and preview screens
 ./gradlew :benchmarks:assembleBenchmarkRelease # verify the Macrobenchmark and Baseline Profile module
 ./gradlew buildHealth          # unused or wrongly declared dependencies
@@ -61,6 +63,7 @@ Run from `android/`:
 python3 ../tools/android/check_page_alignment.py app/build/outputs/apk/release/app-release.apk
 python3 ../tools/android/check_no_trial_code.py app/build/outputs/apk/release/app-release.apk
 python3 ../tools/android/check_no_content_preview.py app/build/outputs/apk/release/app-release.apk
+python3 ../tools/android/check_release_channel.py app/build/outputs/apk/release/app-release.apk
 python3 ../tools/android/check_trusted_keys.py --source-dir .. --apk app/build/outputs/apk/release/app-release.apk
 python3 -m unittest discover -s ../tools/android/tests   # the release guards' own tests
 ./gradlew assembleBenchmark    # the benchmark APK, for measuring on devices
@@ -71,14 +74,14 @@ python3 -m unittest discover -s ../tools/android/tests   # the release guards' o
 
 | Build type | Used for |
 | --- | --- |
-| `debug` | Development: LeakCanary, no shrinking. Reads signed updates from the `test` channel (`https://seerah-updates.pages.dev/v1/test/`). |
+| `debug` | Development & test-channel verification (`app.seerah.test`, uploaded as `seerah-app-test` in CI): LeakCanary, no shrinking. Reads signed updates from the `test` channel (`https://seerah-updates.pages.dev/v1/test/`). |
 | `release` | The shipped app: R8-shrunk, debug-signed until the beta. Reads the `stable` channel (`https://seerah-updates.pages.dev/v1/stable/`). Contains no map-trial code (`tools/android/check_no_trial_code.py` fails when its manifest names an `app.seerah.trial` component, ADR 0007 decision 10) and no RFC 8032 / test trusted package keys (`tools/android/check_trusted_keys.py` inspects both source resources and the release APK). |
 | `benchmark` | Release-like build for measuring on devices (`:app:assembleBenchmark`, application ID `app.seerah.benchmark`). Never published. Reads the `stable` channel, like `release`. Runs on its own `TrialApplication` and hosts `TrialActivity` exclusively; its unit tests run with `check` (`:app:testBenchmarkUnitTest`). |
 | `preview` | Local content authoring (`:app:assemblePreview`, `app.seerah.preview`). Debug-signed and debuggable, with no shrinking, update channel or artifact upload. |
 
 The update index URL and channel are `BuildConfig` fields set per build type in `app/build.gradle.kts`, so they are fixed at compile time. Signed build types supply those fields. The `preview` build omits the updater and both fields. No runtime setting and no Gradle property can change them. The `benchmark` manifest removes `:core:update`'s WorkManager start-up initializer, so the map trial's measurements are unchanged. The `.test` application ID suffix and a separate CI artifact for the test build come in a later phase.
 
-CI (`.github/workflows/android.yml`) runs all of these on every push and pull request that touches `android/` (except the spike), verifies the design system and app screenshots and tests token generation, runs the release guards and their tests, checks all four APKs for content test keys, checks preview isolation with `check_no_content_preview.py`, checks 16 KB page alignment on the release and benchmark APKs, and attaches the release APK to the run as `seerah-app` and the benchmark APK as `seerah-app-benchmark`.
+CI (`.github/workflows/android.yml`) runs all of these on every push and pull request that touches `android/` (except the spike), verifies the design system and app screenshots and tests token generation, runs the release guards and their tests, checks all four APKs for content test keys, checks preview isolation with `check_no_content_preview.py`, checks release/benchmark/test update-channel isolation with `check_release_channel.py`, checks 16 KB page alignment on the release and benchmark APKs, and attaches the release APK as `seerah-app`, the `test` build (`app.seerah.test`) as `seerah-app-test`, and the benchmark APK as `seerah-app-benchmark`.
 
 The preview guard reads packaged resource names and DEX. For standard release and benchmark APK paths it also verifies the keep rules in `app/build/outputs/mapping/<variant>/configuration.txt`. Use `--r8-configuration` with the matching configuration file when checking a copied or renamed minified APK.
 
@@ -156,7 +159,7 @@ A single activity, laid out right to left whatever the device language, that sho
 
   | Content | Map | Shown |
   | --- | --- | --- |
-  | Not installed | Any | "No content installed" (interim screen) |
+  | Not installed | Any | Guided D1/D12 first-launch setup (`FirstLaunchRoute`: Welcome -> `checkNow()` -> combined content+map download -> verifying/install) in signed builds; local reload screen in `preview` |
   | Loading | Any | Loading |
   | Ready | Ready | `SeerahShell` hosting one persistent `ExploreRoute` (`:feature:explore`) with live map layers, Arabic labels, interactive bottom timeline, guided follow-along mode (`StoryStepPanel`, `StoryPausedBanner`, cold-start `ResumeStorySheet`, `Follow` routes/movements/time-lapse), and adaptive Navigation 3 panels (bottom sheets, compact full reader with docked `ReaderStoryBar` hiding map from accessibility, or `430.dp` tablet side pane) |
   | Ready | Not installed or broken | `SeerahShell` with a non-blocking "map not available" banner, chronological time browsing, guided follow-along reading and bookmark resume, and full `:feature:index` + `:feature:event` reading panels |

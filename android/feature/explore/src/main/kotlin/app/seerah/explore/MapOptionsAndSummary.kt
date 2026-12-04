@@ -61,6 +61,7 @@ fun MapOptionsSheet(
     onSetShowIntroductions: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     val colors = SeerahTheme.colors
     val spacing = SeerahTheme.spacing
@@ -146,6 +147,16 @@ fun MapOptionsSheet(
                         style = typography.supporting,
                         color = colors.textSecondary,
                     )
+                    if (onOpenSettings != null) {
+                        SeerahListRow(
+                            title = stringResource(R.string.map_options_open_settings),
+                            leadingIcon = SeerahIcons.Settings,
+                            onClick = {
+                                onDismiss()
+                                onOpenSettings()
+                            },
+                        )
+                    }
                     SeerahPrimaryButton(
                         label = stringResource(R.string.map_options_done),
                         onClick = onDismiss,

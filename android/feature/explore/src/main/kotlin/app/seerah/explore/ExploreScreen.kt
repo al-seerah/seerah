@@ -101,6 +101,8 @@ data class ExploreCallbacks(
     val onRetryUserData: () -> Unit,
     val onContinueWithoutSavedSession: () -> Unit,
     val onViewportPaddingChange: (MapViewportPadding) -> Unit,
+    val onOpenSettings: (() -> Unit)? = null,
+    val onOpenUpdates: (() -> Unit)? = null,
 )
 
 /**
@@ -189,7 +191,16 @@ fun ExploreScreen(
                     verticalArrangement = Arrangement.spacedBy(spacing.s2),
                 ) {
                     if (state.isMapUnavailable) {
-                        SeerahInfoBanner(message = stringResource(R.string.explore_map_unavailable_banner))
+                        val openUpdates = callbacks.onOpenUpdates
+                        if (openUpdates != null) {
+                            SeerahLayerHiddenBanner(
+                                message = stringResource(R.string.explore_map_unavailable_banner),
+                                actionLabel = stringResource(R.string.explore_open_updates_action),
+                                onAction = openUpdates,
+                            )
+                        } else {
+                            SeerahInfoBanner(message = stringResource(R.string.explore_map_unavailable_banner))
+                        }
                     }
                     if (state.userDataNotice != null) {
                         SeerahLayerHiddenBanner(
@@ -408,6 +419,7 @@ fun ExploreScreen(
                 onSetShowIntroductions = callbacks.onSetShowIntroductions,
                 onDismiss = { callbacks.onOpenMapOptions(false) },
                 modifier = Modifier.align(Alignment.BottomCenter),
+                onOpenSettings = callbacks.onOpenSettings,
             )
         }
 

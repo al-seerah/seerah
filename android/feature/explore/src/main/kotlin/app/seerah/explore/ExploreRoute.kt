@@ -33,6 +33,8 @@ fun ExploreRoute(
     onOpenYearPage: (TimelinePoint) -> Unit,
     onOpenReaderSituation: (String, String?) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSettings: (() -> Unit)? = null,
+    onOpenUpdates: (() -> Unit)? = null,
     viewModel: ExploreViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -124,6 +126,8 @@ fun ExploreRoute(
             onRetryUserData = viewModel::onRetryUserData,
             onContinueWithoutSavedSession = viewModel::onContinueWithoutSavedSession,
             onViewportPaddingChange = viewModel::onViewportPaddingChange,
+            onOpenSettings = onOpenSettings,
+            onOpenUpdates = onOpenUpdates,
         )
     }
 

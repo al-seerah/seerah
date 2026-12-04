@@ -15,11 +15,12 @@ fun IndexRoute(
     onOpenPlace: (String) -> Unit,
     onResumeStory: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSettings: (() -> Unit)? = null,
     extraHeaderContent: (@Composable () -> Unit)? = null,
     viewModel: IndexViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val callbacks = remember(viewModel, onBack, onOpenEvent, onOpenPlace, onResumeStory) {
+    val callbacks = remember(viewModel, onBack, onOpenEvent, onOpenPlace, onResumeStory, onOpenSettings) {
         IndexCallbacks(
             onBack = onBack,
             onSelectTab = viewModel::onSelectTab,
@@ -29,6 +30,7 @@ fun IndexRoute(
             onToggleSkipPhase = viewModel::onToggleSkipPhase,
             onRetryProgress = viewModel::onRetryProgress,
             onDismissProgressNotice = viewModel::onDismissProgressNotice,
+            onOpenSettings = onOpenSettings,
         )
     }
     IndexScreen(

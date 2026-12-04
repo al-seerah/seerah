@@ -47,37 +47,52 @@ fun StartupScreen(
     previewControls: (@Composable (StartupUiState) -> Unit)? = null,
     onRetry: (() -> Unit)? = null,
     readyContent: (@Composable (StartupUiState.Ready) -> Unit)? = null,
+    firstLaunchContent: (@Composable () -> Unit)? = null,
 ) {
-    if (state is StartupUiState.Ready && readyContent != null) {
-        Box(modifier = modifier.fillMaxSize()) {
-            readyContent(state)
-        }
-        return
-    }
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(SeerahTheme.colors.surfacePage)
-            .safeDrawingPadding(),
-        contentAlignment = Alignment.Center,
-    ) {
-        when (state) {
-            StartupUiState.Loading -> LoadingContent()
-
-            StartupUiState.ContentNotInstalled -> MessageContent(
-                title = stringResource(R.string.startup_no_content_title),
-                message = if (previewControls == null) stringResource(R.string.startup_no_content_message) else null,
-                icon = SeerahIcons.Book,
-            ) {
-                previewControls?.invoke(state)
+    when {
+        state is StartupUiState.Ready && readyContent != null -> {
+            Box(modifier = modifier.fillMaxSize()) {
+                readyContent(state)
             }
+        }
 
-            is StartupUiState.Ready -> ReadyContent(state) { previewControls?.invoke(state) }
+        state is StartupUiState.ContentNotInstalled && previewControls == null && firstLaunchContent != null -> {
+            Box(modifier = modifier.fillMaxSize()) {
+                firstLaunchContent()
+            }
+        }
 
-            is StartupUiState.Failed -> FailureContent(
-                failure = state.failure,
-                onRetry = onRetry,
-            ) { previewControls?.invoke(state) }
+        else -> {
+            Box(
+                modifier = modifier
+                    .fillMaxSize()
+                    .background(SeerahTheme.colors.surfacePage)
+                    .safeDrawingPadding(),
+                contentAlignment = Alignment.Center,
+            ) {
+                when (state) {
+                    StartupUiState.Loading -> LoadingContent()
+
+                    StartupUiState.ContentNotInstalled -> MessageContent(
+                        title = stringResource(R.string.startup_no_content_title),
+                        message = if (previewControls == null) {
+                            stringResource(R.string.startup_no_content_message)
+                        } else {
+                            null
+                        },
+                        icon = SeerahIcons.Book,
+                    ) {
+                        previewControls?.invoke(state)
+                    }
+
+                    is StartupUiState.Ready -> ReadyContent(state) { previewControls?.invoke(state) }
+
+                    is StartupUiState.Failed -> FailureContent(
+                        failure = state.failure,
+                        onRetry = onRetry,
+                    ) { previewControls?.invoke(state) }
+                }
+            }
         }
     }
 }

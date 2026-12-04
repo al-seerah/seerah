@@ -343,9 +343,10 @@ class SeerahShellTest {
                                     onResumeStory = { resumeCalls++ },
                                 ),
                                 panelSlots = ShellPanelSlots(
-                                    indexContent = { _, _, onOpenEvent, _, onResumeStory, _ ->
+                                    indexContent = { _, _, onOpenEvent, _, onResumeStory, onOpenSettings, _ ->
                                         Column {
                                             Button(onClick = onResumeStory) { Text("resume-story") }
+                                            Button(onClick = onOpenSettings) { Text("open-settings") }
                                             Button(onClick = { onOpenEvent(firstEvent.id) }) { Text(firstEvent.title) }
                                         }
                                     },
@@ -370,11 +371,99 @@ class SeerahShellTest {
         }
     }
 
+    @Test
+    fun indexToSettingsAndSubPanels_navigateAndPopCleanly() {
+        val corpus = exampleExplorationCorpus()
+
+        runComposeUiTest {
+            setContent {
+                RightToLeft {
+                    SeerahTheme {
+                        Box(Modifier.size(430.dp, 800.dp)) {
+                            val backStack = rememberNavBackStack(
+                                SavedStateConfiguration { serializersModule = SeerahNavigationSerializersModule },
+                                SeerahRouteKey.IndexKey,
+                            )
+                            SeerahShellContent(
+                                state = ExploreUiState(isRestored = true, corpus = corpus),
+                                readyState = StartupUiState.Ready("0.0.0-example", mapAvailable = true),
+                                panelBackStack = backStack,
+                                callbacks = noopCallbacks(),
+                                panelSlots = ShellPanelSlots(
+                                    indexContent = { _, _, _, _, _, onOpenSettings, _ ->
+                                        Button(onClick = onOpenSettings) { Text("open-settings") }
+                                    },
+                                    readerContent = { _, _, _, _, _, _, _ -> Text("reader") },
+                                    sourceDetailContent = { _, _, _ -> Text("source") },
+                                    textSettingsContent = { onClose ->
+                                        Button(onClick = onClose) { Text("close-text-settings") }
+                                    },
+                                    settingsContent = {
+                                            onBack,
+                                            onOpenUpdates,
+                                            onOpenTextSettings,
+                                            onOpenSources,
+                                            onOpenPrivacy,
+                                        ->
+                                        Column {
+                                            Text("settings-root")
+                                            Button(onClick = onOpenUpdates) { Text("go-updates") }
+                                            Button(onClick = onOpenSources) { Text("go-sources") }
+                                            Button(onClick = onOpenPrivacy) { Text("go-privacy") }
+                                            Button(onClick = onOpenTextSettings) { Text("go-text-settings") }
+                                            Button(onClick = onBack) { Text("back-settings") }
+                                        }
+                                    },
+                                    updatesContent = { onBack ->
+                                        Button(onClick = onBack) { Text("updates-screen") }
+                                    },
+                                    sourcesAndEditionsContent = { onBack ->
+                                        Button(onClick = onBack) { Text("sources-screen") }
+                                    },
+                                    privacyContent = { onBack ->
+                                        Button(onClick = onBack) { Text("privacy-screen") }
+                                    },
+                                ),
+                                exploreContent = { _, _, _ -> Text("map-slot") },
+                            )
+                        }
+                    }
+                }
+            }
+
+            onNodeWithText("open-settings").performClick()
+            waitForIdle()
+            onNodeWithText("settings-root").assertIsDisplayed()
+
+            onNodeWithText("go-updates").performClick()
+            waitForIdle()
+            onNodeWithText("updates-screen").performClick()
+            waitForIdle()
+            onNodeWithText("settings-root").assertIsDisplayed()
+
+            onNodeWithText("go-sources").performClick()
+            waitForIdle()
+            onNodeWithText("sources-screen").performClick()
+            waitForIdle()
+
+            onNodeWithText("go-privacy").performClick()
+            waitForIdle()
+            onNodeWithText("privacy-screen").performClick()
+            waitForIdle()
+
+            onNodeWithText("go-text-settings").performClick()
+            waitForIdle()
+            onNodeWithText("close-text-settings").performClick()
+            waitForIdle()
+            onNodeWithText("settings-root").assertIsDisplayed()
+        }
+    }
+
     private fun testPanelSlots(
         corpus: app.seerah.model.ExplorationCorpus,
         onSourceShown: (String?, String) -> Unit = { _, _ -> },
     ): ShellPanelSlots = ShellPanelSlots(
-        indexContent = { _, _, onOpenEvent, onOpenPlace, _, _ ->
+        indexContent = { _, _, onOpenEvent, onOpenPlace, _, _, _ ->
             Column {
                 corpus.events.forEach { ev ->
                     Button(onClick = { onOpenEvent(ev.id) }) { Text(ev.title) }

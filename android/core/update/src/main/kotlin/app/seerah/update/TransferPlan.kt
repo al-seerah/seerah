@@ -12,6 +12,7 @@ internal data class TransferPlan(
     val totalBytes: Long,
     val partial: TransferPartial? = null,
     val paused: TransferFailure? = null,
+    val pausedNeededBytes: Long? = null,
 ) {
     fun token(channel: UpdateChannel): TransferToken = TransferToken(channel, id, attempt)
 }

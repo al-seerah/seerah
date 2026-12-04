@@ -2,6 +2,7 @@
 <resources>
     <string name="index_title">الفهرس</string>
     <string name="index_back">رجوع</string>
+    <string name="index_settings_cd">الإعدادات</string>
     <string name="index_tab_phases">المراحل والأحداث</string>
     <string name="index_tab_places">الأماكن</string>
     <string name="index_empty">لا توجد عناصر متاحة حالياً.</string>

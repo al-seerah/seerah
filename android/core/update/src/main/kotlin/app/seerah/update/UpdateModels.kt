@@ -95,11 +95,15 @@ sealed interface TransferState {
     /** Android has accepted a transfer and will start it when ready. */
     data class Queued(val totalBytes: Long) : TransferState
 
-    /** A package is downloading or installing. */
+    /** A package is downloading. */
     data class Running(val transferredBytes: Long, val totalBytes: Long) : TransferState
 
+    /** A downloaded, verified archive is currently unpacking and installing. */
+    data class Installing(val kind: PackageKind) : TransferState
+
     /** The same plan can be resumed if [canResume] is true. */
-    data class Paused(val reason: TransferFailure, val canResume: Boolean) : TransferState
+    data class Paused(val reason: TransferFailure, val canResume: Boolean, val neededBytes: Long? = null) :
+        TransferState
 
     /** The requested packages now satisfy the current installed version checks. */
     data object Complete : TransferState
