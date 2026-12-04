@@ -39,7 +39,9 @@ import app.seerah.designsystem.SeerahPrimaryButton
 import app.seerah.designsystem.SeerahReaderLoadingSkeleton
 import app.seerah.designsystem.SeerahReaderSource
 import app.seerah.designsystem.SeerahReaderTopBar
+import app.seerah.designsystem.SeerahSecondaryButton
 import app.seerah.designsystem.SeerahSituationCard
+import app.seerah.designsystem.SeerahTextButton
 import app.seerah.designsystem.SeerahTheme
 import app.seerah.designsystem.SeerahToolbarButton
 import app.seerah.designsystem.SeerahUncertainPlaceBadge
@@ -75,6 +77,10 @@ data class EventReaderCallbacks(
     val onOpenEvent: (String) -> Unit,
     val onRetry: () -> Unit,
     val onDismissContentUpdatedNotice: () -> Unit,
+    val onPreviousStoryStep: () -> Unit = {},
+    val onNextStoryStep: () -> Unit = {},
+    val onReturnToStory: () -> Unit = {},
+    val onExitStory: (Boolean) -> Unit = {},
 )
 
 /**
@@ -209,6 +215,101 @@ fun EventReaderScreen(
                 }
             }
             Spacer(Modifier.height(spacing.s4))
+        }
+
+        state.storyBar?.let { storyBar ->
+            ReaderStoryBar(
+                storyBar = storyBar,
+                onPrevious = callbacks.onPreviousStoryStep,
+                onNext = callbacks.onNextStoryStep,
+                onReturnToStory = callbacks.onReturnToStory,
+                onExit = callbacks.onExitStory,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReaderStoryBar(
+    storyBar: ReaderStoryBarState,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onReturnToStory: () -> Unit,
+    onExit: (Boolean) -> Unit,
+) {
+    val colors = SeerahTheme.colors
+    val spacing = SeerahTheme.spacing
+    val typography = SeerahTheme.typography
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = colors.surfaceCard,
+        border = BorderStroke(SeerahTheme.borderWidths.hairline, colors.borderSubtle),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.s5, vertical = spacing.s3),
+            verticalArrangement = Arrangement.spacedBy(spacing.s2),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = storyBar.storyTitle,
+                        style = typography.label,
+                        color = colors.textAccent,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.reader_story_step_counter,
+                            (storyBar.stepIndex + 1).toArabicIndicDigits(),
+                            storyBar.totalSteps.toArabicIndicDigits(),
+                        ),
+                        style = typography.supporting,
+                        color = colors.textSecondary,
+                    )
+                }
+                SeerahTextButton(
+                    label = stringResource(R.string.reader_story_exit),
+                    onClick = { onExit(false) },
+                )
+            }
+            if (storyBar.isPaused) {
+                SeerahPrimaryButton(
+                    label = stringResource(R.string.reader_story_return),
+                    onClick = onReturnToStory,
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = SeerahIcons.Story,
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.s2),
+                ) {
+                    SeerahSecondaryButton(
+                        label = stringResource(R.string.reader_story_previous),
+                        onClick = onPrevious,
+                        enabled = storyBar.canGoBack,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (storyBar.canGoNext) {
+                        SeerahPrimaryButton(
+                            label = stringResource(R.string.reader_story_next),
+                            onClick = onNext,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        SeerahPrimaryButton(
+                            label = stringResource(R.string.reader_story_end_exit),
+                            onClick = { onExit(true) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
         }
     }
 }

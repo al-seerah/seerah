@@ -156,9 +156,10 @@ class IndexViewModelTest {
         override fun previousStep() = Unit
         override fun pauseByExploring() = Unit
         override fun returnToStory() = Unit
-        override fun exitStory() = Unit
+        override fun exitStory(clearBookmark: Boolean) = Unit
         override fun resumeOnLaunch() = Unit
         override fun dismissResumeOffer() = Unit
+        override fun setReducedMotion(reduced: Boolean) = Unit
         override fun setEventsLayerVisible(visible: Boolean) = Unit
         override fun setPlacesLayerVisible(visible: Boolean) = Unit
         override fun setShowIntroductions(visible: Boolean) = Unit

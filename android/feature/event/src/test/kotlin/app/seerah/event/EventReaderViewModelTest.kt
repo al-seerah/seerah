@@ -4,12 +4,15 @@ import app.seerah.content.ContentLookupResult
 import app.seerah.content.ContentRepository
 import app.seerah.content.ContentState
 import app.seerah.content.PackageFailure
+import app.seerah.domain.FollowAlongEngine
+import app.seerah.domain.FollowAlongState
 import app.seerah.domain.TimelineAxis
 import app.seerah.model.EventDetail
 import app.seerah.model.ExplorationCorpus
 import app.seerah.model.Story
 import app.seerah.model.TextKind
 import app.seerah.model.TimelinePoint
+import app.seerah.session.FollowAlongSession
 import app.seerah.session.LiveSessionState
 import app.seerah.session.MapCameraCommand
 import app.seerah.session.SeerahSessionController
@@ -18,6 +21,7 @@ import app.seerah.testing.FakeReadingProgressRepository
 import app.seerah.testing.MainDispatcherRule
 import app.seerah.testing.exampleRichEventDetail
 import app.seerah.testing.exampleRichExplorationCorpus
+import app.seerah.testing.exampleRichStory
 import app.seerah.userdata.DisplaySettings
 import app.seerah.userdata.ReaderTextSize
 import app.seerah.userdata.ReadingProgressResult
@@ -216,6 +220,113 @@ class EventReaderViewModelTest {
         job.cancel()
     }
 
+    @Test
+    fun storyBar_tracksActiveAndSuspendedStoryAndForwardsControls() = runTest {
+        val corpus = exampleRichExplorationCorpus()
+        val detail = exampleRichEventDetail()
+        val richStory = exampleRichStory()
+        val started = FollowAlongEngine.start(richStory)
+        val firstScene = richStory.chapters.first().scenes.first()
+        val stateFlow = MutableStateFlow(
+            LiveSessionState(
+                contentGeneration = corpus.summary.generation,
+                corpus = corpus,
+                timelineBuckets = TimelineAxis.buildBuckets(
+                    corpus.events,
+                    corpus.summary.minTimelinePoint,
+                    corpus.summary.maxTimelinePoint,
+                ),
+                exploreTime = corpus.summary.minTimelinePoint,
+                followAlong = FollowAlongSession.Active(
+                    story = richStory,
+                    state = started,
+                    sceneEventId = firstScene.eventId,
+                    step = firstScene.steps.first(),
+                ),
+                isRestored = true,
+            ),
+        )
+        var nextCalls = 0
+        var prevCalls = 0
+        var returnCalls = 0
+        val exitCalls = mutableListOf<Boolean>()
+        val recordingSession = object : SeerahSessionController {
+            override val state = stateFlow
+            override val cameraCommands: Flow<MapCameraCommand> = emptyFlow()
+            override fun start() = Unit
+            override fun pickTime(point: TimelinePoint, fromScrub: Boolean) = Unit
+            override fun openEvent(eventId: String) = Unit
+            override fun openPlace(placeId: String) = Unit
+            override fun openYear(yearPoint: TimelinePoint) = Unit
+            override fun closePanel() = Unit
+            override fun startStoryForEvent(eventId: String, confirmReplace: Boolean) = Unit
+            override fun confirmReplaceStory() = Unit
+            override fun dismissReplaceStory() = Unit
+            override fun nextStep() {
+                nextCalls++
+            }
+            override fun previousStep() {
+                prevCalls++
+            }
+            override fun pauseByExploring() = Unit
+            override fun returnToStory() {
+                returnCalls++
+            }
+            override fun exitStory(clearBookmark: Boolean) {
+                exitCalls += clearBookmark
+            }
+            override fun resumeOnLaunch() = Unit
+            override fun dismissResumeOffer() = Unit
+            override fun setReducedMotion(reduced: Boolean) = Unit
+            override fun setEventsLayerVisible(visible: Boolean) = Unit
+            override fun setPlacesLayerVisible(visible: Boolean) = Unit
+            override fun setShowIntroductions(visible: Boolean) = Unit
+            override fun dismissContentUpdatedNotice() = Unit
+            override fun retryUserData() = Unit
+            override fun continueWithoutSavedSession() = Unit
+        }
+        val viewModel = EventReaderViewModel(
+            eventId = detail.event.id,
+            situationId = null,
+            contentRepository = FakeContentRepository(ContentLookupResult.Found(detail, generation = 1L)),
+            sessionController = recordingSession,
+            displaySettingsRepository = FakeDisplaySettingsRepository(),
+            progressRepository = FakeReadingProgressRepository(),
+        )
+        val job = backgroundScope.launch { viewModel.uiState.collect() }
+        runCurrent()
+
+        val activeBar = checkNotNull(viewModel.uiState.value.storyBar)
+        assertEquals(richStory.title, activeBar.storyTitle)
+        assertEquals(0, activeBar.stepIndex)
+        assertEquals(2, activeBar.totalSteps)
+        assertFalse(activeBar.isPaused)
+        assertFalse(activeBar.canGoBack)
+        assertTrue(activeBar.canGoNext)
+
+        stateFlow.value = stateFlow.value.copy(
+            followAlong = FollowAlongSession.Suspended(
+                story = richStory,
+                state = FollowAlongState.Suspended(started.bookmark),
+                offerResume = false,
+            ),
+        )
+        runCurrent()
+        val pausedBar = checkNotNull(viewModel.uiState.value.storyBar)
+        assertTrue(pausedBar.isPaused)
+        assertEquals(0, pausedBar.stepIndex)
+
+        viewModel.onNextStoryStep()
+        viewModel.onPreviousStoryStep()
+        viewModel.onReturnToStory()
+        viewModel.onExitStory(clearBookmark = true)
+        assertEquals(1, nextCalls)
+        assertEquals(1, prevCalls)
+        assertEquals(1, returnCalls)
+        assertEquals(listOf(true), exitCalls)
+        job.cancel()
+    }
+
     private class FakeContentRepository(initialDetail: ContentLookupResult<EventDetail>) : ContentRepository {
         val detailFlow = MutableStateFlow(initialDetail)
         var retryCount: Int = 0
@@ -265,9 +376,10 @@ class EventReaderViewModelTest {
             override fun previousStep() = Unit
             override fun pauseByExploring() = Unit
             override fun returnToStory() = Unit
-            override fun exitStory() = Unit
+            override fun exitStory(clearBookmark: Boolean) = Unit
             override fun resumeOnLaunch() = Unit
             override fun dismissResumeOffer() = Unit
+            override fun setReducedMotion(reduced: Boolean) = Unit
             override fun setEventsLayerVisible(visible: Boolean) = Unit
             override fun setPlacesLayerVisible(visible: Boolean) = Unit
             override fun setShowIntroductions(visible: Boolean) = Unit

@@ -30,13 +30,24 @@ sealed interface EventReaderContentState {
     ) : EventReaderContentState
 }
 
-/** Combined state for [EventReaderScreen] (text content + scaled font preference + update notice). */
+/** Follow-along playback summary shown inside the reader when a story is active or paused. */
+data class ReaderStoryBarState(
+    val storyTitle: String,
+    val stepIndex: Int,
+    val totalSteps: Int,
+    val isPaused: Boolean,
+    val canGoBack: Boolean,
+    val canGoNext: Boolean,
+)
+
+/** Combined state for [EventReaderScreen] (text content + scaled font preference + update notice + story bar). */
 data class EventReaderUiState(
     val eventId: String,
     val situationId: String?,
     val textSize: ReaderTextSize = ReaderTextSize.MEDIUM,
     val content: EventReaderContentState = EventReaderContentState.Loading,
     val contentUpdatedNotice: Boolean = false,
+    val storyBar: ReaderStoryBarState? = null,
 )
 
 internal fun ContentText.isPrimaryNarration(): Boolean = kind != TextKind.EDITORIAL

@@ -9,6 +9,7 @@ import app.seerah.domain.CertaintyNoteResolver
 import app.seerah.model.EventDetail
 import app.seerah.model.PlaceLocation
 import app.seerah.model.PlaceReference
+import app.seerah.session.FollowAlongSession
 import app.seerah.session.SeerahSessionController
 import app.seerah.userdata.DisplaySettings
 import app.seerah.userdata.DisplaySettingsRepository
@@ -39,7 +40,7 @@ class EventReaderViewModel @AssistedInject constructor(
     @Assisted("eventId") val eventId: String,
     @Assisted("situationId") val situationId: String?,
     private val contentRepository: ContentRepository,
-    sessionController: SeerahSessionController,
+    private val sessionController: SeerahSessionController,
     displaySettingsRepository: DisplaySettingsRepository,
     private val progressRepository: ReadingProgressRepository,
 ) : ViewModel() {
@@ -120,12 +121,39 @@ class EventReaderViewModel @AssistedInject constructor(
             }
         }
 
+        val storyBar = when (val fa = session.followAlong) {
+            FollowAlongSession.Inactive -> null
+
+            is FollowAlongSession.Active -> ReaderStoryBarState(
+                storyTitle = fa.story.title,
+                stepIndex = fa.state.flatIndex,
+                totalSteps = fa.state.totalSteps,
+                isPaused = false,
+                canGoBack = fa.state.canGoBack,
+                canGoNext = fa.state.canGoNext,
+            )
+
+            is FollowAlongSession.Suspended -> {
+                val total = fa.story.chapters.sumOf { ch -> ch.scenes.sumOf { sc -> sc.steps.size } }.coerceAtLeast(1)
+                val step = fa.state.bookmark.fallbackStepIndex.coerceIn(0, total - 1)
+                ReaderStoryBarState(
+                    storyTitle = fa.story.title,
+                    stepIndex = step,
+                    totalSteps = total,
+                    isPaused = true,
+                    canGoBack = false,
+                    canGoNext = false,
+                )
+            }
+        }
+
         EventReaderUiState(
             eventId = eventId,
             situationId = situationId,
             textSize = settings.readerTextSize,
             content = contentState,
             contentUpdatedNotice = ui.contentUpdatedNotice || generationChanged,
+            storyBar = storyBar,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -158,6 +186,14 @@ class EventReaderViewModel @AssistedInject constructor(
             localUi.value = localUi.value.copy(contentUpdatedNotice = false)
         }
     }
+
+    fun onNextStoryStep() = sessionController.nextStep()
+
+    fun onPreviousStoryStep() = sessionController.previousStep()
+
+    fun onReturnToStory() = sessionController.returnToStory()
+
+    fun onExitStory(clearBookmark: Boolean = false) = sessionController.exitStory(clearBookmark)
 
     private fun recordProgressOnce(detail: EventDetail) {
         val targetSituationId = situationId?.takeIf { sitId -> detail.event.situations.any { it.id == sitId } }
