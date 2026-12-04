@@ -5,10 +5,12 @@ import app.seerah.content.ContentLookupResult
 import app.seerah.content.InstalledPackageState
 import app.seerah.content.PackageKind
 import app.seerah.content.PackageResult
+import app.seerah.domain.FollowAlongEngine
 import app.seerah.domain.TimelineQuery
 import app.seerah.map.MapCameraRequest
 import app.seerah.model.CalendarAxis
 import app.seerah.model.ContentPackageSummary
+import app.seerah.model.ContentText
 import app.seerah.model.EventDepth
 import app.seerah.model.EventDetail
 import app.seerah.model.EventKind
@@ -25,6 +27,7 @@ import app.seerah.model.PlaceLocation
 import app.seerah.model.PlaceState
 import app.seerah.model.SeerahEvent
 import app.seerah.model.StateStart
+import app.seerah.model.TextKind
 import app.seerah.model.TimelinePoint
 import app.seerah.model.Visibility
 import app.seerah.session.FollowAlongSession
@@ -37,6 +40,7 @@ import app.seerah.testing.FakePackageStorage
 import app.seerah.testing.MainDispatcherRule
 import app.seerah.testing.exampleInstalledPackageInfo
 import app.seerah.testing.exampleMapMetadata
+import app.seerah.testing.exampleRichStory
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.assertEquals
@@ -66,6 +70,14 @@ class ExploreViewModelTest {
         val pickedTimes = mutableListOf<Pair<TimelinePoint, Boolean>>()
         val openedEvents = mutableListOf<String>()
         val openedPlaces = mutableListOf<String>()
+        var nextCalls = 0
+        var prevCalls = 0
+        var pauseCalls = 0
+        var returnCalls = 0
+        val exitCalls = mutableListOf<Boolean>()
+        var resumeCalls = 0
+        var dismissResumeCalls = 0
+        val reducedMotionValues = mutableListOf<Boolean>()
 
         override val state: StateFlow<LiveSessionState> = mutableState.asStateFlow()
         override val cameraCommands: Flow<MapCameraCommand> = mutableCameraCommands
@@ -92,13 +104,30 @@ class ExploreViewModelTest {
         override fun startStoryForEvent(eventId: String, confirmReplace: Boolean) = Unit
         override fun confirmReplaceStory() = Unit
         override fun dismissReplaceStory() = Unit
-        override fun nextStep() = Unit
-        override fun previousStep() = Unit
-        override fun pauseByExploring() = Unit
-        override fun returnToStory() = Unit
-        override fun exitStory() = Unit
-        override fun resumeOnLaunch() = Unit
-        override fun dismissResumeOffer() = Unit
+        override fun nextStep() {
+            nextCalls++
+        }
+        override fun previousStep() {
+            prevCalls++
+        }
+        override fun pauseByExploring() {
+            pauseCalls++
+        }
+        override fun returnToStory() {
+            returnCalls++
+        }
+        override fun exitStory(clearBookmark: Boolean) {
+            exitCalls += clearBookmark
+        }
+        override fun resumeOnLaunch() {
+            resumeCalls++
+        }
+        override fun dismissResumeOffer() {
+            dismissResumeCalls++
+        }
+        override fun setReducedMotion(reduced: Boolean) {
+            reducedMotionValues += reduced
+        }
         override fun setEventsLayerVisible(visible: Boolean) {
             mutableState.value = mutableState.value.copy(showEventsLayer = visible)
         }
@@ -232,5 +261,62 @@ class ExploreViewModelTest {
 
         collector.cancel()
         tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun storySession_resolvesPanelTextsAndForwardsControlsAndReducedMotion() = runTest {
+        val session = FakeSessionController()
+        val content = FakeContentRepository()
+        val storage = FakePackageStorage()
+        val corpus = syntheticCorpus()
+        val richStory = exampleRichStory()
+        val storyEventDetail = app.seerah.testing.exampleRichEventDetail()
+        content.setEventDetailResult(
+            "example-rich-event",
+            ContentLookupResult.Found(storyEventDetail, generation = 1L),
+        )
+
+        val viewModel = ExploreViewModel(session, content, storage)
+        val collector = backgroundScope.launch { viewModel.uiState.collect {} }
+
+        val started = FollowAlongEngine.start(richStory)
+        val firstScene = richStory.chapters.first().scenes.first()
+        session.mutableState.value = LiveSessionState(
+            contentGeneration = 1L,
+            corpus = corpus,
+            exploreTime = year1Ah,
+            followAlong = FollowAlongSession.Active(
+                story = richStory,
+                state = started,
+                sceneEventId = firstScene.eventId,
+                step = firstScene.steps.first(),
+            ),
+            isRestored = true,
+        )
+        runCurrent()
+
+        val ui = viewModel.uiState.value
+        assertEquals("المشهد التجريبي الأول", ui.activeStorySceneTitle)
+        assertEquals("الفصل التجريبي الأول", ui.activeStoryChapterTitle)
+        assertEquals(listOf("example-verse-1", "example-editorial-2"), ui.activeStoryTexts.map { it.id })
+
+        viewModel.onSetReducedMotion(true)
+        viewModel.onNextStoryStep()
+        viewModel.onPreviousStoryStep()
+        viewModel.onPauseStoryByExploring()
+        viewModel.onReturnToStory()
+        viewModel.onExitStory(clearBookmark = true)
+        viewModel.onResumeStoryOnLaunch()
+        viewModel.onDismissResumeOffer()
+
+        assertEquals(listOf(true), session.reducedMotionValues)
+        assertEquals(1, session.nextCalls)
+        assertEquals(1, session.prevCalls)
+        assertEquals(1, session.pauseCalls)
+        assertEquals(1, session.returnCalls)
+        assertEquals(listOf(true), session.exitCalls)
+        assertEquals(1, session.resumeCalls)
+        assertEquals(1, session.dismissResumeCalls)
+        collector.cancel()
     }
 }

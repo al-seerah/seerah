@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -131,6 +132,22 @@ class ExploreViewModel @Inject constructor(
                 }
             }
 
+    private val activeStoryEventDetail: Flow<EventDetail?> =
+        sessionController.state
+            .map { state ->
+                (state.followAlong as? app.seerah.session.FollowAlongSession.Active)?.sceneEventId
+            }
+            .distinctUntilChanged()
+            .flatMapLatest { eventId ->
+                if (eventId == null) {
+                    kotlinx.coroutines.flow.flowOf(null)
+                } else {
+                    contentRepository.observeEventDetail(eventId).map { result ->
+                        (result as? ContentLookupResult.Found)?.value
+                    }
+                }
+            }
+
     /** Camera commands converted to concrete coordinates using current corpus and viewport padding. */
     val cameraRequests: Flow<MapCameraRequest> = merge(
         localCameraRequests.receiveAsFlow(),
@@ -143,11 +160,18 @@ class ExploreViewModel @Inject constructor(
 
     /** Combined immutable state rendered by [ExploreScreen] and sub-panels. */
     val uiState: StateFlow<ExploreUiState> = combine(
-        sessionController.state,
-        activeMapState,
-        openedEventDetailAndStory,
+        combine(
+            sessionController.state,
+            activeMapState,
+            openedEventDetailAndStory,
+        ) { session, mapPair, eventPair ->
+            Triple(session, mapPair, eventPair)
+        },
+        activeStoryEventDetail,
         overlay,
-    ) { session, (activeMap, mapError), (eventDetail, hasStory), ui ->
+    ) { (session, mapPair, eventPair), storyDetail, ui ->
+        val (activeMap, mapError) = mapPair
+        val (eventDetail, hasStory) = eventPair
         val corpus = session.corpus
         val snapshot = session.mapSnapshot
         val time = session.exploreTime
@@ -168,6 +192,7 @@ class ExploreViewModel @Inject constructor(
                 previousPlaceNames = priorNames,
                 previousPlaceIds = priorIds,
                 reducedMotion = ui.reducedMotion,
+                corpus = corpus,
             )
         } else {
             MapScene.Empty
@@ -193,6 +218,20 @@ class ExploreViewModel @Inject constructor(
 
         val canPrev = corpus != null && time != null && TimelineAxis.previousEventYear(time, corpus.events) != null
         val canNext = corpus != null && time != null && TimelineAxis.nextEventYear(time, corpus.events) != null
+
+        val activeFa = session.followAlong as? app.seerah.session.FollowAlongSession.Active
+        val activeChapter = activeFa?.let { fa ->
+            fa.story.chapters.firstOrNull { it.id == fa.state.bookmark.chapterId }
+        }
+        val activeScene = activeChapter?.scenes?.firstOrNull { it.id == activeFa.state.bookmark.sceneId }
+        val storyTexts = if (activeFa != null && storyDetail != null &&
+            storyDetail.event.id == activeFa.sceneEventId
+        ) {
+            val byId = storyDetail.texts.associateBy { it.id }
+            activeFa.step.panel.textIds.mapNotNull { byId[it] }
+        } else {
+            emptyList()
+        }
 
         ExploreUiState(
             isRestored = session.isRestored,
@@ -222,6 +261,9 @@ class ExploreViewModel @Inject constructor(
             verseDialogTextId = ui.verseDialogTextId,
             certaintyNotes = snapshot?.certaintyNotes.orEmpty(),
             followAlong = session.followAlong,
+            activeStorySceneTitle = activeScene?.title,
+            activeStoryChapterTitle = activeChapter?.title,
+            activeStoryTexts = storyTexts,
             userDataNotice = session.userDataNotice,
             contentUpdatedNotice = session.contentUpdatedNotice,
             openedItemRemoved = session.openedItemRemoved,
@@ -337,6 +379,7 @@ class ExploreViewModel @Inject constructor(
     }
 
     fun onSetReducedMotion(reduced: Boolean) {
+        sessionController.setReducedMotion(reduced)
         if (overlay.value.reducedMotion != reduced) {
             overlay.value = overlay.value.copy(reducedMotion = reduced)
         }
@@ -347,6 +390,20 @@ class ExploreViewModel @Inject constructor(
     fun onConfirmReplaceStory() = sessionController.confirmReplaceStory()
 
     fun onDismissReplaceStory() = sessionController.dismissReplaceStory()
+
+    fun onNextStoryStep() = sessionController.nextStep()
+
+    fun onPreviousStoryStep() = sessionController.previousStep()
+
+    fun onPauseStoryByExploring() = sessionController.pauseByExploring()
+
+    fun onReturnToStory() = sessionController.returnToStory()
+
+    fun onExitStory(clearBookmark: Boolean = false) = sessionController.exitStory(clearBookmark)
+
+    fun onResumeStoryOnLaunch() = sessionController.resumeOnLaunch()
+
+    fun onDismissResumeOffer() = sessionController.dismissResumeOffer()
 
     fun onDismissContentUpdatedNotice() = sessionController.dismissContentUpdatedNotice()
 

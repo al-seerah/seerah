@@ -96,6 +96,24 @@
     <string name="verse_dialog_show_explanation">عرض الشرح</string>
     <string name="verse_dialog_hide_explanation">إخفاء الشرح</string>
 
+    <!-- Follow-along story controls, paused banner, and Resume sheet (Phase 4). -->
+    <string name="story_step_counter">الخطوة %1$s من %2$s</string>
+    <string name="story_previous">السابق</string>
+    <string name="story_next">التالي</string>
+    <string name="story_end_title">نهاية القصة</string>
+    <string name="story_end_exit">خروج</string>
+    <string name="story_exit">إنهاء</string>
+    <string name="story_explore_here_prompt">استكشف هذا الموضع بحرية على الخريطة أو عد إلى القصة لاحقاً.</string>
+    <string name="story_explore_here_action">استكشاف حر</string>
+    <string name="story_read_event">قراءة النص كاملاً</string>
+    <string name="story_paused_banner">القصة متوقفة (%1$s)</string>
+    <string name="story_return_action">العودة إلى القصة</string>
+    <string name="story_resume_title">متابعة القصة</string>
+    <string name="story_resume_subtitle">توقفت عند %1$s · الخطوة %2$s من %3$s</string>
+    <string name="story_resume_action">متابعة من حيث توقفت</string>
+    <string name="story_resume_later">لاحقاً</string>
+    <string name="story_time_lapse_range">من %1$s إلى %2$s</string>
+
     <!-- Common actions. -->
     <string name="action_back">رجوع</string>
     <string name="action_close">إغلاق</string>
