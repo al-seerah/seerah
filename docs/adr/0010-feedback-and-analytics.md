@@ -1,6 +1,6 @@
 # 0010. Feedback and analytics for v1
 
-**Status:** Proposed (revision 2 after [EGM design review](../design/egm-review-v1-feedback-and-analytics/consolidated_review_report.md); owner approved direction `D1a–D5a1` and `D7a` on 2026-12-04, with `D6` aligned to the approved Penpot Feedback boards pending final review).
+**Status:** Accepted by the owner on 2026-12-06 (revision 2 after [EGM design review](../design/egm-review-v1-feedback-and-analytics/consolidated_review_report.md); covers `D1a–D5a1`, Penpot-aligned `D6`, `D7a`, and private feedback repository `al-seerah/seerah-feedback`).
 
 ## Context
 
@@ -66,7 +66,7 @@ Note: `D5a1` denotes Cloudflare Worker + D1 safety log forwarding to private Git
 | Area | Chosen | Alternatives and trade-off |
 | --- | --- | --- |
 | **Delivery backend (`D5a1`)** | **Cloudflare Worker -> D1 safety log + private GitHub Issues** via fine-grained PAT (`issues: write` on one private repo), scrubbing `message` from D1 immediately upon GitHub `201` and retrying transient failures via daily Cron | Direct synchronous GitHub-only relay (`503` on transient outage) uses zero D1 rows but drops submissions during PAT rotation; email needs extra credentials; Formspree adds an external processor; `mailto:` leaves the app and breaks Penpot's 5-state flow |
-| **Form fields & disclosure (`D6`)** | **Penpot-aligned inputs (`category`: optional `"issue"` / `"suggestion"`, free-text `message`) + disclosed versions** (`app_version`, `app_version_code`, `content_version`, `map_version`), text-only | Adding an optional contact input (`D6a`) or screenshot attachments would alter the approved 2026-11-22 Penpot `Feedback` boards (`spec` flags this alignment for owner confirmation) |
+| **Form fields & disclosure (`D6`)** | **Penpot-aligned inputs (`category`: optional `"issue"` / `"suggestion"`, free-text `message`) + disclosed versions** (`app_version`, `app_version_code`, `content_version`, `map_version`), text-only | Adding an optional contact input (`D6a`) or screenshot attachments would alter the approved 2026-11-22 Penpot `Feedback` boards; owner confirmed keeping the exact Penpot layout on 2026-12-06 |
 | **Offline behavior (`D7a`)** | **Online send with local draft persistence (`FeedbackDraftStore` in `noBackupFilesDir`) across `Failed` and restarts** | A background WorkManager outbox requires a new "Queued" UI state absent from the approved Penpot boards |
 
 ## Decision
@@ -89,7 +89,7 @@ flowchart LR
    - Because any HTTPS connection exposes connecting IP and request time to Cloudflare's edge at the moment of the request, `Settings / Privacy and analytics` discloses this explicitly alongside the ADR 0008 update-check disclosure.
 3. **Private GitHub feedback inbox (`D5a1`) and immediate D1 scrubbing:**
    - `POST /v1/<channel>/feedback` enforces a `12,288`-byte (`12 KiB`) streamed UTF-8 body cap (accommodating 2,000 Arabic UTF-8 characters plus JSON fields) and `1..2000` trimmed code points.
-   - The Worker records an idempotent row in `feedback_submissions` (keyed by client `submission_id` UUID) and attempts to create an Issue in `FEEDBACK_GITHUB_REPO` using a fine-grained PAT secret (`GITHUB_FEEDBACK_TOKEN`, `issues: write` on that single private repo). To prevent Markdown tracking-pixel and mention abuse, user `message` text is rendered strictly inside a 4-space indented code block with a static non-user issue title.
+   - The Worker records an idempotent row in `feedback_submissions` (keyed by client `submission_id` UUID) and creates an Issue in the private repository configured by `FEEDBACK_GITHUB_REPO` (`al-seerah/seerah-feedback` in production) using a fine-grained PAT secret (`GITHUB_FEEDBACK_TOKEN`, `issues: write` on that single private repo). To prevent Markdown tracking-pixel and mention abuse, user `message` text is rendered strictly inside a 4-space indented code block with a static non-user issue title.
    - Immediately upon confirmed GitHub `201` creation, the Worker scrubs `message = ''` in D1 (`forwarded_at_utc` + `github_issue_number` stored), avoiding dual 90-day retention of user prose. If GitHub temporarily fails after D1 insert succeeds, the Worker returns `201` and the daily Cron Trigger retries a bounded batch (`LIMIT 10`, skipping permanent `400`/`422` errors and alerting loudly on `401` token expiry). Dedupe rows (`forwarded_at_utc IS NOT NULL`) are pruned after `30` days.
 4. **D1 write efficiency, `90`-day retention, and SQL reporting (`D3a`):**
    - `analytics_events` uses one secondary index (`idx_analytics_received_at` on `received_at_utc`) and 8-row multi-row `INSERT OR IGNORE` statements to stay well within Cloudflare Free Tier's `10 ms` CPU limit and `100,000` rows written/day quota, while reserving write headroom for feedback.
@@ -115,9 +115,9 @@ flowchart LR
 
 - **No Google Play Services or native `.so` footprint:** runs identically on Galaxy A54, Huawei MatePad 11.5 (non-GMS), and Oppo A55 (Android 13), without changing `16 KB` native page-size alignment.
 - **No cloud-backup or opt-out leaks:** keeping both `analytics-state.json` and `feedback-draft.json` inside `noBackupFilesDir` avoids Auto Backup drift, and a single `Mutex` guarantees opt-out wipes queued state and cancels in-flight HTTP calls cleanly.
-- **Prerequisites before live closed-beta deployment:** the owner configures one Cloudflare D1 database (`TELEMETRY_DB`), one private GitHub repository (`FEEDBACK_GITHUB_REPO`) + fine-grained PAT (`GITHUB_FEEDBACK_TOKEN`), and `IP_HASH_SALT` in Wrangler secrets (kept off git, matching ADR 0008).
+- **Prerequisites before live closed-beta deployment:** the owner configures one Cloudflare D1 database (`TELEMETRY_DB`), the private `al-seerah/seerah-feedback` repository (`FEEDBACK_GITHUB_REPO`) + fine-grained PAT (`GITHUB_FEEDBACK_TOKEN`), and `IP_HASH_SALT` in Wrangler secrets (kept off git, matching ADR 0008).
 - **Public domain gate:** settling the custom domain in [open decisions](../open-decisions.md) governs public Play release builds for both `updateIndexUrl` (ADR 0008) and `TELEMETRY_BASE_URL` (this ADR).
-- **Synchronized doc updates:** once this ADR is accepted, `docs/engineering.md`, ADR 0003, and ADR 0008 notes are updated alongside implementation so repository network rules stay consistent.
+- **Synchronized doc updates:** [engineering.md](../engineering.md), [ADR 0003](0003-v1-architecture-and-modules.md), and [ADR 0008](0008-update-hosting-and-index.md) were updated alongside acceptance of this ADR so repository network and module rules stay consistent.
 
 ## Risks and mitigations
 

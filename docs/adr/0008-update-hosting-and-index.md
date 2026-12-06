@@ -106,7 +106,7 @@ Packages are already signed, so a tampered index cannot install anything. What a
     - Before deploying, it verifies the exact bytes with the app's rules (schema, signature with the keys in the app, channel, serial); after deploying, it fetches the live index and verifies it again.
     - The owner's GitHub and Cloudflare credentials stay on the owner's machine, never in git.
 
-**Amends** [ADR 0003](0003-v1-architecture-and-modules.md), which allowed "the network only for a content update the user starts": the automatic check is now allowed too.
+**Amends** [ADR 0003](0003-v1-architecture-and-modules.md), which allowed "the network only for a content update the user starts": the automatic check is now allowed too. (**Further amended 2026-12-06** by [ADR 0010](0010-feedback-and-analytics.md), which adds opt-in batched usage analytics and user-submitted feedback over HTTPS.)
 
 **Not in scope:** delta updates, several publishers, push notifications, download statistics (they belong to the open analytics decision), and the first-launch question ([open decisions](../open-decisions.md)).
 

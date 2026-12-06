@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # v1 feedback and analytics
 
-**Status** — Revision 2 (2026-12-06) after the [consolidated EGM review](egm-review-v1-feedback-and-analytics/consolidated_review_report.md). Governed by [ADR 0010](../adr/0010-feedback-and-analytics.md), [PRD v0.2 §§8–9](../prd/PRD-v0.2.ar.md), and the approved Penpot **Design** boards (2026-11-22). Owner approved direction `D1a–D5a1` and `D7a` on 2026-12-04; `D6` (Penpot-aligned inputs) and the private feedback repository name (`FEEDBACK_GITHUB_REPO`) await confirmation before Phase 1 starts.
+**Status** — Approved by the owner on 2026-12-06 (revision 2 after the [consolidated EGM review](egm-review-v1-feedback-and-analytics/consolidated_review_report.md)). Governed by [ADR 0010](../adr/0010-feedback-and-analytics.md), [PRD v0.2 §§8–9](../prd/PRD-v0.2.ar.md), and the approved Penpot **Design** boards (2026-11-22). Covers `D1a–D5a1`, Penpot-aligned `D6`, `D7a`, and private feedback repo `al-seerah/seerah-feedback`.
 
 ## Goal
 
@@ -18,7 +18,7 @@ Deliver the final two v1 product requirements deferred from App Shell Phase 5 ([
 
 ## Owner decisions
 
-On 2026-12-04, the owner selected the recommended directions (`D1a–D5a1`, `D7a`). `D5a1` denotes Cloudflare Worker + D1 safety log forwarding to private GitHub Issues (versus `D5a2`, email delivery).
+On 2026-12-04, the owner selected the recommended directions (`D1a–D5a1`, `D7a`), and on 2026-12-06 confirmed Penpot-aligned `D6` and `al-seerah/seerah-feedback`. `D5a1` denotes Cloudflare Worker + D1 safety log forwarding to private GitHub Issues (versus `D5a2`, email delivery).
 
 | ID | Topic | Status & choice | Summary |
 | --- | --- | --- | --- |
@@ -26,11 +26,11 @@ On 2026-12-04, the owner selected the recommended directions (`D1a–D5a1`, `D7a
 | D2 | Consent & default state | **Approved (`D2a`)** | Opt-in (`OFF` by default), non-blocking switch during First Launch + editable anytime in `Settings / Privacy and analytics` |
 | D3 | Anonymous identifier & retention | **Approved (`D3a`)** | Random app-generated install UUID (`install_id`) + `90`-day raw event retention in D1; erased on opt-out |
 | D4 | Offline analytics buffering | **Approved (`D4a`)** | Atomic queue in `noBackupFilesDir` (`<= 500` events / `<= 256 KiB`, FIFO eviction), batched HTTPS upload respecting Data Saver |
-| D5 | Feedback delivery backend | **Approved (`D5a1`)** | Cloudflare Worker -> D1 safety log (scrubbed immediately on forward) + private GitHub Issues (`FEEDBACK_GITHUB_REPO`) with bounded Cron retry |
-| D6 | Feedback fields & metadata | **Proposed (Penpot-aligned, confirm)** | `category` (optional `"issue"` / `"suggestion"`), `message` (`1..2000` chars), disclosed `app_version`, `app_version_code`, `content_version`, `map_version`; text-only, no contact input |
+| D5 | Feedback delivery backend | **Approved (`D5a1`)** | Cloudflare Worker -> D1 safety log (scrubbed immediately on forward) + private GitHub Issues (`al-seerah/seerah-feedback`) with bounded Cron retry |
+| D6 | Feedback fields & metadata | **Approved (Penpot-aligned)** | `category` (optional `"issue"` / `"suggestion"`), `message` (`1..2000` chars), disclosed `app_version`, `app_version_code`, `content_version`, `map_version`; text-only, no contact input |
 | D7 | Feedback offline behavior | **Approved (`D7a`)** | Online send only, preserving local draft (`message`, `category`, `submission_id`) across failures and process death |
 
-> **Penpot Alignment Note on D6:** Inspecting the approved 2026-11-22 Penpot **Design** boards (`Feedback / Empty`..`Failed`) showed only optional `issue` / `suggestion` chips, a free-text message input, and a disclosure stating that only the feedback text, category, and version are sent (no account, location, or current reading) — with **no** contact input field. This specification follows Penpot's exact 5-state layout while updating the disclosure sentence honestly to cover app and installed content/map version numbers. Confirm before Phase 3 UI work if an optional contact field should be added instead.
+> **Penpot Alignment Note on D6:** Inspecting the approved 2026-11-22 Penpot **Design** boards (`Feedback / Empty`..`Failed`) showed only optional `issue` / `suggestion` chips, a free-text message input, and a disclosure stating that only the feedback text, category, and version are sent (no account, location, or current reading) — with **no** contact input field. Per owner confirmation on 2026-12-06, Phase 3 follows Penpot's exact 5-state layout while updating the disclosure sentence honestly to cover app and installed content/map version numbers.
 
 ## Approved Penpot boards and UI behavior
 
@@ -189,7 +189,7 @@ Contract details:
     - `ANALYTICS_TEST_LIMITER`: `limit: 2, period: 60`
     - `FEEDBACK_LIMITER`: `limit: 2, period: 60`
   - Cron Trigger: `"crons": ["0 3 * * *"]`.
-  - Vars: `FEEDBACK_GITHUB_REPO` (owner confirms private repo name before live deploy), `FEEDBACK_DELIVERY_MODE` (`"github"` in production, `"d1_only"` in local dev/CI).
+  - Vars: `FEEDBACK_GITHUB_REPO` (`"al-seerah/seerah-feedback"`, private repo confirmed 2026-12-06), `FEEDBACK_DELIVERY_MODE` (`"github"` in production, `"d1_only"` in local dev/CI).
   - Secrets (`wrangler secret put`): `GITHUB_FEEDBACK_TOKEN` and `IP_HASH_SALT`.
 
 ### D1 schema (`migrations/0001_init.sql`)
@@ -345,7 +345,7 @@ Manifest permissions: `INTERNET` and `ACCESS_NETWORK_STATE` remain declared in `
 ### Phase 4: APK guards, Cloudflare bootstrap, docs, and physical-device verification
 
 - Update `check_release_channel.py`, `check_no_content_preview.py`, their Python unit tests, and `.github/workflows/android.yml`.
-- Update `docs/engineering.md`, `ADR 0003`, `ADR 0008`, `ADR 0010` (mark `Accepted`), `android/README.md`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`, `docs/open-decisions.md`, and `docs/roadmap.md`.
+- Update `android/README.md`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`, `docs/open-decisions.md`, and `docs/roadmap.md`.
 - Bootstrap live Cloudflare infrastructure (one-time owner step): `wrangler d1 create`, `wrangler d1 migrations apply --remote`, `wrangler secret put GITHUB_FEEDBACK_TOKEN`, `wrangler secret put IP_HASH_SALT`, `wrangler deploy`, and verify zero-IP `invocation_logs: false` via `wrangler tail`.
 - Verify on **all three** physical test devices (`Galaxy A54`, `Huawei MatePad 11.5` non-GMS, and `Oppo A55` on Android 13):
   1. Default opt-out sends zero HTTP requests (confirmed with `wrangler tail`).

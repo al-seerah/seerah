@@ -35,4 +35,4 @@ Revision 1 proposed `:core:analytics` + `:feature:feedback` on top of a Cloudfla
 
 ## Next steps
 
-This review resolved the architectural, security, and codebase gaps from the initial draft. Implementation Phases 1–4 await owner confirmation of [ADR 0010](../../adr/0010-feedback-and-analytics.md) and [v1 feedback and analytics](../v1-feedback-and-analytics-spec.md), specifically confirming Penpot-aligned D6 (no contact input field) and the private feedback repository name (`FEEDBACK_GITHUB_REPO`).
+This review resolved the architectural, security, and codebase gaps from the initial draft. On 2026-12-06, the owner accepted revision 2 of [ADR 0010](../../adr/0010-feedback-and-analytics.md) and [v1 feedback and analytics](../v1-feedback-and-analytics-spec.md), confirming Penpot-aligned `D6` (no contact input field) and the private feedback repository `al-seerah/seerah-feedback` to begin Phase 1.
