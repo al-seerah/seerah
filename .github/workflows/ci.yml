@@ -53,3 +53,27 @@ jobs:
       - run: pip install --require-hashes -r tools/packages/requirements.txt
       - name: Package signing and archive tests
         run: PYTHONPATH=tools/packages/src:tools/content/src python3 -m pytest -c tools/packages/pyproject.toml tools/packages/tests
+
+  telemetry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tools/telemetry/package-lock.json
+      - name: Install dependencies
+        working-directory: tools/telemetry
+        run: npm ci
+      - name: Typecheck telemetry Worker
+        working-directory: tools/telemetry
+        run: npm run typecheck
+      - name: Run telemetry Worker tests
+        working-directory: tools/telemetry
+        run: npm test
