@@ -34,6 +34,7 @@ fun SettingsRoute(
     onOpenTextSettings: () -> Unit,
     onOpenSourcesAndEditions: () -> Unit,
     onOpenPrivacy: () -> Unit,
+    onOpenFeedback: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -45,11 +46,12 @@ fun SettingsRoute(
         onOpenTextSettings = onOpenTextSettings,
         onOpenSourcesAndEditions = onOpenSourcesAndEditions,
         onOpenPrivacy = onOpenPrivacy,
+        onOpenFeedback = onOpenFeedback,
         modifier = modifier,
     )
 }
 
-/** Root settings screen (Penpot `Settings`) with updates, text size, sources, privacy, and notices. */
+/** Root settings screen (Penpot `Settings`) with updates, text size, sources, privacy, feedback, and notices. */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -58,6 +60,7 @@ fun SettingsScreen(
     onOpenTextSettings: () -> Unit,
     onOpenSourcesAndEditions: () -> Unit,
     onOpenPrivacy: () -> Unit,
+    onOpenFeedback: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -138,12 +141,25 @@ fun SettingsScreen(
                     leadingIcon = SeerahIcons.Book,
                     onClick = onOpenSourcesAndEditions,
                 )
+                val privacySubtitle = when {
+                    !state.analyticsSupported -> stringResource(R.string.settings_row_privacy_subtitle_unsupported)
+                    state.analyticsEnabled -> stringResource(R.string.settings_row_privacy_subtitle_enabled)
+                    else -> stringResource(R.string.settings_row_privacy_subtitle_disabled)
+                }
                 SeerahListRow(
                     title = stringResource(R.string.settings_row_privacy_title),
-                    subtitle = stringResource(R.string.settings_row_privacy_subtitle),
+                    subtitle = privacySubtitle,
                     leadingIcon = SeerahIcons.Info,
                     onClick = onOpenPrivacy,
                 )
+                if (state.feedbackSupported) {
+                    SeerahListRow(
+                        title = stringResource(R.string.settings_row_feedback_title),
+                        subtitle = stringResource(R.string.settings_row_feedback_subtitle),
+                        leadingIcon = SeerahIcons.Feedback,
+                        onClick = onOpenFeedback,
+                    )
+                }
             }
 
             HorizontalDivider(thickness = SeerahTheme.borderWidths.hairline, color = colors.borderSubtle)

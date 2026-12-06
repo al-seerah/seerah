@@ -12,8 +12,12 @@
     <string name="settings_row_text_size_title">حجم خط القراءة</string>
     <string name="settings_row_sources_title">المصادر والطبعات</string>
     <string name="settings_row_sources_subtitle">%1$s مصدراً موثّقاً</string>
-    <string name="settings_row_privacy_title">الخصوصية والبيانات</string>
-    <string name="settings_row_privacy_subtitle">لا يوجد تتبّع أو جمع بيانات</string>
+    <string name="settings_row_privacy_title">الخصوصية والإحصائيات</string>
+    <string name="settings_row_privacy_subtitle_unsupported">التشخيص المجهول غير متاح في هذا البناء</string>
+    <string name="settings_row_privacy_subtitle_enabled">تحسين التطبيق: مفعّل (مجهول)</string>
+    <string name="settings_row_privacy_subtitle_disabled">تحسين التطبيق: متوقف (الوضع الافتراضي)</string>
+    <string name="settings_row_feedback_title">إرسال ملاحظة أو اقتراح</string>
+    <string name="settings_row_feedback_subtitle">شاركنا أي مشكلة أو فكرة لتحسين التطبيق</string>
 
     <string name="settings_text_size_small">صغير</string>
     <string name="settings_text_size_medium">متوسط</string>
@@ -88,20 +92,48 @@
     <string name="sources_edition_label">الطبعة: %1$s</string>
 
     <!-- Privacy & Analytics screen -->
-    <string name="privacy_title">الخصوصية والبيانات</string>
-    <string name="privacy_offline_heading">العمل دون إنترنت</string>
-    <string name="privacy_offline_body">بعد تنزيل المحتوى والخريطة، يعمل التطبيق كاملاً على جهازك دون الحاجة إلى اتصال بالإنترنت.</string>
-    <string name="privacy_no_tracking_heading">لا تتبّع ولا جمع بيانات</string>
-    <string name="privacy_no_tracking_body">لا يتطلب التطبيق إنشاء حساب، ولا يضم أي تحليلات استخدام أو إعلانات أو إرسال تلقائي للملاحظات في هذا الإصدار.</string>
+    <string name="privacy_title">الخصوصية والإحصائيات</string>
+    <string name="privacy_analytics_toggle_label">المشاركة في إحصائيات الاستخدام المجهولة</string>
+    <string name="privacy_analytics_toggle_summary">اختياري ومعطّل افتراضياً. يُحفظ محلياً مع مُعرّف تثبيت عشوائي لا يرتبط بأي حساب، ويُحذف فوراً من الجهاز عند الإيقاف.</string>
+    <string name="privacy_analytics_unsupported_notice">إحصائيات الاستخدام معطّلة تماماً وغير مدمجة في هذا البناء المحلي.</string>
+    <string name="privacy_what_measured_heading">ما الذي نعدّه عند التفعيل؟</string>
+    <string name="privacy_what_measured_body">مدة الجلسات بين الاستكشاف وقصة المتابعة، الأحداث والمواقف المفتوحة، بدء مسار القصة وخطواته، إتمام قراءة الأحداث، وفتح الشرح أو الرواية الكاملة، إضافةً إلى إصداري التطبيق والمحتوى وحجم الشاشة (هاتف أو لوحي).</string>
+    <string name="privacy_never_collected_heading">ما لا نجمعه أبداً</string>
+    <string name="privacy_never_collected_body">لا نجمع أي حسابات أو أسماء أو بريد إلكتروني أو موقع جغرافي أو مُعرّف إعلاني أو طراز الجهاز، ولا تُربط الملاحظات المُرسلة يدوياً بمُعرّف الإحصائيات أبداً.</string>
     <string name="privacy_local_data_heading">بياناتك المحلية</string>
-    <string name="privacy_local_data_body">يُحفظ موضع القراءة وتقدّم المراحل وإشارة المتابعة وحجم الخط داخل جهازك فقط ولا يُرسل إلى أي جهة.</string>
-    <string name="privacy_updates_heading">الاتصال عند التحقق من التحديثات</string>
-    <string name="privacy_updates_body">يتحقق التطبيق من توفر التحديثات وفق تفضيلات الشبكة وتوفير البيانات دون تنزيل تلقائي. عند التحقق من التحديثات أو تنزيل الحزم، يطّلع خادم التحديثات على عنوان الشبكة (IP) ووقت الطلب فقط، كما في أي اتصال إنترنت عادي.</string>
+    <string name="privacy_local_data_body">يُحفظ موضع القراءة وتقدّم المراحل وإشارة المتابعة وحجم الخط داخل جهازك فقط ولا يُرسل إلى أي جهة. وتُحذف بيانات الإحصائيات الخام من الخادم تلقائياً بعد ٩٠ يوماً.</string>
+    <string name="privacy_updates_heading">الاتصالات الشبكية</string>
+    <string name="privacy_updates_body">بعد تثبيت المحتوى والخريطة يعمل التطبيق دون إنترنت. لا تُرفع الإحصائيات المفعّلة أثناء تفعيل توفير البيانات على الشبكات المحدودة، وعند الاتصال بالخادم (للتحديثات أو الإحصائيات أو الملاحظات) لا يُحتفظ بعنوان الشبكة (IP) أو الطابع التفصيلي.</string>
 
-    <!-- Onboarding / First Launch flow (D1 option A & D12) -->
+    <!-- Feedback screen (Penpot Feedback Empty..Failed) -->
+    <string name="feedback_title">الملاحظات والاقتراحات</string>
+    <string name="feedback_intro_body">أبلغنا عن مشكلة في المحتوى أو الخريطة، أو اقترح تحسيناً للتجربة.</string>
+    <string name="feedback_category_heading">نوع الملاحظة (اختياري)</string>
+    <string name="feedback_category_issue">الإبلاغ عن مشكلة</string>
+    <string name="feedback_category_suggestion">اقتراح تحسين</string>
+    <string name="feedback_message_placeholder">اكتب ملاحظتك أو اقتراحك هنا…</string>
+    <string name="feedback_message_field_description">نص الملاحظة أو الاقتراح</string>
+    <string name="feedback_char_counter">%1$s / %2$s</string>
+    <string name="feedback_disclosure_body">لا نرسل إلا نص الملاحظة ونوعها الاختياري ورقم إصدار التطبيق وحزمتي المحتوى والخريطة المثبّتتين. لا نرسل حساباً أو موقعاً أو ما تقرأه حالياً.</string>
+    <string name="feedback_submit_action">إرسال الملاحظة</string>
+    <string name="feedback_retry_action">إعادة الإرسال</string>
+    <string name="feedback_done_action">تم</string>
+    <string name="feedback_sending_status">جارٍ إرسال الملاحظة…</string>
+    <string name="feedback_sending_draft_note">تبقى مسودتك محفوظة على جهازك حتى ينجح الإرسال.</string>
+    <string name="feedback_sent_title">شكراً لمشاركتك</string>
+    <string name="feedback_sent_body">وصلت ملاحظتك بنجاح، وتم مسح المسودة المحلية من جهازك.</string>
+    <string name="feedback_failed_title">تعذّر إرسال الملاحظة</string>
+    <string name="feedback_failed_network">تعذّر الاتصال بالخادم. تحقّق من اتصالك بالإنترنت ثم حاول مجدداً؛ النص محفوظ كما هو.</string>
+    <string name="feedback_failed_rate_limited">تم إرسال عدد كبير من الطلبات خلال وقت قصير. انتظر لحظات ثم أعد المحاولة.</string>
+    <string name="feedback_failed_server">واجه الخادم خطأً مؤقتاً. أعد المحاولة لاحقاً؛ نصك محفوظ محلياً.</string>
+    <string name="feedback_failed_validation">تعذّر قبول الملاحظة لعدم استيفاء الحدود المسموحة للنص.</string>
+    <string name="feedback_unsupported_notice">إرسال الملاحظات عبر الشبكة غير مفعّل في هذا البناء المحلي.</string>
+
+    <!-- Onboarding / First Launch flow (D1 option A, D12, D2a) -->
     <string name="onboarding_welcome_title">مرحباً بك</string>
     <string name="onboarding_welcome_body">تطبيق تفاعلي يعمل دون إنترنت لاستعراض أحداث السيرة النبوية على خريطة شبه الجزيرة العربية مع النصوص الأصلية ومصادرها.</string>
     <string name="onboarding_welcome_setup_note">للاستخدام الأول يلزم تنزيل حزمتي المحتوى والخريطة وتثبيتهما على جهازك.</string>
+    <string name="onboarding_analytics_consent_summary">اختياري ومعطّل افتراضياً: يساعدنا في معرفة كيفية استخدام الأقسام وقصة المتابعة دون أي بيانات شخصية.</string>
     <string name="onboarding_start_action">ابدأ الإعداد</string>
     <string name="onboarding_download_title">تنزيل المحتوى والخريطة</string>
     <string name="onboarding_download_body">تحققنا من توفر أحدث حزم المحتوى والخريطة. يلزم تثبيتهما معاً قبل البدء.</string>
