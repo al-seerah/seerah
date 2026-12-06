@@ -1,129 +1,133 @@
 # 0010. Feedback and analytics for v1
 
-**Status:** Proposed (owner approved direction D1a–D7a on 2026-12-04; pending review of this ADR and [its specification](../design/v1-feedback-and-analytics-spec.md)).
+**Status:** Proposed (revision 2 after [EGM design review](../design/egm-review-v1-feedback-and-analytics/consolidated_review_report.md); owner approved direction `D1a–D5a1` and `D7a` on 2026-12-04, with `D6` aligned to the approved Penpot Feedback boards pending final review).
 
 ## Context
 
 The [PRD](../prd/PRD-v0.2.ar.md) (§8–9) and [v1 requirements](../requirements.md) require two user-facing capabilities for closed beta and public release that App Shell Phase 5 left for a follow-up milestone ([v1 app shell specification](../design/v1-app-shell-spec.md) D5):
 
-1. **Free-text feedback from inside the app (PRD §8):** a user can report an issue or send a suggestion without creating an account and without linking the report structurally to a content item or reading state.
+1. **Free-text feedback from inside the app (PRD §8):** users can report a problem or send a suggestion without creating an account and without linking the report structurally to a specific content item or reading state.
 2. **Scoped usage analytics (PRD §9):** sessions and active time, free exploration vs. story mode, events and situations opened, progress and drop-off points, and explanation or full narration opened.
 
-Strict constraints govern both features:
+Governing constraints from PRD §§8–9 and prior ADRs:
 
-- **Explicit exclusions (PRD §8–9):** no user accounts, no screen recording, no free-text feedback inside analytics, no automatic crash reporting, no location tracking, and no hardware or Android advertising IDs.
-- **Zero cost until first public release (owner, [ADR 0008](0008-update-hosting-and-index.md)):** hosting and storage must stay within free tiers during closed beta and before public launch, with no server or VPS to maintain.
-- **No Google Play Services dependency ([ADR 0002](0002-proposed-stack.md), [roadmap](../roadmap.md)):** Huawei MatePad 11.5 (one of the three approved test devices) ships without Google Play Services, and every screen and core flow must behave identically across all three test devices.
-- **Offline first and Data Saver respect ([engineering standards](../engineering.md), ADR 0008):** reading, map browsing, and follow-along happen offline, so analytics must survive offline sessions and respect metered/restricted background network settings on Android.
-- **Design and module boundaries ([ADR 0003](0003-v1-architecture-and-modules.md)):** the Penpot boards approved on 2026-11-22 define the exact `Feedback` (`Empty`, `Ready to send`, `Sending`, `Sent`, `Failed`) and `Settings / Privacy and analytics` states. Code uses `:core:analytics` and `:feature:feedback` with strict `DependencyRules.kt` enforcement and zero telemetry in `preview` or `benchmark` builds.
+- **PRD §8–9 exclusions:** no user accounts, no screen recording, no free-text feedback inside analytics, and no automatic crash reporting.
+- **ADR 0010 privacy additions:** no location tracking, no Android or advertising IDs, no IP storage anywhere, and exclusion from Google Cloud Auto Backup / Device Transfer.
+- **Zero cost until first public release (owner, [ADR 0008](0008-update-hosting-and-index.md)):** hosting and storage stay within free tiers during closed beta and before public launch, with no server or VPS to patch.
+- **No Google Play Services dependency ([ADR 0002](0002-proposed-stack.md), [roadmap](../roadmap.md)):** Huawei MatePad 11.5 (one of the three approved test devices) ships without Google Play Services, so telemetry and feedback must use standard HTTPS without GMS.
+- **Offline first and Data Saver respect ([engineering standards](../engineering.md), ADR 0008):** reading, map browsing, and follow-along happen offline, so analytics must buffer locally and respect metered/restricted background network settings.
+- **Design and module boundaries ([ADR 0003](0003-v1-architecture-and-modules.md)):** the Penpot **Design** boards approved on 2026-11-22 fix the `Feedback` (`Empty`, `Ready to send`, `Sending`, `Sent`, `Failed`) and `Settings / Privacy and analytics` UX. Gradle rules (`DependencyRules.kt`) keep analytics uploaders and network code out of `preview` and benchmark builds (`benchmark`, `nonMinifiedRelease`, `benchmarkRelease`).
 
 ## Options compared
 
-### 1. Analytics backend and Android client
+### 1. Analytics backend and Android client (`D1`)
 
 | Option | For | Against |
 | --- | --- | --- |
-| **Cloudflare Worker + D1 + thin OkHttp client in `:core:analytics` (D1a, chosen)** | Same Cloudflare account already used by [ADR 0008](0008-update-hosting-and-index.md); free tier gives `100,000` Worker requests/day, `10 ms` CPU/invocation, D1 `5,000,000` rows read/day, `100,000` rows written/day, `5 GB` storage (`500 MB` per DB); zero third-party SDK, zero Google Play Services, zero native libraries; full control to never persist client IPs | Owner queries reports via a small `tools/telemetry/` script or D1 SQL instead of a hosted UI |
-| PostHog Cloud (EU) via custom OkHttp batch client (D1b) | `1,000,000` free events/month, built-in beta funnels and retention charts, no Google Play Services when called over HTTPS directly | Adds a third-party data processor; event quota depends on an external SaaS free tier |
-| TelemetryDeck (D1c) | Privacy-first positioning, `100,000` free signals/month | Adds another vendor account and dashboard outside Cloudflare |
-| Firebase Analytics (ruled out) | Zero server code | Requires Google Play Services (unreliable or absent on Huawei MatePad 11.5) and pulls closed-source SDK device metadata |
+| **Cloudflare Worker + D1 + thin OkHttp client (D1a, chosen)** | Reuses the Cloudflare account from [ADR 0008](0008-update-hosting-and-index.md); free tier gives `100,000` Worker requests/day, `10 ms` CPU/invocation, `3` Cron Triggers/Worker (`5`/account), D1 `5,000,000` rows read/day, `100,000` rows written/day, `5 GB` storage (`500 MB` per DB); zero third-party SDK, zero Google Play Services, zero native libraries; full control to never store client IPs | Owner queries reports via checked-in `tools/telemetry/queries.sql` + Wrangler instead of a hosted UI |
+| PostHog Cloud (EU) via custom OkHttp batch client (D1b) | `1,000,000` free events/month and built-in retention/funnel UI, no Google Play Services over raw HTTPS | Adds an external third-party data processor |
+| TelemetryDeck (D1c) | Privacy-first hosted, `100,000` free signals/month | Adds another vendor account outside Cloudflare |
+| Firebase Analytics (ruled out) | Zero server code | Requires Google Play Services (degrades or fails on Huawei MatePad 11.5) and pulls closed-source SDK telemetry |
 
-**Choice (owner, 2026-12-04):** Cloudflare Worker + D1 + a thin OkHttp batch client in `:core:analytics`. Reusing `okhttp-client` avoids adding any runtime SDK, licence, or native-library risk.
+**Choice (owner, 2026-12-04):** Cloudflare Worker + D1 + a thin OkHttp batch client reusing the project's pinned `okhttp-client` dependency.
 
-### 2. Consent and default state
-
-| Option | For | Against |
-| --- | --- | --- |
-| **Opt-in (`OFF` by default) asked once at first launch and toggleable in Settings (D2a, chosen)** | Strongest user trust and clear consent before any usage event ever leaves the device | Smaller sample size if most beta testers leave it off |
-| `ON` by default with disclosure at setup and opt-out in Settings (D2b) | Higher beta sample rate | Sends telemetry without explicit opt-in first |
-| `OFF` by default, hidden inside Settings only (D2c) | Touches zero onboarding screens | Easy for testers to miss during closed beta |
-
-**Choice (owner, 2026-12-04):** Opt-in (`OFF` by default), with a clear non-blocking toggle added to `FirstLaunchScreen` and the matching toggle on `Settings / Privacy and analytics`. Turning analytics off immediately clears any buffered events on the device.
-
-### 3. Anonymous identifier and retention
+### 2. Consent and default state (`D2`)
 
 | Option | For | Against |
 | --- | --- | --- |
-| **App-generated random install UUID (`install_id`) + `90`-day raw event retention (D3a, chosen)** | Enables multi-session counts, progress, and drop-off analysis required by PRD §9 without accounts or hardware IDs; wiped and regenerated on opt-out | Repeated sessions from one opt-in install are linkable within the `90`-day window |
-| Session-only random UUID (D3b) | Stronger unlinkability across launches | Cannot measure multi-session completion or drop-off points |
+| **Opt-in (`OFF` by default) asked once at first launch and toggleable in Settings (D2a, chosen)** | Explicit consent before any usage event ever leaves the device | Lower participation if most closed-beta testers keep default `OFF` |
+| `ON` by default with setup disclosure and Settings opt-out (D2b) | Larger closed-beta sample | Collects events before explicit opt-in |
+| `OFF` by default, hidden inside Settings only (D2c) | Touches no onboarding UI | Easy for closed-beta testers to overlook |
 
-**Choice (owner, 2026-12-04):** App-generated random install UUID (UUID v4) stored locally in `:core:analytics`, never shared with feedback submissions, deleted/rotated when consent turns off, and automatically pruned from D1 after `90` days via a daily Cron Trigger.
+**Choice (owner, 2026-12-04):** Opt-in (`OFF` by default), surfaced once as a non-blocking toggle during first-launch setup and editable anytime in `Settings / Privacy and analytics`.
 
-### 4. Offline analytics buffering
+### 3. Anonymous identifier and retention (`D3`)
 
 | Option | For | Against |
 | --- | --- | --- |
-| **Bounded local ring buffer (`500` events / `256 KiB`, FIFO eviction) flushed in batches when online (D4a, chosen)** | Captures offline sessions and reading accurately within bounded disk space while respecting Data Saver and restricted background data | Slightly more client storage and retry code |
-| Online-only immediate send (D4b) | Simpler client | Drops almost all offline usage in an offline-first app |
+| **App-generated random install UUID (`install_id`) + `90`-day raw event retention (D3a, chosen)** | Measures multi-session counts, completion progress, and drop-off points required by PRD §9 without accounts or device IDs; wiped and rotated on opt-out | Sessions from one opted-in install are correlatable within the `90`-day retention window |
+| Session-only random UUID (D3b) | Unlinkable across app restarts | Cannot distinguish multi-session progress from single-session churn |
 
-**Choice (owner, 2026-12-04):** Bounded local ring buffer with batched HTTPS upload and Data Saver checks aligned to ADR 0008.
+**Choice (owner, 2026-12-04):** App-generated random install UUID (UUID v4) stored solely in `noBackupFilesDir`, never attached to feedback, erased on opt-out, and pruned from D1 after `90` days.
 
-### 5. Feedback delivery, fields, and offline behavior
+### 4. Offline analytics buffering (`D4`)
 
-| Area | Chosen (D5a1 / D6 / D7a) | Alternatives and trade-off |
+| Option | For | Against |
 | --- | --- | --- |
-| **Delivery backend** | **Cloudflare Worker writing to D1 safety log + creating an issue in one private GitHub repository** via a scoped fine-grained token (`issues: write` only), with daily Cron retry for any unforwarded row | Email-only relay needs third-party SMTP/mail-send credentials; Formspree/Tally adds an external processor; `mailto:` leaves the app and breaks the 5-state Penpot flow |
-| **Form fields & disclosure** | **Penpot-aligned inputs (`category`: optional `"issue"` or `"suggestion"`, free-text `message`) + disclosed build metadata** (`app_version`, `app_version_code`, `content_version`, `map_version`), text-only | Adding an optional contact input (`D6a`) or screenshot attachment diverges from the approved Penpot boards (`Feedback / Empty`..`Failed`) and is highlighted in [the specification](../design/v1-feedback-and-analytics-spec.md#owner-decisions) for confirmation |
-| **Offline behavior** | **Online send with local draft persistence (`FeedbackDraftStore`) across retries and process death** | A WorkManager background outbox requires an extra "Queued" UI state not present in the approved Penpot `Sending` / `Sent` / `Failed` flow |
+| **Bounded local queue (`500` events / `256 KiB`, FIFO eviction) flushed in batches when online (D4a, chosen)** | Captures offline reading and follow-along within bounded storage while honoring Data Saver | Adds client queue serialization and retry state |
+| Online-only immediate send (D4b) | Minimal client | Drops nearly all offline usage |
+
+**Choice (owner, 2026-12-04):** Bounded local queue inside one atomic DataStore state file under `noBackupFilesDir`, batched over HTTPS when Data Saver permits.
+
+### 5. Feedback delivery, fields, and offline behavior (`D5a1`, `D6`, `D7a`)
+
+Note: `D5a1` denotes Cloudflare Worker + D1 safety log forwarding to private GitHub Issues (as opposed to `D5a2`, email delivery).
+
+| Area | Chosen | Alternatives and trade-off |
+| --- | --- | --- |
+| **Delivery backend (`D5a1`)** | **Cloudflare Worker -> D1 safety log + private GitHub Issues** via fine-grained PAT (`issues: write` on one private repo), scrubbing `message` from D1 immediately upon GitHub `201` and retrying transient failures via daily Cron | Direct synchronous GitHub-only relay (`503` on transient outage) uses zero D1 rows but drops submissions during PAT rotation; email needs extra credentials; Formspree adds an external processor; `mailto:` leaves the app and breaks Penpot's 5-state flow |
+| **Form fields & disclosure (`D6`)** | **Penpot-aligned inputs (`category`: optional `"issue"` / `"suggestion"`, free-text `message`) + disclosed versions** (`app_version`, `app_version_code`, `content_version`, `map_version`), text-only | Adding an optional contact input (`D6a`) or screenshot attachments would alter the approved 2026-11-22 Penpot `Feedback` boards (`spec` flags this alignment for owner confirmation) |
+| **Offline behavior (`D7a`)** | **Online send with local draft persistence (`FeedbackDraftStore` in `noBackupFilesDir`) across `Failed` and restarts** | A background WorkManager outbox requires a new "Queued" UI state absent from the approved Penpot boards |
 
 ## Decision
 
 ```mermaid
 flowchart LR
-  App[":app (signed debug/release)<br/>OkHttp HTTPS + compile-time URL"] --> Worker["Cloudflare Worker<br/>Rate limits + strict schema validation"]
+  App[":app (debug/release only)<br/>OkHttp HTTPS + compile-time URL"] --> Worker["Cloudflare Worker<br/>Rate limits + strict schema validation"]
   Worker -- "Analytics batch (if opted in)" --> D1[("Cloudflare D1<br/>analytics_events · 90-day TTL")]
-  Worker -- "Feedback safety row" --> D1F[("Cloudflare D1<br/>feedback_submissions")]
+  Worker -- "Feedback safety row" --> D1F[("Cloudflare D1<br/>feedback_submissions (scrubbed on forward)")]
   Worker -- "Create issue (fine-grained PAT)" --> GH["Private GitHub Repo Issues"]
-  Cron["Daily Cron Trigger (UTC)"] -- "Prune >90d & retry unforwarded" --> D1
+  Cron["Daily Cron Trigger (03:00 UTC)"] -- "Chunked prune & bounded retry" --> D1
 ```
 
 1. **Dedicated Cloudflare Worker + D1 (`tools/telemetry/`):**
-   - One Worker handles both `POST /v1/<channel>/analytics` and `POST /v1/<channel>/feedback`, separated cleanly from the Cloudflare Pages static update index ([ADR 0008](0008-update-hosting-and-index.md)).
-   - **Hosting addresses:** pre-public `debug` builds target `https://seerah-telemetry.workers.dev/v1/test/`; `release` builds target `https://seerah-telemetry.workers.dev/v1/stable/` until the owner resolves the project custom-domain [open decision](../open-decisions.md).
-   - Worker observability (`observability.enabled` and `observability.traces.enabled`) emits structured JSON status/error codes only and **never** logs request IP addresses, headers containing IPs, analytics payloads, or feedback message text.
+   - One Worker exposes `POST /v1/<channel>/analytics` and `POST /v1/<channel>/feedback`, isolated from the Cloudflare Pages static update site ([ADR 0008](0008-update-hosting-and-index.md)).
+   - **Hosting addresses (mirroring ADR 0008 Decision 3):** pre-public/closed-beta `debug` builds target `https://seerah-telemetry.<account-subdomain>.workers.dev/v1/test/`; pre-public `release` builds target `https://seerah-telemetry.<account-subdomain>.workers.dev/v1/stable/`. Public Play Store builds require settling the custom domain [open decision](../open-decisions.md) before public launch (both because compile-time URLs are permanent once shipped and because `workers.dev` can face ISP filtering in some MENA networks).
+   - Worker observability sets `observability.logs.invocation_logs: false` and `observability.traces.enabled: false` so Cloudflare's runtime never persists `request.cf` geolocation/ASN fields automatically. Worker code logs only minimal status-code JSON lines with zero IPs, headers, analytics payloads, or feedback message text.
 2. **Zero IP storage and edge rate limiting:**
-   - The Worker computes a short-lived HMAC/SHA-256 hash of `CF-Connecting-IP` with a secret salt (`IP_HASH_SALT`) strictly in memory as the key passed to Cloudflare's native `ratelimits` bindings (`ANALYTICS_LIMITER` and `FEEDBACK_LIMITER`, `10 s` / `60 s` edge windows). Neither the raw IP nor its hash is stored in D1, Worker logs, or GitHub Issues.
-   - Because any HTTPS connection lets Cloudflare's edge see the connecting IP and timestamp at the moment of the request, `Settings / Privacy and analytics` states that explicitly alongside the ADR 0008 update-check disclosure.
-3. **Private GitHub feedback inbox (`D5a1`):**
-   - On `POST /v1/<channel>/feedback`, the Worker writes the validated submission into D1 `feedback_submissions` (keyed by client `submission_id` UUID for idempotent retries) and creates an Issue in one private repository configured by `FEEDBACK_GITHUB_REPO` using the secret `GITHUB_FEEDBACK_TOKEN`.
-   - If GitHub's API temporarily fails or rate-limits after D1 insertion, the Worker still returns `503` only if the D1 insert fails; otherwise, once persisted in D1, the client sees `Sent` and the daily Cron Trigger retries forwarding (`github_issue_number IS NULL`), avoiding duplicate user resubmissions.
-4. **D1 `90`-day retention and local reporting (`D3a`):**
-   - A daily Cron Trigger (`0 3 * * *` UTC) deletes `analytics_events` rows older than `90` days and forwarded `feedback_submissions` metadata older than `90` days, keeping the database well under D1's `500 MB` per-database limit.
-   - A small host CLI (`tools/telemetry/report.py`) runs parameterized read queries through Wrangler against D1 to summarize the five PRD §9 metrics (sessions/active duration, mode split, opened events/situations, follow-along progress/drop-offs, and explanation/full-narration opens).
-5. **Android modules (`:core:analytics` and `:feature:feedback`):**
-   - `:core:analytics` (`app.seerah.analytics`, `seerah.android.library`, `seerah.hilt`) owns the opt-in consent store, local `install_id`, `AnalyticsRingBuffer`, `SessionLifecycleTracker`, strict sealed `AnalyticsEvent` models matching PRD §9, and `OkHttpAnalyticsUploader`. No screen or domain class imports HTTP or JSON types for analytics.
-   - `:feature:feedback` (`app.seerah.feedback`, `seerah.android.library`, `seerah.android.library.compose`, `seerah.hilt`, `seerah.android.roborazzi`) owns the 5-state Feedback UI, `FeedbackViewModel`, `FeedbackDraftStore` (DataStore), and a `FeedbackGateway` interface so `preview` compiles without HTTP/telemetry wiring (same isolation pattern as `:feature:settings` and `SettingsUpdateGateway`).
-   - `:core:navigation` adds `FeedbackKey` (`@Serializable data object`), `:core:session` emits session/explore/story/completion analytics events, and `:feature:event` emits `text_detail_opened` (`explanation` / `full_narration`) without creating cross-feature dependencies.
-6. **Module dependency rules (`DependencyRules.kt`):**
-   - `:core:analytics` may depend only on `:core:model` (if needed, otherwise standalone) and `:core:userdata`? Better yet, `:core:analytics` owns its own local DataStore/file storage for consent, `install_id`, and ring buffer so `:core:analytics -X> :core:(content|designsystem|domain|map|navigation|session|ui|update|userdata)` stays clean and acyclic (`:core:session` can then depend on `:core:analytics`).
-   - `:feature:feedback` follows existing feature isolation (`:feature:.* -X> :feature:.*`) and must not depend on `:core:update` or `:core:map`.
-7. **Build-type isolation and APK release guards:**
-   - `preview` and `benchmark` builds provide no-op analytics and feedback stubs and have **zero** telemetry URLs, so writer previews and macrobenchmark/trial measurements stay isolated and offline.
-   - `debug` builds (`app.seerah.test`) target the `test` channel; `release` builds (`app.seerah`) lock at compile time to the `stable` channel over HTTPS. Both are verified by extending `tools/android/check_release_channel.py` and `tools/android/check_no_content_preview.py`.
-8. **Amendment to ADR 0003 and ADR 0008 network policy:**
-   - [ADR 0003](0003-v1-architecture-and-modules.md) and [ADR 0008](0008-update-hosting-and-index.md) restricted network calls to update checks and user-started downloads. With this ADR accepted, the app's allowed HTTPS-only network uses expand to four bounded purposes:
+   - The Worker computes an ephemeral `HMAC-SHA256(key = IP_HASH_SALT, data = "${utcDate}:${endpoint}:${ip}")` in memory strictly as the key passed to Cloudflare's native `ratelimits` bindings (`60 s` fixed windows: `ANALYTICS_LIMITER` at `5/60s` on `stable` and `2/60s` on `test`; `FEEDBACK_LIMITER` at `2/60s`). Neither the raw IP nor its hash is stored in D1, Worker logs, or GitHub Issues.
+   - Because any HTTPS connection exposes connecting IP and request time to Cloudflare's edge at the moment of the request, `Settings / Privacy and analytics` discloses this explicitly alongside the ADR 0008 update-check disclosure.
+3. **Private GitHub feedback inbox (`D5a1`) and immediate D1 scrubbing:**
+   - `POST /v1/<channel>/feedback` enforces a `12,288`-byte (`12 KiB`) streamed UTF-8 body cap (accommodating 2,000 Arabic UTF-8 characters plus JSON fields) and `1..2000` trimmed code points.
+   - The Worker records an idempotent row in `feedback_submissions` (keyed by client `submission_id` UUID) and attempts to create an Issue in `FEEDBACK_GITHUB_REPO` using a fine-grained PAT secret (`GITHUB_FEEDBACK_TOKEN`, `issues: write` on that single private repo). To prevent Markdown tracking-pixel and mention abuse, user `message` text is rendered strictly inside a 4-space indented code block with a static non-user issue title.
+   - Immediately upon confirmed GitHub `201` creation, the Worker scrubs `message = ''` in D1 (`forwarded_at_utc` + `github_issue_number` stored), avoiding dual 90-day retention of user prose. If GitHub temporarily fails after D1 insert succeeds, the Worker returns `201` and the daily Cron Trigger retries a bounded batch (`LIMIT 10`, skipping permanent `400`/`422` errors and alerting loudly on `401` token expiry). Dedupe rows (`forwarded_at_utc IS NOT NULL`) are pruned after `30` days.
+4. **D1 write efficiency, `90`-day retention, and SQL reporting (`D3a`):**
+   - `analytics_events` uses one secondary index (`idx_analytics_received_at` on `received_at_utc`) and 8-row multi-row `INSERT OR IGNORE` statements to stay well within Cloudflare Free Tier's `10 ms` CPU limit and `100,000` rows written/day quota, while reserving write headroom for feedback.
+   - A daily Cron Trigger (`0 3 * * *` UTC) deletes aged `analytics_events` rows (`> 90` days) in bounded chunks (`LIMIT 2000`, max `10,000` rows/run) so cleanup never hits `10 ms` CPU or exhausts a day's D1 writes.
+   - Reports use checked-in `tools/telemetry/queries.sql` run against D1 via Wrangler, covering the five PRD §9 metrics without maintaining a separate analytics CLI prematurely.
+5. **Android module boundaries (`:core:analytics` contracts + signed-only `:core:telemetry` transport):**
+   - **`:core:analytics`** (`app.seerah.analytics`, `seerah.android.library`, `seerah.hilt`): pure, network-free module with **zero** `OkHttp` dependency and **zero** Android network permissions. Owns the closed `AnalyticsEvent` sealed hierarchy (8 `@SerialName`-annotated event types), `AnalyticsTracker`, `AnalyticsConsentRepository`, `AnalyticsMode`, `TelemetryMetadataProvider`, and default no-op bindings for `preview` / benchmark builds.
+   - **`:core:telemetry`** (`app.seerah.telemetry`, `seerah.android.library`, `seerah.hilt`): signed-only transport module linked **exclusively** in `debug` and `release` via `:app`'s `src/telemetry/kotlin` source set. Owns `noBackupFilesDir/analytics/state.json` (single atomic DataStore combining consent, `install_id`, active-session checkpoint, and the `500`-event / `256 KiB` queue), `SessionLifecycleTracker` (`ProcessLifecycleOwner`), `OkHttpAnalyticsUploader`, and `OkHttpFeedbackGateway` (sharing a hardened OkHttp pool).
+   - **`:feature:settings` (`FeedbackRoute` / `FeedbackScreen` / `FeedbackViewModel` + `FeedbackGateway`):** hosts the 5-state Feedback UI directly inside `:feature:settings` alongside `SettingsScreen`, `PrivacyScreen`, and `FirstLaunchScreen` (avoiding a separate single-screen `:feature:feedback` Gradle module), with `FeedbackDraftStore` in `noBackupFilesDir`. Only `FeedbackKey` is added to `:core:navigation`.
+6. **Gradle enforcement (`DependencyRules.kt`) across all 6 build types:**
+   - `:core:analytics -X> :core:.*` (cannot pull content, map, domain, update, userdata, navigation, ui, or session).
+   - `:core:telemetry -X> :core:(content|designsystem|domain|map|navigation|session|ui|update|userdata)`.
+   - `enforceContentPreviewOnlyInPreview()` forbids `:core:telemetry` on `preview`, `benchmark`, `nonMinifiedRelease`, and `benchmarkRelease` classpaths (where `src/noTelemetry/kotlin` supplies no-op/unsupported stubs and zero telemetry URLs).
+   - APK guards (`tools/android/check_release_channel.py` and `check_no_content_preview.py`) verify `release` locks to `stable`, `debug` (`.test`) locks to `test`, `benchmark` contains neither URL, and `preview` contains zero `Lapp/seerah/telemetry/` classes, `OkHttp`, telemetry URLs, or `INTERNET` permission.
+7. **Amendment to ADR 0003 and ADR 0008 network policy:**
+   - [ADR 0003](0003-v1-architecture-and-modules.md) and [ADR 0008](0008-update-hosting-and-index.md) restricted network calls to update checks and user-started downloads. With this ADR accepted, allowed HTTPS-only network uses expand to four bounded purposes:
      1. Automatic daily update-index check (`core:update`, ADR 0008).
      2. User-started content and map package downloads (`core:update`, ADR 0008).
-     3. Opt-in batched usage analytics upload respecting Data Saver (`core:analytics`, this ADR).
-     4. User-submitted feedback (`feature:feedback`, this ADR).
+     3. Opt-in batched usage analytics upload respecting Data Saver (`core:telemetry`, this ADR).
+     4. User-submitted feedback (`core:telemetry` / `:feature:settings`, this ADR).
 
 ## Consequences
 
-- **No extra Play Services or native `.so` risk:** works uniformly on Galaxy A54, Huawei MatePad 11.5 (without GMS), and Oppo A55 (Android 13), and keeps `16 KB` native page-size checks unaffected.
-- **No accidental telemetry leakage:** opt-in is `OFF` by default, `:core:analytics` checks consent before both enqueueing and uploading, and clearing consent wipes queued local events immediately.
-- **Prerequisites before live closed-beta deployment:** the owner configures one Cloudflare D1 database (`TELEMETRY_DB`), one private GitHub repository + fine-grained `GITHUB_FEEDBACK_TOKEN` secret, and `IP_HASH_SALT` in Wrangler secrets (kept off git, matching ADR 0008).
-- **Public domain decision remains shared with ADR 0008:** moving from `*.workers.dev` to the future project domain happens once that [open decision](../open-decisions.md) is settled before public release.
-- **Documentation updates:** `docs/engineering.md`, `ADR 0003` / `ADR 0008` notes, and module READMEs will be updated during implementation phases per [the specification](../design/v1-feedback-and-analytics-spec.md).
+- **No Google Play Services or native `.so` footprint:** runs identically on Galaxy A54, Huawei MatePad 11.5 (non-GMS), and Oppo A55 (Android 13), without changing `16 KB` native page-size alignment.
+- **No cloud-backup or opt-out leaks:** keeping both `analytics-state.json` and `feedback-draft.json` inside `noBackupFilesDir` avoids Auto Backup drift, and a single `Mutex` guarantees opt-out wipes queued state and cancels in-flight HTTP calls cleanly.
+- **Prerequisites before live closed-beta deployment:** the owner configures one Cloudflare D1 database (`TELEMETRY_DB`), one private GitHub repository (`FEEDBACK_GITHUB_REPO`) + fine-grained PAT (`GITHUB_FEEDBACK_TOKEN`), and `IP_HASH_SALT` in Wrangler secrets (kept off git, matching ADR 0008).
+- **Public domain gate:** settling the custom domain in [open decisions](../open-decisions.md) governs public Play release builds for both `updateIndexUrl` (ADR 0008) and `TELEMETRY_BASE_URL` (this ADR).
+- **Synchronized doc updates:** once this ADR is accepted, `docs/engineering.md`, ADR 0003, and ADR 0008 notes are updated alongside implementation so repository network rules stay consistent.
 
 ## Risks and mitigations
 
-- **Cloudflare Free tier saturation on launch (`100,000` Worker req/day, `100,000` D1 rows written/day):** batching up to `50` analytics events per request, a multi-event single-transaction D1 insert (`db.batch`), edge rate limiting, and `10–25` minute flush coalescing keep requests and writes tiny relative to closed-beta and early public traffic.
-- **Abuse or spam on public HTTPS endpoints:** strict JSON schema checks (`schema_version`, enum allowlists, regex-validated slug IDs, `4 KiB` / `64 KiB` max body sizes) plus Cloudflare `ratelimits` bound spam volume without captchas or user accounts.
-- **Token exposure or rotation on `GITHUB_FEEDBACK_TOKEN`:** store only as a Wrangler encrypted secret (`GITHUB_FEEDBACK_TOKEN`), restrict the fine-grained PAT to `issues: write` on one dedicated private repository, and keep submissions safely in D1 while rotating an expired token.
+- **Cloudflare Free tier limits (`100,000` req/day, `10 ms` CPU, `100,000` D1 writes/day):** batching (`<= 50` events/req), multi-row inserts (`8` rows/statement), `10`-minute foreground flush coalescing, `5/60s` edge rate limits, single secondary index, and chunked Cron deletes protect feedback availability and CPU margins.
+- **Regional ISP filtering of `workers.dev` in MENA:** acceptable for closed beta while tracked explicitly against the pre-public custom domain open decision.
+- **PAT expiration or spam flooding the private feedback repo:** `FEEDBACK_LIMITER` (`2/60s` per HMAC key), `12 KiB` body limits, 4-space code-block escaping, bounded Cron retries (`retry_count < 10`), and explicit `401` log alerts contain abuse and prevent silent backlog buildup.
 
 ## References
 
 - [PRD v0.2 (§§8–9)](../prd/PRD-v0.2.ar.md#8-الحسابات-والملاحظات) and [v1 requirements digest](../requirements.md)
-- [v1 feedback and analytics specification](../design/v1-feedback-and-analytics-spec.md)
+- [v1 feedback and analytics specification](../design/v1-feedback-and-analytics-spec.md) and [EGM review](../design/egm-review-v1-feedback-and-analytics/consolidated_review_report.md)
 - [ADR 0002](0002-proposed-stack.md), [ADR 0003](0003-v1-architecture-and-modules.md), [ADR 0008](0008-update-hosting-and-index.md)
-- [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [Rate Limiting API](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/), and [Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/)
+- [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [Rate Limiting API](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/), [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), and [Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/)
