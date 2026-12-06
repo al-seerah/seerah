@@ -36,5 +36,7 @@ keystore.properties
 .ruff_cache/
 .pytest_cache/
 node_modules/
+.wrangler/
+tools/telemetry/worker-configuration.d.ts
 
 .kotlin/
