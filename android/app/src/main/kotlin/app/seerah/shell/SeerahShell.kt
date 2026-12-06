@@ -69,6 +69,7 @@ internal data class ShellCallbacks(
     val onOpenVerseDialog: (String?) -> Unit,
     val onOpenYearPicker: (Boolean) -> Unit,
     val onResumeStory: () -> Unit = {},
+    val onRecordRelatedEventOpen: (String) -> Unit = {},
 )
 
 @Immutable
@@ -178,6 +179,7 @@ fun SeerahShell(
             onOpenVerseDialog = exploreViewModel::onSetVerseDialogTextId,
             onOpenYearPicker = exploreViewModel::onSetYearPickerOpen,
             onResumeStory = exploreViewModel::onReturnToStory,
+            onRecordRelatedEventOpen = exploreViewModel::onRecordRelatedEventOpened,
         )
     }
     val panelSlots = remember { defaultShellPanelSlots() }
@@ -403,7 +405,10 @@ internal fun SeerahShellContent(
                             openSource,
                             openTextSettings,
                             openReaderSituation,
-                        ) { relatedId -> openReaderSituation(relatedId, null) }
+                        ) { relatedId ->
+                            callbacks.onRecordRelatedEventOpen(relatedId)
+                            openReaderSituation(relatedId, null)
+                        }
                     }
 
                     entry<SeerahRouteKey.SituationKey>(
@@ -416,7 +421,10 @@ internal fun SeerahShellContent(
                             openSource,
                             openTextSettings,
                             openReaderSituation,
-                        ) { relatedId -> openReaderSituation(relatedId, null) }
+                        ) { relatedId ->
+                            callbacks.onRecordRelatedEventOpen(relatedId)
+                            openReaderSituation(relatedId, null)
+                        }
                     }
 
                     entry<SeerahRouteKey.YearKey>(

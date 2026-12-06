@@ -7,6 +7,7 @@ import app.seerah.content.ContentState
 import app.seerah.content.PackageFailure
 import app.seerah.content.PackageResult
 import app.seerah.content.PackageStorageMaintenance
+import app.seerah.testing.FakeAnalyticsSessionHost
 import app.seerah.testing.FakeContentRepository
 import app.seerah.testing.FakePackageStorageMaintenance
 import app.seerah.testing.FakeUpdateRepository
@@ -43,6 +44,7 @@ class StartupCoordinatorTest {
     private val content = FakeContentRepository()
     private val maintenance = FakePackageStorageMaintenance()
     private val updates = FakeUpdateRepository()
+    private val analyticsSessionHost = FakeAnalyticsSessionHost()
     private val foreground = TestLifecycleOwner()
     private val io = RecordingDispatcher(mainDispatcher.dispatcher)
     private val readyContent = ContentState.Ready(exampleExplorationCorpus())
@@ -215,12 +217,25 @@ class StartupCoordinatorTest {
         assertEquals(1, checkIfDueCalls())
     }
 
+    @Test
+    fun analyticsSessionHost_attachesOnlyOnceOnFirstStart() = runTest {
+        val coordinator = coordinator()
+
+        coordinator.start(foreground.lifecycle)
+        coordinator.start(foreground.lifecycle)
+        runCurrent()
+
+        assertEquals(1, analyticsSessionHost.attachCalls)
+        assertEquals(foreground.lifecycle, analyticsSessionHost.lastLifecycle)
+    }
+
     private fun TestScope.coordinator(sweep: PackageStorageMaintenance = maintenance) = StartupCoordinator(
         content = content,
         maintenance = sweep,
         updates = updatesProvider,
         scope = backgroundScope,
         ioDispatcher = io,
+        analyticsSessionHost = analyticsSessionHost,
     )
 
     private fun checkIfDueCalls() = updates.calls.count { it == FakeUpdateRepository.Call.CheckIfDue }

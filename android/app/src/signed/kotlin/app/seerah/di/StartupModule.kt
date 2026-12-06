@@ -1,5 +1,6 @@
 package app.seerah.di
 
+import app.seerah.analytics.AnalyticsSessionHost
 import app.seerah.content.ContentRepository
 import app.seerah.content.PackageStorageMaintenance
 import app.seerah.startup.StartupCoordinator
@@ -23,11 +24,13 @@ internal object StartupModule {
         content: ContentRepository,
         maintenance: PackageStorageMaintenance,
         updates: Provider<UpdateRepository>,
+        analyticsSessionHost: AnalyticsSessionHost,
     ): StartupCoordinator = StartupCoordinator(
         content = content,
         maintenance = maintenance,
         updates = updates,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
         ioDispatcher = Dispatchers.IO,
+        analyticsSessionHost = analyticsSessionHost,
     )
 }

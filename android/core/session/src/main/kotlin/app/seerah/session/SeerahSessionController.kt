@@ -1,5 +1,9 @@
 package app.seerah.session
 
+import app.seerah.analytics.AnalyticsEvent
+import app.seerah.analytics.AnalyticsMode
+import app.seerah.analytics.AnalyticsTracker
+import app.seerah.analytics.NoOpAnalyticsTracker
 import app.seerah.content.ContentLookupResult
 import app.seerah.content.ContentRepository
 import app.seerah.content.ContentState
@@ -73,6 +77,7 @@ interface SeerahSessionController {
     fun dismissContentUpdatedNotice()
     fun retryUserData()
     fun continueWithoutSavedSession()
+    fun recordRelatedEventOpened(eventId: String)
 }
 
 @Singleton
@@ -82,18 +87,21 @@ internal class DefaultSeerahSessionController internal constructor(
     private val scope: CoroutineScope,
     private val timeScrubDebounceMillis: Long = TIME_SCRUB_DEBOUNCE_MILLIS,
     private val timeLapseStepDelayMillis: Long = TIME_LAPSE_STEP_DELAY_MILLIS,
+    private val analyticsTracker: AnalyticsTracker = NoOpAnalyticsTracker,
 ) : SeerahSessionController {
     @Inject
     constructor(
         contentRepository: ContentRepository,
         userDataRepository: UserDataRepository,
         @SessionScope scope: CoroutineScope,
+        analyticsTracker: AnalyticsTracker,
     ) : this(
         contentRepository = contentRepository,
         userDataRepository = userDataRepository,
         scope = scope,
         timeScrubDebounceMillis = TIME_SCRUB_DEBOUNCE_MILLIS,
         timeLapseStepDelayMillis = TIME_LAPSE_STEP_DELAY_MILLIS,
+        analyticsTracker = analyticsTracker,
     )
 
     private val started = AtomicBoolean(false)
@@ -134,6 +142,7 @@ internal class DefaultSeerahSessionController internal constructor(
             FollowAlongSession.Inactive -> FollowAlongSession.Inactive
 
             is FollowAlongSession.Active -> {
+                analyticsTracker.setActiveMode(AnalyticsMode.EXPLORE)
                 val suspended = FollowAlongEngine.onUserExploreTimeChanged(fa.state) as FollowAlongState.Suspended
                 FollowAlongSession.Suspended(suspended, fa.story, offerResume = suspended.offerResume)
             }
@@ -168,6 +177,7 @@ internal class DefaultSeerahSessionController internal constructor(
         val event = corpus.events.firstOrNull { it.id == eventId } ?: return@enqueue
 
         val fallback = current.exploreTime ?: current.timelineBuckets.firstOrNull()?.yearPoint ?: return@enqueue
+        analyticsTracker.record(AnalyticsEvent.EventOpened(eventId))
         val targetTime = TimelineAxis.eventOpenTarget(event, fallback)
         val newFocus = ExploreFocus.Event(eventId)
         val highlights = listOf(MapTargetRef.EventRef(eventId))
@@ -176,6 +186,7 @@ internal class DefaultSeerahSessionController internal constructor(
             FollowAlongSession.Inactive -> FollowAlongSession.Inactive
 
             is FollowAlongSession.Active -> {
+                analyticsTracker.setActiveMode(AnalyticsMode.EXPLORE)
                 val suspended = FollowAlongEngine.onUserOpenedEventInExploration(fa.state, eventId)
                     as FollowAlongState.Suspended
                 FollowAlongSession.Suspended(suspended, fa.story, offerResume = suspended.offerResume)
@@ -217,6 +228,7 @@ internal class DefaultSeerahSessionController internal constructor(
             FollowAlongSession.Inactive -> FollowAlongSession.Inactive
 
             is FollowAlongSession.Active -> {
+                analyticsTracker.setActiveMode(AnalyticsMode.EXPLORE)
                 val suspended = FollowAlongEngine.onUserExploreTimeChanged(fa.state) as FollowAlongState.Suspended
                 FollowAlongSession.Suspended(suspended, fa.story, offerResume = suspended.offerResume)
             }
@@ -253,6 +265,7 @@ internal class DefaultSeerahSessionController internal constructor(
             FollowAlongSession.Inactive -> FollowAlongSession.Inactive
 
             is FollowAlongSession.Active -> {
+                analyticsTracker.setActiveMode(AnalyticsMode.EXPLORE)
                 val suspended = FollowAlongEngine.onUserExploreTimeChanged(fa.state) as FollowAlongState.Suspended
                 FollowAlongSession.Suspended(suspended, fa.story, offerResume = suspended.offerResume)
             }
@@ -340,6 +353,7 @@ internal class DefaultSeerahSessionController internal constructor(
             return@enqueue
         }
 
+        analyticsTracker.record(AnalyticsEvent.StoryStarted(storyId = targetStory.id, resumed = false))
         applyActiveStepLocked(
             base = current.copy(openedItem = null, openedItemRemoved = false, pendingStoryReplace = null),
             activeState = startedState,
@@ -370,6 +384,7 @@ internal class DefaultSeerahSessionController internal constructor(
         val current = _state.value
         val corpus = current.corpus ?: return@enqueue
         val active = current.followAlong as? FollowAlongSession.Active ?: return@enqueue
+        analyticsTracker.setActiveMode(AnalyticsMode.EXPLORE)
         val suspended = FollowAlongEngine.onUserExploreTimeChanged(active.state) as FollowAlongState.Suspended
         val returnTarget = FollowAlongEngine.resolveReturnTarget(active.state, active.story)
         val effectiveTime = current.exploreTime ?: returnTarget?.time ?: return@enqueue
@@ -394,12 +409,14 @@ internal class DefaultSeerahSessionController internal constructor(
                     activeState = fa.state,
                     story = fa.story,
                     corpus = corpus,
+                    recordStepViewed = false,
                 )
             }
 
             is FollowAlongSession.Suspended -> {
                 val resumed = FollowAlongEngine.resume(fa.state, listOf(fa.story)) as? FollowAlongState.Active
                     ?: return@enqueue
+                analyticsTracker.record(AnalyticsEvent.StoryStarted(storyId = fa.story.id, resumed = true))
                 applyActiveStepLocked(
                     base = current.copy(openedItem = null, openedItemRemoved = false),
                     activeState = resumed,
@@ -419,6 +436,7 @@ internal class DefaultSeerahSessionController internal constructor(
             is FollowAlongSession.Suspended -> FollowAlongEngine.resolveReturnTarget(fa.state, fa.story)?.time
             FollowAlongSession.Inactive -> return@enqueue
         }
+        analyticsTracker.setActiveMode(AnalyticsMode.EXPLORE)
         val targetTime = lastStepTime ?: current.exploreTime
         val snapshot = targetTime?.let { buildExplorationSnapshot(corpus, it, openEventId = null, emptyList()) }
         _state.value = current.copy(
@@ -442,6 +460,7 @@ internal class DefaultSeerahSessionController internal constructor(
         val suspended = current.followAlong as? FollowAlongSession.Suspended ?: return@enqueue
         val resumed = FollowAlongEngine.resume(suspended.state, listOf(suspended.story)) as? FollowAlongState.Active
             ?: return@enqueue
+        analyticsTracker.record(AnalyticsEvent.StoryStarted(storyId = suspended.story.id, resumed = true))
         applyActiveStepLocked(
             base = current.copy(openedItem = null, openedItemRemoved = false, pendingStoryReplace = null),
             activeState = resumed,
@@ -499,6 +518,12 @@ internal class DefaultSeerahSessionController internal constructor(
     override fun continueWithoutSavedSession() = enqueue {
         if (_state.value.userDataNotice != null) {
             _state.value = _state.value.copy(userDataNotice = null)
+        }
+    }
+
+    override fun recordRelatedEventOpened(eventId: String) {
+        if (eventId.isNotBlank()) {
+            analyticsTracker.record(AnalyticsEvent.EventOpened(eventId))
         }
     }
 
@@ -799,9 +824,21 @@ internal class DefaultSeerahSessionController internal constructor(
         activeState: FollowAlongState.Active,
         story: Story,
         corpus: ExplorationCorpus,
+        recordStepViewed: Boolean = true,
     ) {
         cancelTimeLapse()
         val target = FollowAlongEngine.resolveReturnTarget(activeState, story) ?: return
+        analyticsTracker.setActiveMode(AnalyticsMode.STORY)
+        if (recordStepViewed) {
+            analyticsTracker.record(
+                AnalyticsEvent.StoryStepViewed(
+                    storyId = story.id,
+                    stepIndex = activeState.flatIndex,
+                    totalSteps = activeState.totalSteps,
+                    isLastStep = activeState.flatIndex == activeState.totalSteps - 1,
+                ),
+            )
+        }
         val stepTime = target.step.time
         val isAnimatedTimeLapse =
             stepTime is StepTime.TimeLapse && !reducedMotion &&
