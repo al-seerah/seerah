@@ -21,6 +21,7 @@ class SeerahRouteKeyTest {
         SeerahRouteKey.UpdatesKey,
         SeerahRouteKey.SourcesAndEditionsKey,
         SeerahRouteKey.PrivacyKey,
+        SeerahRouteKey.FeedbackKey,
         SeerahRouteKey.TextSettingsKey,
     )
 

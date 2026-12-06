@@ -68,6 +68,9 @@ sealed interface SeerahRouteKey : NavKey {
     data object PrivacyKey : SeerahRouteKey
 
     @Serializable
+    data object FeedbackKey : SeerahRouteKey
+
+    @Serializable
     data object TextSettingsKey : SeerahRouteKey
 }
 
@@ -85,6 +88,7 @@ val SeerahNavigationSerializersModule = SerializersModule {
         subclass(SeerahRouteKey.UpdatesKey::class)
         subclass(SeerahRouteKey.SourcesAndEditionsKey::class)
         subclass(SeerahRouteKey.PrivacyKey::class)
+        subclass(SeerahRouteKey.FeedbackKey::class)
         subclass(SeerahRouteKey.TextSettingsKey::class)
     }
     polymorphic(SeerahRouteKey::class) {
@@ -99,6 +103,7 @@ val SeerahNavigationSerializersModule = SerializersModule {
         subclass(SeerahRouteKey.UpdatesKey::class)
         subclass(SeerahRouteKey.SourcesAndEditionsKey::class)
         subclass(SeerahRouteKey.PrivacyKey::class)
+        subclass(SeerahRouteKey.FeedbackKey::class)
         subclass(SeerahRouteKey.TextSettingsKey::class)
     }
 }

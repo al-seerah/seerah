@@ -38,6 +38,7 @@ enum class SeerahIcons(internal val drawable: Int) {
     MapPinUncertain(R.drawable.ic_map_pin_uncertain),
     Landmark(R.drawable.ic_landmark),
     Story(R.drawable.ic_story),
+    Feedback(R.drawable.ic_feedback),
 }
 
 /** Draws [icon] in [tint]. Pass a null [contentDescription] for decorative icons. */
