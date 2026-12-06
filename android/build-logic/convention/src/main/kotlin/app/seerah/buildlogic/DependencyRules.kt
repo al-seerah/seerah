@@ -47,11 +47,13 @@ internal fun Project.configureModuleGraphRules() {
             ":feature:.* -X> :feature:.*",
             ":core:model -X> :.*",
             ":core:designsystem -X> :.*",
+            ":core:analytics -X> :core:.*",
+            ":core:telemetry -X> :core:(content|designsystem|domain|map|navigation|session|ui|update|userdata)",
             ":core:domain -X> :core:(?!model$).*",
             ":core:map -X> :core:(?!model$).*",
-            ":core:navigation -X> :core:(content|domain|map|session|update|userdata)",
-            ":core:session -X> :core:(designsystem|map|navigation|ui|update)",
-            ":core:ui -X> :core:(content|map|navigation|session|update|userdata)",
+            ":core:navigation -X> :core:(analytics|content|domain|map|session|telemetry|update|userdata)",
+            ":core:session -X> :core:(designsystem|map|navigation|telemetry|ui|update)",
+            ":core:ui -X> :core:(analytics|content|map|navigation|session|telemetry|update|userdata)",
         )
     }
 }
@@ -165,9 +167,11 @@ internal fun Project.enforceTestingOnlyInTests() {
 }
 
 private const val CONTENT_MODULE = ":core:content"
+private const val TELEMETRY_MODULE = ":core:telemetry"
 private const val UPDATE_MODULE = ":core:update"
 private const val BUILD_TYPE_ATTRIBUTE = "com.android.build.api.attributes.BuildTypeAttr"
 private const val PREVIEW_VARIANT = "preview"
+private val NO_TELEMETRY_BUILD_TYPES = setOf(PREVIEW_VARIANT, "benchmark", "nonMinifiedRelease", "benchmarkRelease")
 
 private val APP_CLASSPATH = Regex(
     "([a-z][a-zA-Z0-9]*?)(AndroidTest|UnitTest|TestFixtures)?(Compile|Runtime)Classpath",
@@ -204,6 +208,12 @@ internal fun Project.enforceContentPreviewOnlyInPreview() {
                 }
             ) {
                 throw GradleException("$modulePath $configurationName must exclude $UPDATE_MODULE.")
+            }
+            if (buildType in NO_TELEMETRY_BUILD_TYPES && !isTest && selections.any {
+                    (it.selected.id as? ProjectComponentIdentifier)?.projectPath == TELEMETRY_MODULE
+                }
+            ) {
+                throw GradleException("$modulePath $configurationName must exclude $TELEMETRY_MODULE.")
             }
         }
     }
