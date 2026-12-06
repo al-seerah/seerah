@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.seerah.android.application)
     alias(libs.plugins.seerah.android.application.compose)
     alias(libs.plugins.seerah.hilt)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.seerah.android.roborazzi)
     alias(libs.plugins.androidx.baselineprofile)
 }
@@ -41,7 +42,7 @@ android {
         release {
             // Debug-signed until the beta, so test builds install without a keystore (ADR 0004).
             signingConfig = signingConfigs.getByName("debug")
-            proguardFiles("preview-guard.pro")
+            proguardFiles("preview-guard.pro", "telemetry-serialization.pro")
             buildConfigField("String", "UPDATE_INDEX_URL", "\"$stableUpdateIndexUrl\"")
             buildConfigField("String", "UPDATE_CHANNEL", "\"STABLE\"")
             buildConfigField("String", "TELEMETRY_BASE_URL", "\"$stableTelemetryBaseUrl\"")
@@ -141,6 +142,8 @@ dependencies {
     // Hilt's generated component names DataStore, which :core:telemetry's providers return.
     debugImplementation(libs.androidx.datastore.core)
     releaseImplementation(libs.androidx.datastore.core)
+    debugImplementation(libs.kotlinx.serialization.json)
+    releaseImplementation(libs.kotlinx.serialization.json)
     for (signedType in listOf("debug", "release", "benchmark")) {
         add("${signedType}Implementation", project(":core:update"))
         // Hilt's generated component names OkHttpClient, which :core:update's providers return.
@@ -187,6 +190,9 @@ dependencies {
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
+    testDebugImplementation(libs.okhttp.mockwebserver)
+    testDebugImplementation(libs.okhttp.tls)
+    testDebugImplementation(libs.okio)
     // Only contributes the test activity to the debug manifest.
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
     add("previewRuntimeOnly", libs.androidx.compose.ui.test.manifest)

@@ -6,6 +6,8 @@ import app.seerah.analytics.AnalyticsTracker
 import app.seerah.analytics.NoOpAnalyticsSessionHost
 import app.seerah.analytics.NoOpAnalyticsTracker
 import app.seerah.analytics.UnsupportedAnalyticsConsentRepository
+import app.seerah.settings.FeedbackGateway
+import app.seerah.settings.UnsupportedFeedbackGateway
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -27,4 +29,8 @@ internal object NoTelemetryAppModule {
     @Provides
     @Singleton
     fun provideAnalyticsSessionHost(): AnalyticsSessionHost = NoOpAnalyticsSessionHost
+
+    @Provides
+    @Singleton
+    fun provideFeedbackGateway(): FeedbackGateway = UnsupportedFeedbackGateway
 }

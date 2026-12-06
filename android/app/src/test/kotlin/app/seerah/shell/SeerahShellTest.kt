@@ -404,12 +404,14 @@ class SeerahShellTest {
                                             onOpenTextSettings,
                                             onOpenSources,
                                             onOpenPrivacy,
+                                            onOpenFeedback,
                                         ->
                                         Column {
                                             Text("settings-root")
                                             Button(onClick = onOpenUpdates) { Text("go-updates") }
                                             Button(onClick = onOpenSources) { Text("go-sources") }
                                             Button(onClick = onOpenPrivacy) { Text("go-privacy") }
+                                            Button(onClick = onOpenFeedback) { Text("go-feedback") }
                                             Button(onClick = onOpenTextSettings) { Text("go-text-settings") }
                                             Button(onClick = onBack) { Text("back-settings") }
                                         }
@@ -422,6 +424,9 @@ class SeerahShellTest {
                                     },
                                     privacyContent = { onBack ->
                                         Button(onClick = onBack) { Text("privacy-screen") }
+                                    },
+                                    feedbackContent = { onBack ->
+                                        Button(onClick = onBack) { Text("feedback-screen") }
                                     },
                                 ),
                                 exploreContent = { _, _, _ -> Text("map-slot") },
@@ -449,6 +454,11 @@ class SeerahShellTest {
             onNodeWithText("go-privacy").performClick()
             waitForIdle()
             onNodeWithText("privacy-screen").performClick()
+            waitForIdle()
+
+            onNodeWithText("go-feedback").performClick()
+            waitForIdle()
+            onNodeWithText("feedback-screen").performClick()
             waitForIdle()
 
             onNodeWithText("go-text-settings").performClick()

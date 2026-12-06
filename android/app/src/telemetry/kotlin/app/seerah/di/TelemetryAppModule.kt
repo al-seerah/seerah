@@ -9,8 +9,10 @@ import app.seerah.analytics.TelemetryFormFactor
 import app.seerah.analytics.TelemetryMetadataProvider
 import app.seerah.content.PackageKind
 import app.seerah.content.PackageStorage
+import app.seerah.settings.FeedbackGateway
 import app.seerah.telemetry.DefaultTelemetryRuntime
 import app.seerah.telemetry.TelemetryChannel
+import app.seerah.telemetry.TelemetryConnection
 import app.seerah.telemetry.TelemetryEndpointConfig
 import dagger.Module
 import dagger.Provides
@@ -18,6 +20,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import okhttp3.OkHttpClient
 
 private const val TABLET_SMALLEST_WIDTH_DP = 600
 
@@ -67,6 +70,18 @@ internal object TelemetryAppModule {
     @Provides
     @Singleton
     fun provideAnalyticsSessionHost(runtime: DefaultTelemetryRuntime): AnalyticsSessionHost = runtime
+
+    @Provides
+    @Singleton
+    fun provideFeedbackGateway(
+        @TelemetryConnection client: OkHttpClient,
+        config: TelemetryEndpointConfig,
+        metadataProvider: TelemetryMetadataProvider,
+    ): FeedbackGateway = OkHttpFeedbackGateway(
+        baseClient = client,
+        config = config,
+        metadataProvider = metadataProvider,
+    )
 }
 
 /** Builds [TelemetryEndpointConfig] from compile-time `BuildConfig` fields. */
