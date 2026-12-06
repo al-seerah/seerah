@@ -19,7 +19,7 @@ Baseline, refined by the v1 architecture ADR:
 - **Modules by feature,** plus shared `core` modules (design system, data, model, map, testing). Feature modules never depend on each other.
 - **Dependency injection** with one framework across the app.
 - **Single source of truth per data type.** Content (replaceable, versioned) and user data (progress, settings) live apart, so a content update never touches progress.
-- **Offline is the normal case.** The app uses the network for two things only: a small automatic check for content updates (at most once a day, skipped when the user has restricted the app's data), and downloading an update, which only the user starts ([ADR 0008](adr/0008-update-hosting-and-index.md)).
+- **Offline is the normal case.** The app uses the network for four bounded purposes only: a small automatic check for content updates (at most once a day, skipped when the user has restricted the app's data; [ADR 0008](adr/0008-update-hosting-and-index.md)), downloading an update which only the user starts (ADR 0008), opt-in batched usage analytics respecting Data Saver ([ADR 0010](adr/0010-feedback-and-analytics.md)), and user-submitted feedback (ADR 0010).
 - **Map code stays behind an interface** in a map module, so screens don't talk to MapLibre directly. The map is created once and stays on screen; other screens are panels over it.
 
 ## Code
@@ -67,7 +67,7 @@ Targets are in [ADR 0002](adr/0002-proposed-stack.md#performance-targets); measu
 ## Security and privacy
 
 - No accounts, no personal data. Analytics only within the scope the PRD approves.
-- Network only over HTTPS, only for content updates: the update check and the downloads the user starts. The update index and every package are verified (signature, hash, version compatibility) before use; requests carry no identifier.
+- Network only over HTTPS, restricted to four bounded purposes: update checks and user-started downloads ([ADR 0008](adr/0008-update-hosting-and-index.md)), opt-in batched usage analytics respecting Data Saver, and user-submitted feedback ([ADR 0010](adr/0010-feedback-and-analytics.md)). The update index and every package are verified (signature, hash, version compatibility) before use; requests carry no device or account identifier, and telemetry/feedback payloads never persist IPs.
 - No secrets in the repository. The app's upload key is a GitHub secret ([ADR 0004](adr/0004-build-and-quality-tooling.md)); content signing keys stay offline on the owner's machine, and packages and the update index are signed there ([ADR 0007](adr/0007-content-formats-compatibility-and-signing.md), [ADR 0008](adr/0008-update-hosting-and-index.md)).
 
 ## Documentation

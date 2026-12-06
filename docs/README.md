@@ -40,6 +40,7 @@ Where every document lives and what it is for. If you add a document, list it he
 | [design/v1-userdata-spec.md](design/v1-userdata-spec.md) | Approved local storage for the v1 explore session and follow-along bookmark ([consolidated EGM review](design/egm-review-v1-userdata/consolidated_review_report.md)). |
 | [design/v1-update-spec.md](design/v1-update-spec.md) | Approved approach for the signed update index, publishing, and resumable content and map updates ([consolidated EGM review](design/egm-review-v1-update/consolidated_review_report.md)). |
 | [design/v1-app-shell-spec.md](design/v1-app-shell-spec.md) | Approved plan for the v1 app shell: the approved Penpot screens, map content layers, startup and restore, five build phases, and decisions D1–D15 for the owner ([EGM review](design/egm-review-v1-app-shell/consolidated_review_report.md)). |
+| [design/v1-feedback-and-analytics-spec.md](design/v1-feedback-and-analytics-spec.md) | Revised specification for v1 opt-in usage analytics (`:core:analytics` + `:core:telemetry`) and private-issue feedback (`:feature:settings`) backed by Cloudflare Worker + D1 ([ADR 0010](adr/0010-feedback-and-analytics.md), [EGM review](design/egm-review-v1-feedback-and-analytics/consolidated_review_report.md)). |
 | [design/2026-11-22_DRIFT_REPORT.md](design/2026-11-22_DRIFT_REPORT.md) | Dated EGM drift report comparing `docs/` against the codebase at commit `cb58036` (historical snapshot). |
 
 ## Map trial

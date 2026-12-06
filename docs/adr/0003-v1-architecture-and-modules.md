@@ -179,6 +179,8 @@ flowchart TD
 
 **Amendment (2026-12-03, [v1 app shell spec](../design/v1-app-shell-spec.md) D15):** `:core:session` (Android library depending on `:core:domain`, `:core:content`, `:core:userdata`, and `:core:model`) owns the app-scoped live `StateFlow` state (active time, saved focus, opened item, follow-along state, highlights, one-time camera commands, and debounced session persistence) so features never depend on each other and `FollowAlongEngine` has one single caller.
 
+**Amendment (2026-12-06, [ADR 0010](0010-feedback-and-analytics.md)):** Adds network-free `:core:analytics` (contracts, consent repository, and closed 8-event `@SerialName` schema) and signed-only `:core:telemetry` (excluded from `preview`, `benchmark`, `nonMinifiedRelease`, and `benchmarkRelease`), places Feedback UI inside `:feature:settings` (`FeedbackKey` in `:core:navigation`), stores telemetry/draft state in `noBackupFilesDir`, and extends the HTTPS-only network policy to include opt-in batched analytics and user-submitted feedback.
+
 - Features never depend on other features; they navigate through keys in `core:navigation` and share state through the explore session.
 - Only `core:map` depends on MapLibre.
 - `core:model` and `core:domain` are plain Kotlin with no Android dependency (`core:domain` depends only on `core:model`), so time resolution, certainty notes, and follow-along rules are tested on the JVM.

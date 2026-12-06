@@ -16,8 +16,7 @@ From PRD v0.2 §13 and the open items elsewhere in it. **Don't hard-code an answ
 | Choice of narrations, verses, explanations, editions; asset rights inventory | Content preparation |
 | Accessibility details, failure states | Implementation spec |
 | Final application ID (permanent after the first Play Store upload; `app.seerah` for development) | Before the first upload |
-| Buying the project domain; whether the packages move to Cloudflare R2; whether public builds carry one index address or an ordered list (e.g. the domain, then `seerah-updates.pages.dev` as a fallback) | Before the first public release ([ADR 0008](adr/0008-update-hosting-and-index.md)) |
-| Analytics tool and data; feedback fields and how feedback is delivered | Before any data collection is turned on |
+| Buying the project domain; whether the packages move to Cloudflare R2; whether public builds carry one index address or an ordered list (e.g. the domain, then `seerah-updates.pages.dev` as a fallback); moving telemetry/feedback from `workers.dev` onto the custom domain | Before the first public release ([ADR 0008](adr/0008-update-hosting-and-index.md), [ADR 0010](adr/0010-feedback-and-analytics.md)) |
 | Closed-beta size, distribution, length; success criteria for going public | Before the beta is evaluated |
 | Event categories | Not decided |
 | How daily life, legislation and Shama'il topics are split into situations | Not decided |
@@ -28,6 +27,7 @@ From PRD v0.2 §13 and the open items elsewhere in it. **Don't hard-code an answ
 
 ## Decided
 
+- v1 feedback and analytics: [ADR 0010](adr/0010-feedback-and-analytics.md) and [specification](design/v1-feedback-and-analytics-spec.md), accepted by the owner on 2026-12-06 after an EGM review (`D1a–D5a1`, Penpot-aligned `D6`, `D7a`, and `al-seerah/seerah-feedback`). Self-owned Cloudflare Worker + D1, opt-in (`OFF` by default) at First Launch & Privacy settings, random install UUID stored in `noBackupFilesDir` with `90`-day raw event retention, Data Saver respect, and online feedback into private GitHub Issues with immediate D1 scrubbing; moving off `workers.dev` stays gated on the custom-domain open decision above before public Play release.
 - v1 app shell: [specification](design/v1-app-shell-spec.md), owner decisions D1–D15 answered 2026-11-30. First launch downloads the content and map packages at setup, and the app starts once both are installed (D1). Story mode: the last step shows "end of story" with Exit, starting a story that would replace the saved bookmark asks first, and an event with no scene hides "Follow the story" (D11). The time bar chooses years only; months appear through an opened event or a story step (D13). D9 puts unsigned writer content in a separate local `preview` build, with no update channel or test key. Feedback and analytics stay open and get a follow-up milestone (D5).
 - The owner approved D1 and D3 on 2026-11-28. Phase 1 migrates the public example to YAML and keeps legacy JSON validation available. Phase 2 keeps the pure-JVM domain module dependent only on the model module ([specification](design/v1-content-pipeline-and-domain-spec.md)).
 
