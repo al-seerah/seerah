@@ -3,6 +3,7 @@ package app.seerah.settings
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.seerah.analytics.AnalyticsConsentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,10 +27,16 @@ sealed interface FirstLaunchStep {
 }
 
 @HiltViewModel
-class FirstLaunchViewModel @Inject constructor(private val updateGateway: SettingsUpdateGateway) : ViewModel() {
+class FirstLaunchViewModel @Inject constructor(
+    private val updateGateway: SettingsUpdateGateway,
+    private val consentRepository: AnalyticsConsentRepository,
+) : ViewModel() {
     private val hasStartedSetup = MutableStateFlow(false)
     private val isChecking = MutableStateFlow(false)
     private val checkFailure = MutableStateFlow<SettingsCheckFailure?>(null)
+
+    val analyticsSupported: Boolean = consentRepository.isSupported
+    val analyticsEnabled: StateFlow<Boolean> = consentRepository.consentEnabled
 
     val step: StateFlow<FirstLaunchStep> = combine(
         hasStartedSetup,
@@ -70,6 +77,13 @@ class FirstLaunchViewModel @Inject constructor(private val updateGateway: Settin
     fun onCancelDownload() {
         viewModelScope.launch {
             updateGateway.cancelDownload()
+        }
+    }
+
+    fun onSetAnalyticsEnabled(enabled: Boolean) {
+        if (!consentRepository.isSupported) return
+        viewModelScope.launch {
+            consentRepository.setConsentEnabled(enabled)
         }
     }
 

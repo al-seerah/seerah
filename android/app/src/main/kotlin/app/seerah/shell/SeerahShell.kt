@@ -50,6 +50,7 @@ import app.seerah.navigation.WIDE_PANEL_BREAKPOINT
 import app.seerah.navigation.panelPresentationMetadata
 import app.seerah.session.FollowAlongSession
 import app.seerah.session.OpenedItem
+import app.seerah.settings.FeedbackRoute
 import app.seerah.settings.PrivacyRoute
 import app.seerah.settings.SettingsRoute
 import app.seerah.settings.SourcesAndEditionsRoute
@@ -69,6 +70,7 @@ internal data class ShellCallbacks(
     val onOpenVerseDialog: (String?) -> Unit,
     val onOpenYearPicker: (Boolean) -> Unit,
     val onResumeStory: () -> Unit = {},
+    val onRecordRelatedEventOpen: (String) -> Unit = {},
 )
 
 @Immutable
@@ -103,10 +105,12 @@ internal data class ShellPanelSlots(
         onOpenTextSettings: () -> Unit,
         onOpenSourcesAndEditions: () -> Unit,
         onOpenPrivacy: () -> Unit,
-    ) -> Unit = { _, _, _, _, _ -> },
+        onOpenFeedback: () -> Unit,
+    ) -> Unit = { _, _, _, _, _, _ -> },
     val updatesContent: @Composable (onBack: () -> Unit) -> Unit = {},
     val sourcesAndEditionsContent: @Composable (onBack: () -> Unit) -> Unit = {},
     val privacyContent: @Composable (onBack: () -> Unit) -> Unit = {},
+    val feedbackContent: @Composable (onBack: () -> Unit) -> Unit = {},
 )
 
 private fun defaultShellPanelSlots(): ShellPanelSlots = ShellPanelSlots(
@@ -141,18 +145,27 @@ private fun defaultShellPanelSlots(): ShellPanelSlots = ShellPanelSlots(
     textSettingsContent = { onClose ->
         TextSettingsRoute(onClose = onClose)
     },
-    settingsContent = { onBack, onOpenUpdates, onOpenTextSettings, onOpenSourcesAndEditions, onOpenPrivacy ->
+    settingsContent = {
+            onBack,
+            onOpenUpdates,
+            onOpenTextSettings,
+            onOpenSourcesAndEditions,
+            onOpenPrivacy,
+            onOpenFeedback,
+        ->
         SettingsRoute(
             onBack = onBack,
             onOpenUpdates = onOpenUpdates,
             onOpenTextSettings = onOpenTextSettings,
             onOpenSourcesAndEditions = onOpenSourcesAndEditions,
             onOpenPrivacy = onOpenPrivacy,
+            onOpenFeedback = onOpenFeedback,
         )
     },
     updatesContent = { onBack -> UpdatesRoute(onBack = onBack) },
     sourcesAndEditionsContent = { onBack -> SourcesAndEditionsRoute(onBack = onBack) },
     privacyContent = { onBack -> PrivacyRoute(onBack = onBack) },
+    feedbackContent = { onBack -> FeedbackRoute(onBack = onBack) },
 )
 
 /**
@@ -178,6 +191,7 @@ fun SeerahShell(
             onOpenVerseDialog = exploreViewModel::onSetVerseDialogTextId,
             onOpenYearPicker = exploreViewModel::onSetYearPickerOpen,
             onResumeStory = exploreViewModel::onReturnToStory,
+            onRecordRelatedEventOpen = exploreViewModel::onRecordRelatedEventOpened,
         )
     }
     val panelSlots = remember { defaultShellPanelSlots() }
@@ -318,6 +332,12 @@ internal fun SeerahShellContent(
         }
     }
 
+    val openFeedback: () -> Unit = {
+        if (panelBackStack.lastOrNull() != SeerahRouteKey.FeedbackKey) {
+            panelBackStack.add(SeerahRouteKey.FeedbackKey)
+        }
+    }
+
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isWideWindow = maxWidth >= WIDE_PANEL_BREAKPOINT
         val strategy = remember(isWideWindow) {
@@ -403,7 +423,10 @@ internal fun SeerahShellContent(
                             openSource,
                             openTextSettings,
                             openReaderSituation,
-                        ) { relatedId -> openReaderSituation(relatedId, null) }
+                        ) { relatedId ->
+                            callbacks.onRecordRelatedEventOpen(relatedId)
+                            openReaderSituation(relatedId, null)
+                        }
                     }
 
                     entry<SeerahRouteKey.SituationKey>(
@@ -416,7 +439,10 @@ internal fun SeerahShellContent(
                             openSource,
                             openTextSettings,
                             openReaderSituation,
-                        ) { relatedId -> openReaderSituation(relatedId, null) }
+                        ) { relatedId ->
+                            callbacks.onRecordRelatedEventOpen(relatedId)
+                            openReaderSituation(relatedId, null)
+                        }
                     }
 
                     entry<SeerahRouteKey.YearKey>(
@@ -487,6 +513,7 @@ internal fun SeerahShellContent(
                             openTextSettings,
                             openSourcesAndEditions,
                             openPrivacy,
+                            openFeedback,
                         )
                     }
 
@@ -506,6 +533,12 @@ internal fun SeerahShellContent(
                         metadata = panelPresentationMetadata(PanelPresentation.FULL_READER),
                     ) {
                         panelSlots.privacyContent(popTopPanel)
+                    }
+
+                    entry<SeerahRouteKey.FeedbackKey>(
+                        metadata = panelPresentationMetadata(PanelPresentation.FULL_READER),
+                    ) {
+                        panelSlots.feedbackContent(popTopPanel)
                     }
 
                     entry<SeerahRouteKey.TextSettingsKey>(

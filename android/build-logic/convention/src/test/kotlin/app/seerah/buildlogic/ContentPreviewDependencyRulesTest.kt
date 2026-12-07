@@ -19,6 +19,7 @@ class ContentPreviewDependencyRulesTest {
     private val content = child("content", core)
     private val feature = child("feature", root)
     private val update = child("update", core)
+    private val telemetry = child("telemetry", core)
     private val buildType = Attribute.of("com.android.build.api.attributes.BuildTypeAttr", String::class.java)
 
     @Test
@@ -98,6 +99,30 @@ class ContentPreviewDependencyRulesTest {
         runtime.dependencies.add(app.projectDependency(feature, "runtime"))
 
         assertRejected("previewRuntimeClasspath", ":core:update")
+    }
+
+    @Test
+    fun `no-telemetry build types exclude telemetry module`() {
+        app.enforceContentPreviewOnlyInPreview()
+        content.outgoing("preview")
+        content.outgoing("release")
+        telemetry.outgoing("debug")
+
+        val preview = app.consumer("previewRuntimeClasspath")
+        preview.dependencies.add(app.projectDependency(content, "preview"))
+        preview.dependencies.add(app.projectDependency(telemetry, "debug"))
+        assertRejected("previewRuntimeClasspath", ":core:telemetry")
+
+        for (classpath in listOf(
+            "benchmarkRuntimeClasspath",
+            "nonMinifiedReleaseRuntimeClasspath",
+            "benchmarkReleaseRuntimeClasspath",
+        )) {
+            val consumer = app.consumer(classpath)
+            consumer.dependencies.add(app.projectDependency(content, "release"))
+            consumer.dependencies.add(app.projectDependency(telemetry, "debug"))
+            assertRejected(classpath, ":core:telemetry")
+        }
     }
 
     private fun assertRejected(name: String, detail: String) {

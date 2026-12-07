@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.seerah.android.application)
     alias(libs.plugins.seerah.android.application.compose)
     alias(libs.plugins.seerah.hilt)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.seerah.android.roborazzi)
     alias(libs.plugins.androidx.baselineprofile)
 }
@@ -11,6 +12,13 @@ plugins {
 // The local content preview has no update configuration.
 val stableUpdateIndexUrl = "https://seerah-updates.pages.dev/v1/stable/"
 val testUpdateIndexUrl = "https://seerah-updates.pages.dev/v1/test/"
+
+// Pre-public Cloudflare Workers telemetry base URLs (ADR 0010). Updating the subdomain during
+// Cloudflare bootstrap (tools/telemetry/README.md) must also update STABLE_TELEMETRY_URL_MARKER
+// and TEST_TELEMETRY_URL_MARKER in tools/android/check_release_channel.py; replace with the custom
+// project domain before public Play Store launch.
+val stableTelemetryBaseUrl = "https://seerah-telemetry.seerah.workers.dev/v1/stable/"
+val testTelemetryBaseUrl = "https://seerah-telemetry.seerah.workers.dev/v1/test/"
 
 android {
     namespace = "app.seerah"
@@ -35,9 +43,11 @@ android {
         release {
             // Debug-signed until the beta, so test builds install without a keystore (ADR 0004).
             signingConfig = signingConfigs.getByName("debug")
-            proguardFiles("preview-guard.pro")
+            proguardFiles("preview-guard.pro", "telemetry-serialization.pro")
             buildConfigField("String", "UPDATE_INDEX_URL", "\"$stableUpdateIndexUrl\"")
             buildConfigField("String", "UPDATE_CHANNEL", "\"STABLE\"")
+            buildConfigField("String", "TELEMETRY_BASE_URL", "\"$stableTelemetryBaseUrl\"")
+            buildConfigField("String", "TELEMETRY_CHANNEL", "\"STABLE\"")
         }
         create("preview") {
             initWith(getByName("debug"))
@@ -51,22 +61,42 @@ android {
             applicationIdSuffix = ".test"
             buildConfigField("String", "UPDATE_INDEX_URL", "\"$testUpdateIndexUrl\"")
             buildConfigField("String", "UPDATE_CHANNEL", "\"TEST\"")
+            buildConfigField("String", "TELEMETRY_BASE_URL", "\"$testTelemetryBaseUrl\"")
+            buildConfigField("String", "TELEMETRY_CHANNEL", "\"TEST\"")
         }
         named("benchmark") {
             // Benchmark snapshots release before this build script runs.
             proguardFiles("preview-guard.pro")
             buildConfigField("String", "UPDATE_INDEX_URL", "\"$stableUpdateIndexUrl\"")
             buildConfigField("String", "UPDATE_CHANNEL", "\"STABLE\"")
+            buildConfigField("String", "TELEMETRY_BASE_URL", "\"\"")
+            buildConfigField("String", "TELEMETRY_CHANNEL", "\"DISABLED\"")
         }
     }
     val signedBuildTypes = setOf("debug", "release", "benchmark", "nonMinifiedRelease", "benchmarkRelease")
+    val noTelemetryBuildTypes = setOf("preview", "benchmark", "nonMinifiedRelease", "benchmarkRelease")
     sourceSets.configureEach {
         if (name in signedBuildTypes) {
             kotlin.directories += "src/signed/kotlin"
         }
+        if (name == "debug") {
+            kotlin.directories += "src/telemetry/kotlin"
+        }
+        if (name in noTelemetryBuildTypes) {
+            kotlin.directories += "src/noTelemetry/kotlin"
+        }
     }
     for (signedTest in listOf("testDebug", "testBenchmark")) {
         sourceSets.maybeCreate(signedTest).kotlin.directories += "src/testSigned/kotlin"
+    }
+    sourceSets.maybeCreate("testDebug").kotlin.directories += "src/testTelemetry/kotlin"
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        // Attach release-only telemetry bindings per-variant so Baseline Profile derivatives
+        // (nonMinifiedRelease, benchmarkRelease) keep src/noTelemetry/kotlin without inheriting release sources.
+        variant.sources.kotlin?.addStaticSourceDirectory("src/telemetry/kotlin")
     }
 }
 
@@ -75,13 +105,16 @@ baselineProfile {
     automaticGenerationDuringBuild = false
 }
 
-// Release-derived Baseline Profile build types need the signed updater module too.
+// Release-derived Baseline Profile build types need the signed updater module too, while excluding :core:telemetry.
 configurations.configureEach {
     if (name == "nonMinifiedReleaseImplementation" || name == "benchmarkReleaseImplementation") {
         defaultDependencies {
             add(project.dependencies.create(project(":core:update")))
             add(project.dependencies.create(libs.okhttp.client.get()))
         }
+    }
+    if (name.startsWith("nonMinifiedRelease") || name.startsWith("benchmarkRelease")) {
+        exclude(group = "seerah.core", module = "telemetry")
     }
 }
 
@@ -95,6 +128,7 @@ dependencies {
         }
     }
 
+    implementation(project(":core:analytics"))
     implementation(project(":core:content"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:model"))
@@ -104,6 +138,13 @@ dependencies {
     implementation(project(":feature:index"))
     implementation(project(":feature:event"))
     implementation(project(":feature:settings"))
+    debugImplementation(project(":core:telemetry"))
+    releaseImplementation(project(":core:telemetry"))
+    // Hilt's generated component names DataStore, which :core:telemetry's providers return.
+    debugImplementation(libs.androidx.datastore.core)
+    releaseImplementation(libs.androidx.datastore.core)
+    debugImplementation(libs.kotlinx.serialization.json)
+    releaseImplementation(libs.kotlinx.serialization.json)
     for (signedType in listOf("debug", "release", "benchmark")) {
         add("${signedType}Implementation", project(":core:update"))
         // Hilt's generated component names OkHttpClient, which :core:update's providers return.
@@ -143,12 +184,16 @@ dependencies {
     // JUnit, Robolectric and the Roborazzi screenshot tools come from the seerah.android.roborazzi plugin.
     testImplementation(project(":core:map"))
     testImplementation(project(":core:testing"))
+    testDebugImplementation(project(":core:telemetry"))
     testDebugImplementation(project(":core:update"))
     testBenchmarkImplementation(project(":core:update"))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
+    testDebugImplementation(libs.okhttp.mockwebserver)
+    testDebugImplementation(libs.okhttp.tls)
+    testDebugImplementation(libs.okio)
     // Only contributes the test activity to the debug manifest.
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
     add("previewRuntimeOnly", libs.androidx.compose.ui.test.manifest)

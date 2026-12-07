@@ -140,6 +140,7 @@ class ExploreViewModelTest {
         override fun dismissContentUpdatedNotice() = Unit
         override fun retryUserData() = Unit
         override fun continueWithoutSavedSession() = Unit
+        override fun recordRelatedEventOpened(eventId: String) = Unit
     }
 
     private val year1Ah = TimelinePoint(CalendarAxis.HIJRI, year = 1)

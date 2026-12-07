@@ -35,4 +35,5 @@ Keep secrets off git ([ADR 0008](../../docs/adr/0008-update-hosting-and-index.md
    npm run deploy
    ```
 
-3. Verify with `npx wrangler tail` that `observability.logs.invocation_logs: false` and `traces.enabled: false` emit status-code JSON lines only (no IPs, message text, or `request.cf` metadata).
+3. After deploy, update `stableTelemetryBaseUrl` and `testTelemetryBaseUrl` in `android/app/build.gradle.kts` — together with `STABLE_TELEMETRY_URL_MARKER` and `TEST_TELEMETRY_URL_MARKER` in `tools/android/check_release_channel.py` — to match the deployed `<account-subdomain>.workers.dev` URL (and replace with the custom project domain before public Play launch).
+4. Verify with `npx wrangler tail` that `observability.logs.invocation_logs: false` and `traces.enabled: false` emit status-code JSON lines only (no IPs, message text, or `request.cf` metadata).

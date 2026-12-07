@@ -1,6 +1,6 @@
 # Third-party notices
 
-The project's code and documentation are Apache-2.0 ([LICENSE](LICENSE)) and its content is all rights reserved ([content licence](LICENSES/LicenseRef-Seerah-Content.txt)); [REUSE.toml](REUSE.toml) says which applies to each file. The third-party material below keeps its own licence. This list covers what is **in the repository**, **downloaded by its build scripts**, or part of the **map build toolchain** (`tools/map/`); the app's library dependencies are checked at build time by Licensee (allowed: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause; see [ADR 0004](docs/adr/0004-build-and-quality-tooling.md)) and will be listed in the app's open-source notices screen. None of the map build tools or MapLibre Native ships in the `release` app build yet.
+The project's code and documentation are Apache-2.0 ([LICENSE](LICENSE)) and its content is all rights reserved ([content licence](LICENSES/LicenseRef-Seerah-Content.txt)); [REUSE.toml](REUSE.toml) says which applies to each file. The third-party material below keeps its own licence. This list covers what is **in the repository**, **downloaded by its build scripts**, or part of the **map build, packaging, or telemetry Worker toolchains** (`tools/map/`, `tools/packages/`, `tools/telemetry/`); the app's library dependencies are checked at build time by Licensee (allowed: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause; see [ADR 0004](docs/adr/0004-build-and-quality-tooling.md)) and are listed in the app's open-source notices screen. None of the map build tools, package tools, or telemetry Worker tools ships in any APK.
 
 ## In the repository
 
@@ -49,6 +49,18 @@ Used on the host to build, sign and verify `content` and `map` packages (`tools/
 | Protomaps `pmtiles` | BSD-3-Clause |
 | `jsonschema` | MIT |
 | `pytest` (host test suite) | MIT |
+
+## Telemetry Worker tools (`tools/telemetry/`)
+
+Used on the host and in CI to typecheck, test, and deploy the Cloudflare Worker (`tools/telemetry/`); none of these tools ships in any APK. Exact locked package versions and integrity hashes are recorded in [tools/telemetry/package-lock.json](tools/telemetry/package-lock.json).
+
+| Tool | Licence |
+| --- | --- |
+| `wrangler` | MIT OR Apache-2.0 |
+| `typescript` | Apache-2.0 |
+| `vitest` | MIT |
+| `@cloudflare/vitest-plugin` | MIT |
+| `@types/node` | MIT |
 
 ## Map rendering (`:core:map`, `release`, `benchmark` and spike)
 

@@ -2,6 +2,10 @@ package app.seerah.event
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.seerah.analytics.AnalyticsEvent
+import app.seerah.analytics.AnalyticsMode
+import app.seerah.analytics.AnalyticsTracker
+import app.seerah.analytics.TextDetailKind
 import app.seerah.content.ContentLookupResult
 import app.seerah.content.ContentRepository
 import app.seerah.domain.CertaintyNote
@@ -14,7 +18,10 @@ import app.seerah.session.SeerahSessionController
 import app.seerah.userdata.DisplaySettings
 import app.seerah.userdata.DisplaySettingsRepository
 import app.seerah.userdata.DisplaySettingsResult
+import app.seerah.userdata.EventReadingStatus
+import app.seerah.userdata.ReadingProgressCalculator
 import app.seerah.userdata.ReadingProgressRepository
+import app.seerah.userdata.ReadingProgressResult
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -43,6 +50,7 @@ class EventReaderViewModel @AssistedInject constructor(
     private val sessionController: SeerahSessionController,
     displaySettingsRepository: DisplaySettingsRepository,
     private val progressRepository: ReadingProgressRepository,
+    private val analyticsTracker: AnalyticsTracker,
 ) : ViewModel() {
     @AssistedFactory
     interface Factory {
@@ -163,16 +171,38 @@ class EventReaderViewModel @AssistedInject constructor(
 
     fun onToggleFullNarration(baseTextId: String) {
         val current = localUi.value.expandedFullTextIds
+        val expanding = baseTextId !in current
         localUi.value = localUi.value.copy(
-            expandedFullTextIds = if (baseTextId in current) current - baseTextId else current + baseTextId,
+            expandedFullTextIds = if (expanding) current + baseTextId else current - baseTextId,
         )
+        if (expanding) {
+            analyticsTracker.record(
+                AnalyticsEvent.TextDetailOpened(
+                    kind = TextDetailKind.FULL_NARRATION,
+                    eventId = eventId,
+                    situationId = situationId,
+                    textId = baseTextId,
+                ),
+            )
+        }
     }
 
     fun onToggleExplanation(textId: String) {
         val current = localUi.value.expandedExplanationIds
+        val expanding = textId !in current
         localUi.value = localUi.value.copy(
-            expandedExplanationIds = if (textId in current) current - textId else current + textId,
+            expandedExplanationIds = if (expanding) current + textId else current - textId,
         )
+        if (expanding) {
+            analyticsTracker.record(
+                AnalyticsEvent.TextDetailOpened(
+                    kind = TextDetailKind.EXPLANATION,
+                    eventId = eventId,
+                    situationId = situationId,
+                    textId = textId,
+                ),
+            )
+        }
     }
 
     fun onRetry() {
@@ -206,13 +236,37 @@ class EventReaderViewModel @AssistedInject constructor(
         }
         if (lastRecordedKey == key) return
         lastRecordedKey = key
+        if (targetSituationId != null) {
+            val mode = if (sessionController.state.value.followAlong is FollowAlongSession.Active) {
+                AnalyticsMode.STORY
+            } else {
+                AnalyticsMode.EXPLORE
+            }
+            analyticsTracker.record(
+                AnalyticsEvent.SituationOpened(
+                    eventId = eventId,
+                    situationId = targetSituationId,
+                    mode = mode,
+                ),
+            )
+        }
         viewModelScope.launch {
-            progressRepository.updateProgress { progress ->
-                if (targetSituationId != null) {
+            var becameComplete = false
+            val result = progressRepository.updateProgress { progress ->
+                val wasComplete = ReadingProgressCalculator.eventStatus(detail.event, progress) ==
+                    EventReadingStatus.COMPLETE
+                val next = if (targetSituationId != null) {
                     progress.withOpenedSituation(eventId, targetSituationId)
                 } else {
                     progress.withOpenedEvent(eventId)
                 }
+                val isNowComplete = ReadingProgressCalculator.eventStatus(detail.event, next) ==
+                    EventReadingStatus.COMPLETE
+                becameComplete = !wasComplete && isNowComplete
+                next
+            }
+            if (result is ReadingProgressResult.Success && becameComplete) {
+                analyticsTracker.record(AnalyticsEvent.EventCompleted(eventId))
             }
         }
     }

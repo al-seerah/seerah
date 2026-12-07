@@ -32,6 +32,12 @@ PREVIEW_LOADER = b"Lapp/seerah/content/preview/PreviewContentSource;"
 PREVIEW_PACKAGES = (b"Lapp/seerah/preview/", b"Lapp/seerah/content/preview/")
 UPDATE_PACKAGE = b"Lapp/seerah/update/"
 UPDATE_INITIALIZER = "app.seerah.update.UpdateWorkManagerInitializer"
+# MapLibre Native transitively bundles okhttp3 (`HttpRequestImpl`), so `Lokhttp3/` is not banned
+# directly; stripping INTERNET and forbidding telemetry/update classes and hosts keeps it offline.
+TELEMETRY_PACKAGE = b"Lapp/seerah/telemetry/"
+FEEDBACK_GATEWAY = b"Lapp/seerah/di/OkHttpFeedbackGateway;"
+PREVIEW_FORBIDDEN_HOSTS = (b"workers.dev", b"seerah-telemetry", b"seerah-updates.pages.dev")
+INTERNET_PERMISSION = "android.permission.INTERNET"
 
 
 def read_resource_names(aapt2: Path, apk: Path) -> set[str]:
@@ -106,6 +112,8 @@ def check(apk: Path, expect_preview: bool, r8_configuration: Path | None = None)
         )
     elif UPDATE_INITIALIZER in dump:
         errors.append("preview manifest declares the update initializer")
+    if expect_preview and INTERNET_PERMISSION in dump:
+        errors.append("preview manifest declares android.permission.INTERNET")
 
     loader_found = False
     inbox_found = False
@@ -130,6 +138,15 @@ def check(apk: Path, expect_preview: bool, r8_configuration: Path | None = None)
                 inbox_found |= PREVIEW_PATH in dex
                 if UPDATE_PACKAGE in dex:
                     errors.append(f"{entry.filename}: contains update code")
+                if TELEMETRY_PACKAGE in dex:
+                    errors.append(f"{entry.filename}: contains telemetry code")
+                if FEEDBACK_GATEWAY in dex:
+                    errors.append(f"{entry.filename}: contains OkHttp feedback gateway")
+                for host in PREVIEW_FORBIDDEN_HOSTS:
+                    if host in dex:
+                        errors.append(
+                            f"{entry.filename}: contains forbidden host marker {host.decode()}"
+                        )
             else:
                 for marker in (*PREVIEW_PACKAGES, PREVIEW_PATH):
                     if marker in dex:

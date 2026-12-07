@@ -58,31 +58,69 @@ class ReleaseChannelGuardTest(unittest.TestCase):
         return code, out.getvalue()
 
     def test_release_apk_passes_only_with_stable_url_and_no_test_url(self):
-        self.make_apk(guard.STABLE_URL_MARKER)
+        self.make_apk(guard.STABLE_URL_MARKER + b"\0" + guard.STABLE_TELEMETRY_URL_MARKER)
         self.assertEqual(self.run_guard(RELEASE_MANIFEST)[0], 0)
         self.assertEqual(self.run_guard(TEST_MANIFEST)[0], 1)
 
-        self.make_apk(guard.STABLE_URL_MARKER + b"\0" + guard.TEST_URL_MARKER)
+        self.make_apk(guard.STABLE_URL_MARKER)
         self.assertEqual(self.run_guard(RELEASE_MANIFEST)[0], 1)
 
-    def test_benchmark_allow_stripped_stable_still_rejects_test_url(self):
+        self.make_apk(
+            guard.STABLE_URL_MARKER
+            + b"\0"
+            + guard.STABLE_TELEMETRY_URL_MARKER
+            + b"\0"
+            + guard.TEST_URL_MARKER
+        )
+        self.assertEqual(self.run_guard(RELEASE_MANIFEST)[0], 1)
+
+        self.make_apk(
+            guard.STABLE_URL_MARKER
+            + b"\0"
+            + guard.STABLE_TELEMETRY_URL_MARKER
+            + b"\0"
+            + guard.TEST_TELEMETRY_URL_MARKER
+        )
+        self.assertEqual(self.run_guard(RELEASE_MANIFEST)[0], 1)
+
+    def test_benchmark_allow_stripped_stable_still_rejects_test_and_telemetry(self):
         self.make_apk(b"ordinary bytecode")
         self.assertEqual(self.run_guard(RELEASE_MANIFEST)[0], 1)
         self.assertEqual(
             self.run_guard(RELEASE_MANIFEST, extra_args=("--allow-stripped-stable",))[0], 0
         )
-        self.make_apk(guard.TEST_URL_MARKER)
-        self.assertEqual(
-            self.run_guard(RELEASE_MANIFEST, extra_args=("--allow-stripped-stable",))[0], 1
-        )
+        for forbidden in (
+            guard.TEST_URL_MARKER,
+            guard.STABLE_TELEMETRY_URL_MARKER,
+            guard.TEST_TELEMETRY_URL_MARKER,
+            guard.TELEMETRY_PACKAGE,
+            *guard.TELEMETRY_HOST_MARKERS,
+        ):
+            with self.subTest(forbidden=forbidden):
+                self.make_apk(forbidden)
+                self.assertEqual(
+                    self.run_guard(RELEASE_MANIFEST, extra_args=("--allow-stripped-stable",))[0], 1
+                )
 
     def test_test_apk_passes_only_with_test_suffix_and_test_url(self):
-        self.make_apk(guard.TEST_URL_MARKER)
+        self.make_apk(guard.TEST_URL_MARKER + b"\0" + guard.TEST_TELEMETRY_URL_MARKER)
         self.assertEqual(self.run_guard(TEST_MANIFEST, expect_test=True)[0], 0)
         self.assertEqual(self.run_guard(RELEASE_MANIFEST, expect_test=True)[0], 1)
 
+        self.make_apk(guard.TEST_URL_MARKER)
+        self.assertEqual(self.run_guard(TEST_MANIFEST, expect_test=True)[0], 1)
+
+        self.make_apk(
+            guard.TEST_URL_MARKER
+            + b"\0"
+            + guard.TEST_TELEMETRY_URL_MARKER
+            + b"\0"
+            + guard.STABLE_TELEMETRY_URL_MARKER
+        )
+        self.assertEqual(self.run_guard(TEST_MANIFEST, expect_test=True)[0], 1)
+
     def test_rejects_missing_network_security_config(self):
-        self.make_apk(guard.STABLE_URL_MARKER)
+        self.make_apk(guard.STABLE_URL_MARKER + b"\0" + guard.STABLE_TELEMETRY_URL_MARKER)
         no_net_cfg = "\n".join(
             line for line in RELEASE_MANIFEST.splitlines() if "networkSecurityConfig" not in line
         )

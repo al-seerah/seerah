@@ -3,6 +3,7 @@ package app.seerah.settings
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.seerah.analytics.AnalyticsConsentRepository
 import app.seerah.content.ContentRepository
 import app.seerah.content.ContentState
 import app.seerah.content.InstalledPackageState
@@ -40,6 +41,9 @@ data class SettingsUiState(
     val updateSnapshot: SettingsUpdateSnapshot = SettingsUpdateSnapshot(),
     val isCheckingNow: Boolean = false,
     val oneShotCheckError: SettingsCheckFailure? = null,
+    val analyticsSupported: Boolean = false,
+    val analyticsEnabled: Boolean = false,
+    val feedbackSupported: Boolean = false,
 )
 
 @HiltViewModel
@@ -48,6 +52,8 @@ class SettingsViewModel @Inject constructor(
     private val packageStorage: PackageStorage,
     displaySettingsRepository: DisplaySettingsRepository,
     private val updateGateway: SettingsUpdateGateway,
+    private val analyticsConsentRepository: AnalyticsConsentRepository,
+    private val feedbackGateway: FeedbackGateway,
 ) : ViewModel() {
     private val isCheckingNow = MutableStateFlow(false)
     private val oneShotCheckError = MutableStateFlow<SettingsCheckFailure?>(null)
@@ -86,9 +92,10 @@ class SettingsViewModel @Inject constructor(
             BaseInfo(content, contentPkg, mapPkg, display, credits)
         },
         updateGateway.state,
+        analyticsConsentRepository.consentEnabled,
         isCheckingNow,
         oneShotCheckError,
-    ) { base, updates, checking, checkError ->
+    ) { base, updates, consentEnabled, checking, checkError ->
         val readyCorpus = (base.content as? ContentState.Ready)?.corpus
         val sources = readyCorpus?.sources?.values
             ?.sortedWith(compareBy<SourceWork> { it.kind.ordinal }.thenBy { it.work }.thenBy { it.id })
@@ -105,8 +112,19 @@ class SettingsViewModel @Inject constructor(
             updateSnapshot = updates,
             isCheckingNow = checking,
             oneShotCheckError = checkError,
+            analyticsSupported = analyticsConsentRepository.isSupported,
+            analyticsEnabled = consentEnabled,
+            feedbackSupported = feedbackGateway.isSupported,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SettingsUiState())
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+        SettingsUiState(
+            analyticsSupported = analyticsConsentRepository.isSupported,
+            analyticsEnabled = analyticsConsentRepository.consentEnabled.value,
+            feedbackSupported = feedbackGateway.isSupported,
+        ),
+    )
 
     fun onCheckNow() {
         if (!updateGateway.isSupported || isCheckingNow.value) return

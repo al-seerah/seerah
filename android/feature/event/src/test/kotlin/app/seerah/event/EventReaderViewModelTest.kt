@@ -1,5 +1,9 @@
 package app.seerah.event
 
+import app.seerah.analytics.AnalyticsEvent
+import app.seerah.analytics.AnalyticsMode
+import app.seerah.analytics.NoOpAnalyticsTracker
+import app.seerah.analytics.TextDetailKind
 import app.seerah.content.ContentLookupResult
 import app.seerah.content.ContentRepository
 import app.seerah.content.ContentState
@@ -16,6 +20,7 @@ import app.seerah.session.FollowAlongSession
 import app.seerah.session.LiveSessionState
 import app.seerah.session.MapCameraCommand
 import app.seerah.session.SeerahSessionController
+import app.seerah.testing.FakeAnalyticsTracker
 import app.seerah.testing.FakeDisplaySettingsRepository
 import app.seerah.testing.FakeReadingProgressRepository
 import app.seerah.testing.MainDispatcherRule
@@ -61,6 +66,7 @@ class EventReaderViewModelTest {
             sessionController = fakeSession(corpus),
             displaySettingsRepository = FakeDisplaySettingsRepository(),
             progressRepository = FakeReadingProgressRepository(),
+            analyticsTracker = NoOpAnalyticsTracker,
         )
         val job = backgroundScope.launch { viewModel.uiState.collect() }
         runCurrent()
@@ -91,6 +97,7 @@ class EventReaderViewModelTest {
             sessionController = fakeSession(corpus),
             displaySettingsRepository = settingsRepo,
             progressRepository = FakeReadingProgressRepository(),
+            analyticsTracker = NoOpAnalyticsTracker,
         )
         val job = backgroundScope.launch { viewModel.uiState.collect() }
         runCurrent()
@@ -131,6 +138,7 @@ class EventReaderViewModelTest {
             sessionController = fakeSession(corpus),
             displaySettingsRepository = FakeDisplaySettingsRepository(),
             progressRepository = overviewProgress,
+            analyticsTracker = NoOpAnalyticsTracker,
         )
         val overviewJob = backgroundScope.launch { overviewVm.uiState.collect() }
         runCurrent()
@@ -147,6 +155,7 @@ class EventReaderViewModelTest {
             sessionController = fakeSession(corpus),
             displaySettingsRepository = FakeDisplaySettingsRepository(),
             progressRepository = situationProgress,
+            analyticsTracker = NoOpAnalyticsTracker,
         )
         val situationJob = backgroundScope.launch { situationVm.uiState.collect() }
         runCurrent()
@@ -163,6 +172,7 @@ class EventReaderViewModelTest {
             sessionController = fakeSession(corpus),
             displaySettingsRepository = FakeDisplaySettingsRepository(),
             progressRepository = singleProgress,
+            analyticsTracker = NoOpAnalyticsTracker,
         )
         val singleJob = backgroundScope.launch { singleVm.uiState.collect() }
         runCurrent()
@@ -185,6 +195,7 @@ class EventReaderViewModelTest {
             sessionController = fakeSession(corpus),
             displaySettingsRepository = FakeDisplaySettingsRepository(),
             progressRepository = FakeReadingProgressRepository(),
+            analyticsTracker = NoOpAnalyticsTracker,
         )
         val job = backgroundScope.launch { viewModel.uiState.collect() }
         runCurrent()
@@ -284,6 +295,7 @@ class EventReaderViewModelTest {
             override fun dismissContentUpdatedNotice() = Unit
             override fun retryUserData() = Unit
             override fun continueWithoutSavedSession() = Unit
+            override fun recordRelatedEventOpened(eventId: String) = Unit
         }
         val viewModel = EventReaderViewModel(
             eventId = detail.event.id,
@@ -292,6 +304,7 @@ class EventReaderViewModelTest {
             sessionController = recordingSession,
             displaySettingsRepository = FakeDisplaySettingsRepository(),
             progressRepository = FakeReadingProgressRepository(),
+            analyticsTracker = NoOpAnalyticsTracker,
         )
         val job = backgroundScope.launch { viewModel.uiState.collect() }
         runCurrent()
@@ -325,6 +338,123 @@ class EventReaderViewModelTest {
         assertEquals(1, returnCalls)
         assertEquals(listOf(true), exitCalls)
         job.cancel()
+    }
+
+    @Test
+    fun recordsSituationOpenedAndAtomicEventCompletedAndExpandOnlyTextDetails() = runTest {
+        val corpus = exampleRichExplorationCorpus()
+        val detail = exampleRichEventDetail()
+        val progressRepo = FakeReadingProgressRepository()
+        val tracker = FakeAnalyticsTracker()
+        val richStory = exampleRichStory()
+        val activeState = FollowAlongEngine.start(richStory)
+        val firstScene = richStory.chapters.first().scenes.first()
+        val activeSessionState = MutableStateFlow(
+            LiveSessionState(
+                contentGeneration = corpus.summary.generation,
+                corpus = corpus,
+                timelineBuckets = TimelineAxis.buildBuckets(
+                    corpus.events,
+                    corpus.summary.minTimelinePoint,
+                    corpus.summary.maxTimelinePoint,
+                ),
+                exploreTime = corpus.summary.minTimelinePoint,
+                followAlong = FollowAlongSession.Active(
+                    story = richStory,
+                    state = activeState,
+                    sceneEventId = firstScene.eventId,
+                    step = firstScene.steps.first(),
+                ),
+                isRestored = true,
+            ),
+        )
+        val storySession = object : SeerahSessionController by fakeSession(corpus) {
+            override val state = activeSessionState
+        }
+
+        // Open first situation in STORY mode: emits SituationOpened(STORY), not yet EventCompleted.
+        val sit1Vm = EventReaderViewModel(
+            eventId = detail.event.id,
+            situationId = detail.event.situations[0].id,
+            contentRepository = FakeContentRepository(ContentLookupResult.Found(detail, generation = 1L)),
+            sessionController = storySession,
+            displaySettingsRepository = FakeDisplaySettingsRepository(),
+            progressRepository = progressRepo,
+            analyticsTracker = tracker,
+        )
+        val job1 = backgroundScope.launch { sit1Vm.uiState.collect() }
+        runCurrent()
+
+        // Expand then collapse full narration & explanation -> only expansions record events.
+        sit1Vm.onToggleFullNarration("example-excerpt-1")
+        sit1Vm.onToggleFullNarration("example-excerpt-1")
+        sit1Vm.onToggleExplanation("example-narration-full")
+        sit1Vm.onToggleExplanation("example-narration-full")
+        runCurrent()
+        job1.cancel()
+
+        assertEquals(
+            listOf(
+                AnalyticsEvent.SituationOpened(detail.event.id, detail.event.situations[0].id, AnalyticsMode.STORY),
+                AnalyticsEvent.TextDetailOpened(
+                    kind = TextDetailKind.FULL_NARRATION,
+                    eventId = detail.event.id,
+                    situationId = detail.event.situations[0].id,
+                    textId = "example-excerpt-1",
+                ),
+                AnalyticsEvent.TextDetailOpened(
+                    kind = TextDetailKind.EXPLANATION,
+                    eventId = detail.event.id,
+                    situationId = detail.event.situations[0].id,
+                    textId = "example-narration-full",
+                ),
+            ),
+            tracker.recordedEvents,
+        )
+        tracker.clear()
+
+        // Open final remaining situation in EXPLORE mode: transitions event to COMPLETE once.
+        val remainingSituationId = detail.event.situations.last().id
+        val finalVm = EventReaderViewModel(
+            eventId = detail.event.id,
+            situationId = remainingSituationId,
+            contentRepository = FakeContentRepository(ContentLookupResult.Found(detail, generation = 1L)),
+            sessionController = fakeSession(corpus),
+            displaySettingsRepository = FakeDisplaySettingsRepository(),
+            progressRepository = progressRepo,
+            analyticsTracker = tracker,
+        )
+        val job2 = backgroundScope.launch { finalVm.uiState.collect() }
+        runCurrent()
+        job2.cancel()
+
+        assertEquals(
+            listOf(
+                AnalyticsEvent.SituationOpened(detail.event.id, remainingSituationId, AnalyticsMode.EXPLORE),
+                AnalyticsEvent.EventCompleted(detail.event.id),
+            ),
+            tracker.recordedEvents,
+        )
+
+        // Re-opening after already COMPLETE must not emit EventCompleted a second time.
+        tracker.clear()
+        val repeatVm = EventReaderViewModel(
+            eventId = detail.event.id,
+            situationId = remainingSituationId,
+            contentRepository = FakeContentRepository(ContentLookupResult.Found(detail, generation = 1L)),
+            sessionController = fakeSession(corpus),
+            displaySettingsRepository = FakeDisplaySettingsRepository(),
+            progressRepository = progressRepo,
+            analyticsTracker = tracker,
+        )
+        val job3 = backgroundScope.launch { repeatVm.uiState.collect() }
+        runCurrent()
+        job3.cancel()
+
+        assertEquals<List<AnalyticsEvent>>(
+            listOf(AnalyticsEvent.SituationOpened(detail.event.id, remainingSituationId, AnalyticsMode.EXPLORE)),
+            tracker.recordedEvents,
+        )
     }
 
     private class FakeContentRepository(initialDetail: ContentLookupResult<EventDetail>) : ContentRepository {
@@ -386,6 +516,7 @@ class EventReaderViewModelTest {
             override fun dismissContentUpdatedNotice() = Unit
             override fun retryUserData() = Unit
             override fun continueWithoutSavedSession() = Unit
+            override fun recordRelatedEventOpened(eventId: String) = Unit
         }
     }
 }

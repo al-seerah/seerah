@@ -308,6 +308,10 @@ class ExploreViewModel @Inject constructor(
         sessionController.openEvent(eventId)
     }
 
+    fun onRecordRelatedEventOpened(eventId: String) {
+        sessionController.recordRelatedEventOpened(eventId)
+    }
+
     fun onOpenPlace(placeId: String) {
         overlay.value = overlay.value.copy(yearSummaryOpen = false, yearPickerOpen = false)
         sessionController.openPlace(placeId)

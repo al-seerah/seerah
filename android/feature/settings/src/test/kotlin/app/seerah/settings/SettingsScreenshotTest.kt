@@ -2,6 +2,7 @@ package app.seerah.settings
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -76,6 +77,11 @@ class SettingsScreenshotTest(
         UpdatesNotEnoughSpace,
         SourcesAndEditions,
         Privacy,
+        FeedbackEmpty,
+        FeedbackReady,
+        FeedbackSending,
+        FeedbackSent,
+        FeedbackFailed,
         OnboardingWelcome,
         OnboardingDownload,
         OnboardingDownloading,
@@ -129,6 +135,9 @@ private fun RenderScreen(screen: SettingsScreenshotTest.Screen) {
         mapCredits = exampleMapMetadata().credits,
         updatesSupported = true,
         updateSnapshot = SettingsUpdateSnapshot(offer = sampleOffer),
+        analyticsSupported = true,
+        analyticsEnabled = false,
+        feedbackSupported = true,
     )
 
     when (screen) {
@@ -139,6 +148,7 @@ private fun RenderScreen(screen: SettingsScreenshotTest.Screen) {
             onOpenTextSettings = {},
             onOpenSourcesAndEditions = {},
             onOpenPrivacy = {},
+            onOpenFeedback = {},
         )
 
         SettingsScreenshotTest.Screen.UpdatesAvailable -> UpdatesScreen(
@@ -231,10 +241,75 @@ private fun RenderScreen(screen: SettingsScreenshotTest.Screen) {
             onBack = {},
         )
 
-        SettingsScreenshotTest.Screen.Privacy -> PrivacyScreen(onBack = {})
+        SettingsScreenshotTest.Screen.Privacy -> PrivacyScreen(
+            state = PrivacyUiState(analyticsSupported = true, analyticsEnabled = false),
+            onToggleAnalytics = {},
+            onBack = {},
+        )
+
+        SettingsScreenshotTest.Screen.FeedbackEmpty -> FeedbackScreen(
+            state = FeedbackUiState(isSupported = true, phase = FeedbackPhase.Editing),
+            messageFieldState = rememberTextFieldState(),
+            onSelectCategory = {},
+            onSubmit = {},
+            onBack = {},
+        )
+
+        SettingsScreenshotTest.Screen.FeedbackReady -> FeedbackScreen(
+            state = FeedbackUiState(
+                isSupported = true,
+                category = FeedbackCategory.SUGGESTION,
+                message = "نقترح إضافة عرض مبسّط لخط سير الغزوة على الخريطة.",
+                codePointCount = 50,
+                phase = FeedbackPhase.Editing,
+            ),
+            messageFieldState = rememberTextFieldState("نقترح إضافة عرض مبسّط لخط سير الغزوة على الخريطة."),
+            onSelectCategory = {},
+            onSubmit = {},
+            onBack = {},
+        )
+
+        SettingsScreenshotTest.Screen.FeedbackSending -> FeedbackScreen(
+            state = FeedbackUiState(
+                isSupported = true,
+                category = FeedbackCategory.ISSUE,
+                message = "هناك ملاحظة حول موضع أحد الأعلام في مشهد الطائف.",
+                codePointCount = 50,
+                phase = FeedbackPhase.Sending,
+            ),
+            messageFieldState = rememberTextFieldState("هناك ملاحظة حول موضع أحد الأعلام في مشهد الطائف."),
+            onSelectCategory = {},
+            onSubmit = {},
+            onBack = {},
+        )
+
+        SettingsScreenshotTest.Screen.FeedbackSent -> FeedbackScreen(
+            state = FeedbackUiState(isSupported = true, phase = FeedbackPhase.Sent),
+            messageFieldState = rememberTextFieldState(),
+            onSelectCategory = {},
+            onSubmit = {},
+            onBack = {},
+        )
+
+        SettingsScreenshotTest.Screen.FeedbackFailed -> FeedbackScreen(
+            state = FeedbackUiState(
+                isSupported = true,
+                category = FeedbackCategory.ISSUE,
+                message = "لم أتمكّن من فتح تفاصيل المصدر الثاني في حدث الهجرة.",
+                codePointCount = 53,
+                phase = FeedbackPhase.Failed(FeedbackFailureKind.NETWORK),
+            ),
+            messageFieldState = rememberTextFieldState("لم أتمكّن من فتح تفاصيل المصدر الثاني في حدث الهجرة."),
+            onSelectCategory = {},
+            onSubmit = {},
+            onBack = {},
+        )
 
         SettingsScreenshotTest.Screen.OnboardingWelcome -> FirstLaunchScreen(
             step = FirstLaunchStep.Welcome,
+            analyticsSupported = true,
+            analyticsEnabled = false,
+            onToggleAnalytics = {},
             onStartSetup = {},
             onStartDownload = {},
             onResumeDownload = {},
@@ -243,6 +318,9 @@ private fun RenderScreen(screen: SettingsScreenshotTest.Screen) {
 
         SettingsScreenshotTest.Screen.OnboardingDownload -> FirstLaunchScreen(
             step = FirstLaunchStep.DownloadReady(sampleOffer),
+            analyticsSupported = true,
+            analyticsEnabled = true,
+            onToggleAnalytics = {},
             onStartSetup = {},
             onStartDownload = {},
             onResumeDownload = {},
@@ -253,6 +331,9 @@ private fun RenderScreen(screen: SettingsScreenshotTest.Screen) {
             step = FirstLaunchStep.Transferring(
                 SettingsTransferStatus.Downloading(42_600_000L, 106_500_000L),
             ),
+            analyticsSupported = true,
+            analyticsEnabled = false,
+            onToggleAnalytics = {},
             onStartSetup = {},
             onStartDownload = {},
             onResumeDownload = {},
@@ -261,6 +342,9 @@ private fun RenderScreen(screen: SettingsScreenshotTest.Screen) {
 
         SettingsScreenshotTest.Screen.OnboardingNoConnection -> FirstLaunchScreen(
             step = FirstLaunchStep.NoConnection(SettingsCheckFailure.NETWORK),
+            analyticsSupported = true,
+            analyticsEnabled = false,
+            onToggleAnalytics = {},
             onStartSetup = {},
             onStartDownload = {},
             onResumeDownload = {},

@@ -4,6 +4,7 @@ import app.seerah.content.ContentState
 import app.seerah.content.InstalledPackageState
 import app.seerah.content.PackageKind
 import app.seerah.content.PackageResult
+import app.seerah.testing.FakeAnalyticsConsentRepository
 import app.seerah.testing.FakeContentRepository
 import app.seerah.testing.FakeDisplaySettingsRepository
 import app.seerah.testing.FakePackageStorage
@@ -45,8 +46,10 @@ class SettingsViewModelTest {
         storage.activeMapMetadataResult = PackageResult.Success(exampleMapMetadata())
         val displayRepo = FakeDisplaySettingsRepository(DisplaySettings(ReaderTextSize.LARGE))
         val gateway = RecordingUpdateGateway()
+        val consentRepo = FakeAnalyticsConsentRepository(isSupported = true, initialConsent = false)
+        val feedbackGateway = RecordingFeedbackGateway(isSupported = true)
 
-        val viewModel = SettingsViewModel(contentRepo, storage, displayRepo, gateway)
+        val viewModel = SettingsViewModel(contentRepo, storage, displayRepo, gateway, consentRepo, feedbackGateway)
         val job = backgroundScope.launch { viewModel.uiState.collect() }
         runCurrent()
 
@@ -58,6 +61,13 @@ class SettingsViewModelTest {
         assertEquals(corpus.sources.size, state.sources.size)
         assertEquals(exampleMapMetadata().credits, state.mapCredits)
         assertTrue(state.updatesSupported)
+        assertTrue(state.analyticsSupported)
+        assertEquals(false, state.analyticsEnabled)
+        assertTrue(state.feedbackSupported)
+
+        consentRepo.setConsentEnabled(true)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.analyticsEnabled)
 
         viewModel.onCheckNow()
         viewModel.onStartDownload("offer-1")

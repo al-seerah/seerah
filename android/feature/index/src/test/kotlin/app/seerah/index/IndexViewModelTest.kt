@@ -166,5 +166,6 @@ class IndexViewModelTest {
         override fun dismissContentUpdatedNotice() = Unit
         override fun retryUserData() = Unit
         override fun continueWithoutSavedSession() = Unit
+        override fun recordRelatedEventOpened(eventId: String) = Unit
     }
 }

@@ -3,6 +3,8 @@ package app.seerah.startup
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import app.seerah.analytics.AnalyticsSessionHost
+import app.seerah.analytics.NoOpAnalyticsSessionHost
 import app.seerah.content.ContentRepository
 import app.seerah.content.ContentState
 import app.seerah.content.PackageStorageMaintenance
@@ -34,6 +36,7 @@ class StartupCoordinator(
     private val updates: Provider<UpdateRepository>,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
+    private val analyticsSessionHost: AnalyticsSessionHost = NoOpAnalyticsSessionHost,
 ) {
     private val started = AtomicBoolean(false)
 
@@ -49,6 +52,7 @@ class StartupCoordinator(
      */
     fun start(foreground: Lifecycle) {
         if (!started.compareAndSet(false, true)) return
+        analyticsSessionHost.attach(foreground)
         val updateRepository = scope.async {
             withContext(ioDispatcher) {
                 maintenance.cleanupOrphanedFiles()

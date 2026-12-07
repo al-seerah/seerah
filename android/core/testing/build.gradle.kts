@@ -15,10 +15,12 @@ licensee {
 }
 
 dependencies {
+    api(project(":core:analytics"))
     api(project(":core:content"))
     api(project(":core:model"))
     api(project(":core:update"))
     api(project(":core:userdata"))
+    api(libs.androidx.lifecycle.common)
     api(libs.junit4)
     api(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.coroutines.test)

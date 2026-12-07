@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    api(project(":core:analytics"))
     api(project(":core:content"))
     api(project(":core:domain"))
     api(project(":core:model"))

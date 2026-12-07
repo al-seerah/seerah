@@ -26,10 +26,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.seerah.designsystem.SeerahIcon
 import app.seerah.designsystem.SeerahIcons
+import app.seerah.designsystem.SeerahInfoBanner
 import app.seerah.designsystem.SeerahPrimaryButton
 import app.seerah.designsystem.SeerahReaderLoadingSkeleton
 import app.seerah.designsystem.SeerahSecondaryButton
 import app.seerah.designsystem.SeerahTheme
+import app.seerah.designsystem.SeerahToggleRow
 import app.seerah.ui.toArabicIndicDigits
 
 private val ONBOARDING_MAX_WIDTH = 480.dp
@@ -38,8 +40,12 @@ private val ONBOARDING_MAX_WIDTH = 480.dp
 @Composable
 fun FirstLaunchRoute(modifier: Modifier = Modifier, viewModel: FirstLaunchViewModel = hiltViewModel()) {
     val step by viewModel.step.collectAsStateWithLifecycle()
+    val analyticsEnabled by viewModel.analyticsEnabled.collectAsStateWithLifecycle()
     FirstLaunchScreen(
         step = step,
+        analyticsSupported = viewModel.analyticsSupported,
+        analyticsEnabled = analyticsEnabled,
+        onToggleAnalytics = viewModel::onSetAnalyticsEnabled,
         onStartSetup = viewModel::onStartSetup,
         onStartDownload = viewModel::onStartDownload,
         onResumeDownload = viewModel::onResumeDownload,
@@ -51,11 +57,14 @@ fun FirstLaunchRoute(modifier: Modifier = Modifier, viewModel: FirstLaunchViewMo
 /**
  * Guided first-launch setup downloading both content and map packages before entering the app
  * (Penpot `Onboarding / Welcome`, `Download content`, `Downloading (option A · wait)`, and
- * `No connection on first download` per Owner Decisions D1 & D12).
+ * `No connection on first download` per Owner Decisions D1 & D12, plus D2a analytics opt-in).
  */
 @Composable
 fun FirstLaunchScreen(
     step: FirstLaunchStep,
+    analyticsSupported: Boolean,
+    analyticsEnabled: Boolean,
+    onToggleAnalytics: (Boolean) -> Unit,
     onStartSetup: () -> Unit,
     onStartDownload: (String) -> Unit,
     onResumeDownload: () -> Unit,
@@ -110,6 +119,11 @@ fun FirstLaunchScreen(
                         style = typography.supporting,
                         color = colors.textAccent,
                         textAlign = TextAlign.Center,
+                    )
+                    OnboardingAnalyticsConsentCard(
+                        analyticsSupported = analyticsSupported,
+                        analyticsEnabled = analyticsEnabled,
+                        onToggleAnalytics = onToggleAnalytics,
                     )
                     SeerahPrimaryButton(
                         label = stringResource(R.string.onboarding_start_action),
@@ -166,6 +180,11 @@ fun FirstLaunchScreen(
                             color = colors.textAccent,
                         )
                     }
+                    OnboardingAnalyticsConsentCard(
+                        analyticsSupported = analyticsSupported,
+                        analyticsEnabled = analyticsEnabled,
+                        onToggleAnalytics = onToggleAnalytics,
+                    )
                     SeerahPrimaryButton(
                         label = stringResource(R.string.onboarding_download_action),
                         onClick = requestDownloadWithPermission,
@@ -262,5 +281,29 @@ fun FirstLaunchScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OnboardingAnalyticsConsentCard(
+    analyticsSupported: Boolean,
+    analyticsEnabled: Boolean,
+    onToggleAnalytics: (Boolean) -> Unit,
+) {
+    if (analyticsSupported) {
+        SettingsCard {
+            SeerahToggleRow(
+                title = stringResource(R.string.privacy_analytics_toggle_label),
+                checked = analyticsEnabled,
+                onCheckedChange = onToggleAnalytics,
+            )
+            Text(
+                text = stringResource(R.string.onboarding_analytics_consent_summary),
+                style = SeerahTheme.typography.supporting,
+                color = SeerahTheme.colors.textSecondary,
+            )
+        }
+    } else {
+        SeerahInfoBanner(message = stringResource(R.string.privacy_analytics_unsupported_notice))
     }
 }

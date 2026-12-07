@@ -1,6 +1,7 @@
 package app.seerah.settings
 
 import app.seerah.content.PackageKind
+import app.seerah.testing.FakeAnalyticsConsentRepository
 import app.seerah.testing.MainDispatcherRule
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -20,11 +21,18 @@ class FirstLaunchViewModelTest {
     @Test
     fun transitionsThroughWelcomeNoConnectionDownloadReadyDownloadingAndPaused() = runTest {
         val gateway = RecordingUpdateGateway()
-        val viewModel = FirstLaunchViewModel(gateway)
+        val consentRepo = FakeAnalyticsConsentRepository(isSupported = true, initialConsent = false)
+        val viewModel = FirstLaunchViewModel(gateway, consentRepo)
         val job = backgroundScope.launch { viewModel.step.collect() }
         runCurrent()
 
         assertIs<FirstLaunchStep.Welcome>(viewModel.step.value)
+        assertEquals(false, viewModel.analyticsEnabled.value)
+
+        viewModel.onSetAnalyticsEnabled(true)
+        runCurrent()
+        assertEquals(listOf(true), consentRepo.consentChanges)
+        assertEquals(true, viewModel.analyticsEnabled.value)
 
         // Failed check on first launch moves to NoConnection.
         gateway.checkNowOutcome = SettingsCheckOutcome.Failed(SettingsCheckFailure.NETWORK)
