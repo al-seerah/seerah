@@ -10,6 +10,7 @@ android/
   gradle/        version catalog (libs.versions.toml) and the Gradle wrapper
   app/           :app, the application module
   benchmarks/    :benchmarks, Macrobenchmarks and Baseline Profile generation for :app (see its README)
+  core/analytics/ :core:analytics, pure-JVM opt-in telemetry contracts and 8 @SerialName events (see its README)
   core/content/  :core:content, offline package verification, PMTiles inspection, atomic storage, disposable Room 3 DB and ContentRepository (see its README)
   core/designsystem/ :core:designsystem, Penpot theme tokens, Arabic fonts and screenshot baselines (see its README)
   core/domain/   :core:domain, pure-JVM time resolution, certainty notes and follow-along engine (see its README)
@@ -17,6 +18,7 @@ android/
   core/model/    :core:model, pure-JVM shared domain and map metadata models (see its README)
   core/navigation/ :core:navigation, shared @Serializable Navigation 3 route keys and adaptive panel scenes (see its README)
   core/session/  :core:session, app-scoped live exploration and follow-along state holder (see its README)
+  core/telemetry/ :core:telemetry, opt-in usage analytics DataStore, lifecycle tracking, and Data Saver-aware OkHttp uploader (see its README)
   core/testing/  :core:testing, shared fakes and dispatcher rule for Android tests (see its README)
   core/ui/       :core:ui, Arabic-Indic numerals, Hijri dates, certainty-note strings and citations (see its README)
   core/update/   :core:update, signed index verification and resumable package transfers (see its README)
@@ -24,7 +26,7 @@ android/
   feature/event/   :feature:event, full event and situation reader, original texts, source sheets, copy/share and text size settings (see its README)
   feature/explore/ :feature:explore, persistent map shell, interactive timeline, year/place/event panels (see its README)
   feature/index/   :feature:index, phases and events chronological index, resume card, places directory and reading progress (see its README)
-  feature/settings/ :feature:settings, settings, package updates, sources and editions, privacy notice and D1/D12 first-launch download flow (see its README)
+  feature/settings/ :feature:settings, settings, in-app feedback, package updates, sources and editions, privacy opt-in and notice, and D1/D12 first-launch download flow (see its README)
   spike/         the finished technical spike, a separate build (reference only)
 ```
 
@@ -55,7 +57,7 @@ Run from `android/`:
 ./gradlew :feature:explore:verifyRoborazziDebug # verify the explore shell and panels screenshots
 ./gradlew :feature:index:verifyRoborazziDebug   # verify the phases, places and progress index screenshots
 ./gradlew :feature:event:verifyRoborazziDebug   # verify the reader, source and text-settings screenshots
-./gradlew :feature:settings:verifyRoborazziDebug # verify the settings, updates, sources, privacy and onboarding screenshots
+./gradlew :feature:settings:verifyRoborazziDebug # verify the settings, feedback, updates, sources, privacy and onboarding screenshots
 ./gradlew :app:verifyRoborazziDebug :app:verifyRoborazziPreview # verify startup and preview screens
 ./gradlew :benchmarks:assembleBenchmarkRelease # verify the Macrobenchmark and Baseline Profile module
 ./gradlew buildHealth          # unused or wrongly declared dependencies
@@ -74,14 +76,14 @@ python3 -m unittest discover -s ../tools/android/tests   # the release guards' o
 
 | Build type | Used for |
 | --- | --- |
-| `debug` | Development & test-channel verification (`app.seerah.test`, uploaded as `seerah-app-test` in CI): LeakCanary, no shrinking. Reads signed updates from the `test` channel (`https://seerah-updates.pages.dev/v1/test/`). |
-| `release` | The shipped app: R8-shrunk, debug-signed until the beta. Reads the `stable` channel (`https://seerah-updates.pages.dev/v1/stable/`). Contains no map-trial code (`tools/android/check_no_trial_code.py` fails when its manifest names an `app.seerah.trial` component, ADR 0007 decision 10) and no RFC 8032 / test trusted package keys (`tools/android/check_trusted_keys.py` inspects both source resources and the release APK). |
-| `benchmark` | Release-like build for measuring on devices (`:app:assembleBenchmark`, application ID `app.seerah.benchmark`). Never published. Reads the `stable` channel, like `release`. Runs on its own `TrialApplication` and hosts `TrialActivity` exclusively; its unit tests run with `check` (`:app:testBenchmarkUnitTest`). |
-| `preview` | Local content authoring (`:app:assemblePreview`, `app.seerah.preview`). Debug-signed and debuggable, with no shrinking, update channel or artifact upload. |
+| `debug` | Development & test-channel verification (`app.seerah.test`, uploaded as `seerah-app-test` in CI): LeakCanary, no shrinking. Reads signed updates from the `test` channel (`https://seerah-updates.pages.dev/v1/test/`) and sends opt-in analytics/feedback to the `test` telemetry channel (`https://seerah-telemetry.seerah.workers.dev/v1/test/`). |
+| `release` | The shipped app: R8-shrunk, debug-signed until the beta. Reads the `stable` channel (`https://seerah-updates.pages.dev/v1/stable/`) and sends opt-in analytics/feedback to the `stable` telemetry channel (`https://seerah-telemetry.seerah.workers.dev/v1/stable/`). Contains no map-trial code (`tools/android/check_no_trial_code.py` fails when its manifest names an `app.seerah.trial` component, ADR 0007 decision 10) and no RFC 8032 / test trusted package keys (`tools/android/check_trusted_keys.py` inspects both source resources and the release APK). |
+| `benchmark` | Release-like build for measuring on devices (`:app:assembleBenchmark`, application ID `app.seerah.benchmark`). Never published. Reads the `stable` channel, like `release`, while binding `noTelemetry` stubs with zero telemetry code or endpoints. Runs on its own `TrialApplication` and hosts `TrialActivity` exclusively; its unit tests run with `check` (`:app:testBenchmarkUnitTest`). |
+| `preview` | Local content authoring (`:app:assemblePreview`, `app.seerah.preview`). Debug-signed and debuggable, with no shrinking, update channel, telemetry code (`noTelemetry` stubs), `android.permission.INTERNET` permission, or artifact upload. |
 
-The update index URL and channel are `BuildConfig` fields set per build type in `app/build.gradle.kts`, so they are fixed at compile time. Signed build types supply those fields. The `preview` build omits the updater and both fields. No runtime setting and no Gradle property can change them. The `benchmark` manifest removes `:core:update`'s WorkManager start-up initializer, so the map trial's measurements are unchanged. The `.test` application ID suffix and a separate CI artifact for the test build come in a later phase.
+The update index URL/channel and telemetry base URL/channel are `BuildConfig` fields set per build type in `app/build.gradle.kts`, so they are fixed at compile time. Telemetry builds (`debug` and `release`) include `:core:telemetry` and `OkHttpFeedbackGateway`, while `noTelemetry` builds (`preview`, `benchmark`, `nonMinifiedRelease`, and `benchmarkRelease`) bind no-op stubs and exclude `:core:telemetry`. The `preview` build omits the updater, strips `android.permission.INTERNET`, and leaves update fields unset. No runtime setting and no Gradle property can change them. The `benchmark` manifest removes `:core:update`'s WorkManager start-up initializer, so the map trial's measurements are unchanged.
 
-CI (`.github/workflows/android.yml`) runs all of these on every push and pull request that touches `android/` (except the spike), verifies the design system and app screenshots and tests token generation, runs the release guards and their tests, checks all four APKs for content test keys, checks preview isolation with `check_no_content_preview.py`, checks release/benchmark/test update-channel isolation with `check_release_channel.py`, checks 16 KB page alignment on the release and benchmark APKs, and attaches the release APK as `seerah-app`, the `test` build (`app.seerah.test`) as `seerah-app-test`, and the benchmark APK as `seerah-app-benchmark`.
+CI (`.github/workflows/android.yml`) runs all of these on every push and pull request that touches `android/` (except the spike), verifies `build-logic` rules (`./gradlew -p build-logic check`), verifies the design system, feature, and app screenshots, tests token generation, runs the release guards and their tests, checks all four APKs for content test keys, checks preview isolation (manifest, resources, `INTERNET` permission, telemetry/update classes, and host strings) with `check_no_content_preview.py`, checks release/benchmark/test update and telemetry channel isolation with `check_release_channel.py`, checks 16 KB page alignment on the release and benchmark APKs, and attaches the release APK as `seerah-app`, the `test` build (`app.seerah.test`) as `seerah-app-test`, and the benchmark APK as `seerah-app-benchmark`.
 
 The preview guard reads packaged resource names and DEX. For standard release and benchmark APK paths it also verifies the keep rules in `app/build/outputs/mapping/<variant>/configuration.txt`. Use `--r8-configuration` with the matching configuration file when checking a copied or renamed minified APK.
 
@@ -142,7 +144,7 @@ Feature conventions are added with the first module that needs them.
 
 ## Rules the build enforces
 
-- **Module graph** (`assertModuleGraph`, part of `check`): features never depend on features; `core:model` and `core:designsystem` depend on no module; `core:model`, `core:domain`, and `core:map` depend only on `core:model` (where applicable); `core:session` and `core:navigation` follow their ADR 0003 boundaries.
+- **Module graph** (`assertModuleGraph`, part of `check`): features never depend on features; `core:model`, `core:designsystem`, and `core:analytics` depend on no internal module; `core:domain` and `core:map` depend only on `core:model` (where applicable); `core:telemetry` depends only on `core:analytics` and stays excluded from `preview`, `benchmark`, `nonMinifiedRelease`, and `benchmarkRelease` (`enforceContentPreviewOnlyInPreview`); `core:session` and `core:navigation` follow their ADR 0003 and ADR 0010 boundaries.
 - **MapLibre boundary:** only `:core:map` may declare a MapLibre dependency, and `:core:map` may depend only on `:core:model`.
 - **Content preview only in `preview`:** the app checks the resolved content library variant on compile and runtime classpaths. CI also checks the built APKs.
 - **Trial code only in `benchmark`:** `enforceTrialCodeOnlyInBenchmark` keeps `app.seerah.trial` and `src/*Benchmark` source sets out of `main`, `release`, `debug`, and `preview`, and `tools/android/check_no_trial_code.py` verifies both manifest components and `<application android:name>` on the built release APK.
@@ -159,19 +161,19 @@ A single activity, laid out right to left whatever the device language, that sho
 
   | Content | Map | Shown |
   | --- | --- | --- |
-  | Not installed | Any | Guided D1/D12 first-launch setup (`FirstLaunchRoute`: Welcome -> `checkNow()` -> combined content+map download -> verifying/install) in signed builds; local reload screen in `preview` |
+  | Not installed | Any | Guided D1/D12 first-launch setup (`FirstLaunchRoute`: Welcome with D2a analytics opt-in toggle -> `checkNow()` -> combined content+map download -> verifying/install) in signed builds; local reload screen in `preview` |
   | Loading | Any | Loading |
   | Ready | Ready | `SeerahShell` hosting one persistent `ExploreRoute` (`:feature:explore`) with live map layers, Arabic labels, interactive bottom timeline, guided follow-along mode (`StoryStepPanel`, `StoryPausedBanner`, cold-start `ResumeStorySheet`, `Follow` routes/movements/time-lapse), and adaptive Navigation 3 panels (bottom sheets, compact full reader with docked `ReaderStoryBar` hiding map from accessibility, or `430.dp` tablet side pane) |
   | Ready | Not installed or broken | `SeerahShell` with a non-blocking "map not available" banner, chronological time browsing, guided follow-along reading and bookmark resume, and full `:feature:index` + `:feature:event` reading panels |
   | Ready | Still being read | Loading, so the notice does not flash on a healthy start. A slow map read never holds back the other rows |
   | Error | Any | The failure screen: needs a newer app, build defect (no trusted keys), not enough space (with the size when known, plus retry action), or content needs repair (with retry action) |
 
-- **Start-up work** (`StartupCoordinator` and `SeerahSessionController`, started once per process by `MainActivity`; `benchmark` uses its own `TrialApplication` and omits `MainActivity`, so it gets none of this work): sweeps orphaned package files off the main thread (`PackageStorageMaintenance.cleanupOrphanedFiles()`), creates the update platform to reconcile pending downloads, restores saved time/focus/bookmark from DataStore via `:core:session`, and on each start of `ProcessLifecycleOwner`, once the content is ready and the update platform exists, calls `UpdateRepository.checkIfDue()`.
-- **Update source:** `UpdateConfig` is bound in `app.seerah.di.UpdateConfigModule` from the build type's `BuildConfig` fields (see Build types).
+- **Start-up work** (`StartupCoordinator` and `SeerahSessionController`, started once per process by `MainActivity`; `benchmark` uses its own `TrialApplication` and omits `MainActivity`, so it gets none of this work): sweeps orphaned package files off the main thread (`PackageStorageMaintenance.cleanupOrphanedFiles()`), creates the update platform to reconcile pending downloads, restores saved time/focus/bookmark from DataStore via `:core:session`, attaches `:core:telemetry`'s `SessionLifecycleTracker` in `telemetry` builds, and on each start of `ProcessLifecycleOwner`, once the content is ready and the update platform exists, calls `UpdateRepository.checkIfDue()`.
+- **Update & telemetry sources:** `UpdateConfig` is bound in `app.seerah.di.UpdateConfigModule` from the build type's `BuildConfig` fields, and `TelemetryEndpointConfig` / `AnalyticsTracker` / `AnalyticsConsentRepository` / `FeedbackGateway` are bound via `src/telemetry/kotlin` vs `src/noTelemetry/kotlin` (see Build types).
 - Hilt, edge-to-edge, `configChanges` on `MainActivity` to preserve the MapLibre surface across rotation and multi-window resizes, Arabic as the only locale (`res/resources.properties`, generated locale config).
 - Backup rules that exclude the content folder (`files/content/`, which also holds the map package); user-data backup awaits its open decision.
 - Debug builds: StrictMode (logs main-thread disk and network use) and LeakCanary.
-- Screenshot tests of every startup, explore, index and reader screen (Day and Night, phone and tablet, font scales 1.0 and 2.0), verified in CI with Roborazzi (`:core:designsystem`, `:feature:explore`, `:feature:index`, `:feature:event`, `:app`).
+- Screenshot tests of every startup, explore, index, reader, settings, feedback, privacy, and onboarding screen (Day and Night, phone and tablet, font scales 1.0 and 2.0), verified in CI with Roborazzi (`:core:designsystem`, `:feature:explore`, `:feature:index`, `:feature:event`, `:feature:settings`, `:app`).
 - A placeholder launcher icon until the logo is designed.
 
 ## Set up when first needed
