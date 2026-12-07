@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify release/benchmark builds lock to stable HTTPS updates, and test builds to .test."""
+"""Verify release/benchmark/test builds lock HTTPS update and telemetry channels cleanly."""
 
 import argparse
 import os
@@ -14,11 +14,15 @@ from check_no_trial_code import find_aapt2, read_manifest
 
 STABLE_URL_MARKER = b"https://seerah-updates.pages.dev/v1/stable/"
 TEST_URL_MARKER = b"https://seerah-updates.pages.dev/v1/test/"
+STABLE_TELEMETRY_URL_MARKER = b"https://seerah-telemetry.seerah.workers.dev/v1/stable/"
+TEST_TELEMETRY_URL_MARKER = b"https://seerah-telemetry.seerah.workers.dev/v1/test/"
+TELEMETRY_PACKAGE = b"Lapp/seerah/telemetry/"
+TELEMETRY_HOST_MARKERS = (b"workers.dev", b"seerah-telemetry")
 NETWORK_SECURITY_CONFIG_ATTR = re.compile(r"networkSecurityConfig")
 
 
 def check(apk: Path, expect_test: bool, allow_stripped_stable: bool = False) -> list[str]:
-    """Inspect merged manifest ID/network config and packaged DEX update index URLs."""
+    """Inspect merged manifest ID/network config and packaged DEX update/telemetry URLs."""
     aapt2 = find_aapt2(os.environ)
     if aapt2 is None:
         raise RuntimeError("aapt2 not found: set ANDROID_HOME or ANDROID_SDK_ROOT")
@@ -41,6 +45,10 @@ def check(apk: Path, expect_test: bool, allow_stripped_stable: bool = False) -> 
 
     stable_found = False
     test_found = False
+    stable_telemetry_found = False
+    test_telemetry_found = False
+    telemetry_package_found = False
+    telemetry_host_found = False
     with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory():
         dex_entries = [info for info in archive.infolist() if DEX_ENTRY.fullmatch(info.filename)]
         if "classes.dex" not in {info.filename for info in dex_entries}:
@@ -51,6 +59,14 @@ def check(apk: Path, expect_test: bool, allow_stripped_stable: bool = False) -> 
                 stable_found = True
             if TEST_URL_MARKER in dex:
                 test_found = True
+            if STABLE_TELEMETRY_URL_MARKER in dex:
+                stable_telemetry_found = True
+            if TEST_TELEMETRY_URL_MARKER in dex:
+                test_telemetry_found = True
+            if TELEMETRY_PACKAGE in dex:
+                telemetry_package_found = True
+            if any(marker in dex for marker in TELEMETRY_HOST_MARKERS):
+                telemetry_host_found = True
 
     if expect_test:
         if not test_found:
@@ -58,6 +74,15 @@ def check(apk: Path, expect_test: bool, allow_stripped_stable: bool = False) -> 
         if stable_found:
             errors.append(
                 f"test APK DEX unexpectedly embeds stable URL {STABLE_URL_MARKER.decode()}"
+            )
+        if not test_telemetry_found:
+            errors.append(
+                f"test APK DEX lacks test telemetry URL {TEST_TELEMETRY_URL_MARKER.decode()}"
+            )
+        if stable_telemetry_found:
+            errors.append(
+                "test APK DEX unexpectedly embeds stable telemetry URL "
+                f"{STABLE_TELEMETRY_URL_MARKER.decode()}"
             )
     else:
         if not allow_stripped_stable and not stable_found:
@@ -68,6 +93,25 @@ def check(apk: Path, expect_test: bool, allow_stripped_stable: bool = False) -> 
             errors.append(
                 f"release/benchmark APK DEX contains test index URL {TEST_URL_MARKER.decode()}"
             )
+        if allow_stripped_stable:
+            if (
+                stable_telemetry_found
+                or test_telemetry_found
+                or telemetry_package_found
+                or telemetry_host_found
+            ):
+                errors.append("benchmark APK DEX unexpectedly embeds telemetry code or endpoints")
+        else:
+            if not stable_telemetry_found:
+                errors.append(
+                    "release APK DEX lacks stable telemetry URL "
+                    f"{STABLE_TELEMETRY_URL_MARKER.decode()}"
+                )
+            if test_telemetry_found:
+                errors.append(
+                    "release APK DEX contains test telemetry URL "
+                    f"{TEST_TELEMETRY_URL_MARKER.decode()}"
+                )
     return errors
 
 
@@ -79,7 +123,7 @@ def main(args: list[str]) -> int:
         action="store_true",
         help=(
             "Allow benchmark builds where R8 strips unused UpdateConfig strings "
-            "while still forbidding test URLs"
+            "while still forbidding test URLs and all telemetry endpoints"
         ),
     )
     parser.add_argument("apk", type=Path)
@@ -93,7 +137,7 @@ def main(args: list[str]) -> int:
     if errors:
         return 1
     channel = "test (.test)" if options.expect_test else "stable"
-    print(f"ok: {options.apk} locks updates cleanly to {channel}")
+    print(f"ok: {options.apk} locks updates and telemetry cleanly to {channel}")
     return 0
 
 

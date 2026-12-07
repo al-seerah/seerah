@@ -116,6 +116,23 @@ class PreviewGuardTest(unittest.TestCase):
             self.run_guard(PREVIEW_MANIFEST + guard.UPDATE_INITIALIZER, positive=True)[0], 1
         )
 
+    def test_positive_mode_rejects_internet_telemetry_and_hosts(self):
+        self.make_apk(PREVIEW_DEX)
+        code, out = self.run_guard(PREVIEW_MANIFEST + guard.INTERNET_PERMISSION, positive=True)
+        self.assertEqual(code, 1)
+        self.assertIn("android.permission.INTERNET", out)
+
+        for marker in (
+            guard.TELEMETRY_PACKAGE,
+            guard.FEEDBACK_GATEWAY,
+            *guard.PREVIEW_FORBIDDEN_HOSTS,
+        ):
+            with self.subTest(marker=marker):
+                self.make_apk(PREVIEW_DEX, **{"classes2.dex": marker})
+                code, out = self.run_guard(PREVIEW_MANIFEST, positive=True)
+                self.assertEqual(code, 1)
+                self.assertIn("classes2.dex", out)
+
     def test_rejects_preview_resource_without_manifest_or_dex_leaks(self):
         self.make_apk()
         code, output = self.run_guard(resources=resource_dump({"content_preview_future"}))

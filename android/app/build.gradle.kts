@@ -13,9 +13,10 @@ plugins {
 val stableUpdateIndexUrl = "https://seerah-updates.pages.dev/v1/stable/"
 val testUpdateIndexUrl = "https://seerah-updates.pages.dev/v1/test/"
 
-// Pre-public Cloudflare Workers telemetry base URLs (ADR 0010). Replaced with the owner's
-// actual `<account-subdomain>.workers.dev` URL during Phase 4 Cloudflare bootstrap and with
-// the custom project domain before public Play Store launch.
+// Pre-public Cloudflare Workers telemetry base URLs (ADR 0010). Updating the subdomain during
+// Cloudflare bootstrap (tools/telemetry/README.md) must also update STABLE_TELEMETRY_URL_MARKER
+// and TEST_TELEMETRY_URL_MARKER in tools/android/check_release_channel.py; replace with the custom
+// project domain before public Play Store launch.
 val stableTelemetryBaseUrl = "https://seerah-telemetry.seerah.workers.dev/v1/stable/"
 val testTelemetryBaseUrl = "https://seerah-telemetry.seerah.workers.dev/v1/test/"
 

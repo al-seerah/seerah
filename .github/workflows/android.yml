@@ -44,6 +44,9 @@ jobs:
       - name: Check and build
         run: ./gradlew spotlessCheck check buildHealth assembleRelease assembleBenchmark assembleDebug assemblePreview --console=plain
 
+      - name: Check build-logic rules
+        run: ./gradlew -p build-logic check --console=plain
+
       - name: Verify screenshots
         run: ./gradlew :core:designsystem:verifyRoborazziDebug :feature:explore:verifyRoborazziDebug :feature:index:verifyRoborazziDebug :feature:event:verifyRoborazziDebug :feature:settings:verifyRoborazziDebug :app:verifyRoborazziDebug :app:verifyRoborazziPreview --console=plain
 
@@ -78,7 +81,7 @@ jobs:
           app/build/outputs/apk/release/app-release.apk
           app/build/outputs/apk/benchmark/app-benchmark.apk
 
-      - name: Verify release update channel
+      - name: Verify release update and telemetry channels
         run: |
           python3 ../tools/android/check_release_channel.py app/build/outputs/apk/release/app-release.apk
           python3 ../tools/android/check_release_channel.py --allow-stripped-stable app/build/outputs/apk/benchmark/app-benchmark.apk
