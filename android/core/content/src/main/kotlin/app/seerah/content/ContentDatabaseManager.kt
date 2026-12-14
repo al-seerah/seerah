@@ -361,7 +361,7 @@ internal class ContentDatabaseManager internal constructor(
     private suspend fun retireCloseAndUnpin(handle: SignedDbHandle?): Unit? {
         if (handle == null) return null
         handle.retireAndAwaitZeroLeases()
-        runCatching { handle.db.close() }
+        handle.db.closeQuietly()
         storage.withStorageLock {
             storage.unpinVersionDirLocked(PackageKind.CONTENT, handle.dirName)
         }
@@ -394,27 +394,27 @@ internal class ContentDatabaseManager internal constructor(
                 meta.packageVersion != info.version ||
                 meta.generation != info.generation
             ) {
-                runCatching { db.close() }
+                db.closeQuietly()
                 return OpenLoadResult.CorruptOrMismatched(
                     "Content DB meta mismatch (expected v${info.version}-g${info.generation}, got $meta).",
                 )
             }
             OpenLoadResult.Loaded(SignedDbHandle(info, dirName, db), db.readExplorationCorpus(meta))
         } catch (exc: CancellationException) {
-            runCatching { db.close() }
+            db.closeQuietly()
             throw exc
         } catch (exc: SQLiteException) {
-            runCatching { db.close() }
+            db.closeQuietly()
             if (isSqliteFullError(exc)) {
                 OpenLoadResult.UnrecoverableFailure(PackageFailure.InsufficientStorage(0L, 0L))
             } else {
                 OpenLoadResult.CorruptOrMismatched("Content DB SQLite read error: ${exc.message}", exc)
             }
         } catch (exc: IllegalStateException) {
-            runCatching { db.close() }
+            db.closeQuietly()
             OpenLoadResult.CorruptOrMismatched("Room schema/identity mismatch on read: ${exc.message}", exc)
         } catch (exc: IllegalArgumentException) {
-            runCatching { db.close() }
+            db.closeQuietly()
             OpenLoadResult.CorruptOrMismatched("Content DB row decode error: ${exc.message}", exc)
         }
     }
@@ -670,4 +670,12 @@ internal class ContentDatabaseManager internal constructor(
 
     private fun alignToBlock(sizeBytes: Long): Long =
         ((sizeBytes + REBUILD_BLOCK_MASK) ushr REBUILD_BLOCK_SHIFT) shl REBUILD_BLOCK_SHIFT
+}
+
+internal fun SeerahContentDatabase.closeQuietly() {
+    try {
+        close()
+    } catch (_: Exception) {
+        // Best-effort close on retirement or error cleanup.
+    }
 }

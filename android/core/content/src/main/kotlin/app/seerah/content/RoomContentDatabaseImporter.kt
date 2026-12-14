@@ -93,15 +93,15 @@ internal class RoomContentDatabaseImporter @Inject constructor(private val dbOpe
             fsyncFile(targetDbFile)
             PackageResult.Success(Unit)
         } catch (exc: CancellationException) {
-            runCatching { db?.close() }
+            db?.closeQuietly()
             deleteSqliteFiles(targetDbFile)
             throw exc
         } catch (exc: SQLiteFullException) {
-            runCatching { db?.close() }
+            db?.closeQuietly()
             deleteSqliteFiles(targetDbFile)
             PackageResult.Failure(PackageFailure.InsufficientStorage(totalJsonBytes * 3L, 0L))
         } catch (exc: SQLiteException) {
-            runCatching { db?.close() }
+            db?.closeQuietly()
             deleteSqliteFiles(targetDbFile)
             if (isSqliteFullError(exc)) {
                 PackageResult.Failure(PackageFailure.InsufficientStorage(totalJsonBytes * 3L, 0L))
@@ -109,7 +109,7 @@ internal class RoomContentDatabaseImporter @Inject constructor(private val dbOpe
                 PackageResult.Failure(PackageFailure.IoFailure("SQLite import error: ${exc.message}"))
             }
         } catch (exc: IOException) {
-            runCatching { db?.close() }
+            db?.closeQuietly()
             deleteSqliteFiles(targetDbFile)
             if (isSqliteFullError(exc)) {
                 PackageResult.Failure(PackageFailure.InsufficientStorage(totalJsonBytes * 3L, 0L))

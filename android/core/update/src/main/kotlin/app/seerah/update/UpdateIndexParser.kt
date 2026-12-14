@@ -221,7 +221,8 @@ private class StrictIndexJson(private val text: String) {
                 character == '"' -> {
                     val decoded = Json.parseToJsonElement(text.substring(start, offset)).stringValue()
                     // Check the decoded UTF-16 string for an unpaired escaped surrogate.
-                    decoded.encodeToByteArray(throwOnInvalidSequence = true)
+                    val utf8 = decoded.encodeToByteArray(throwOnInvalidSequence = true)
+                    check(utf8.size >= decoded.length)
                     return decoded
                 }
 

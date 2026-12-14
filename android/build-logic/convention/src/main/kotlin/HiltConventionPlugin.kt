@@ -20,6 +20,22 @@ class HiltConventionPlugin : Plugin<Project> {
             dependencies {
                 add("ksp", libs.library("hilt-compiler"))
             }
+            val kotlinVersion = libs.findVersion("kotlin").orElseThrow {
+                IllegalArgumentException("No version 'kotlin' in libs.versions.toml")
+            }.requiredVersion
+            configurations.configureEach {
+                if (name.startsWith("ksp") || name.startsWith("hiltAnnotationProcessor")) {
+                    resolutionStrategy.eachDependency {
+                        if (
+                            requested.group == "org.jetbrains.kotlin" &&
+                            requested.name == "kotlin-metadata-jvm"
+                        ) {
+                            useVersion(kotlinVersion)
+                            because("Hilt's compiler lags behind the active Kotlin metadata version.")
+                        }
+                    }
+                }
+            }
         }
     }
 }
