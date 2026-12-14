@@ -20,7 +20,7 @@
     {
       "binding": "TELEMETRY_DB",
       "database_name": "seerah-telemetry",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "f61f761e-6061-4d6d-96e6-4b5a61625fd2",
       "migrations_dir": "migrations"
     }
   ],
