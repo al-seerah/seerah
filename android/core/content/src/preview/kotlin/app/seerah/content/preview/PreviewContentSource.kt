@@ -11,6 +11,7 @@ import app.seerah.content.InvalidPackageCause
 import app.seerah.content.PackageFailure
 import app.seerah.content.PackageResult
 import app.seerah.content.REQUIRED_CONTENT_DATA_PATHS
+import app.seerah.content.closeQuietly
 import app.seerah.content.db.ContentDatabaseOpener
 import app.seerah.content.db.SeerahContentDatabase
 import app.seerah.content.db.readExplorationCorpus
@@ -194,7 +195,7 @@ internal class PreviewContentSource(
 
     private suspend fun retire(handle: PreviewDbHandle) = withContext(NonCancellable) {
         handle.retireAndAwaitZeroLeases()
-        runCatching { handle.db.close() }
+        handle.db.closeQuietly()
         deleteSqliteFiles(handle.file)
     }
 }
