@@ -5,7 +5,7 @@
 # Build
 androidGradlePlugin = "9.5.3"
 kotlin = "2.5.0"
-ksp = "2.3.15"
+ksp = "2.3.16"
 # Android SDK levels (ADR 0003)
 compileSdk = "37"
 compileSdkMinor = "2"
