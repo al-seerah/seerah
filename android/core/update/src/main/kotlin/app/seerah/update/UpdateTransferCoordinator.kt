@@ -129,11 +129,13 @@ internal class UpdateTransferCoordinator(
     override suspend fun cancel(): UpdateTransferResult = cancel(null)
 
     suspend fun cancel(token: TransferToken?): UpdateTransferResult = afterRestore {
-        val plan = store.data.first().transfer ?: return@afterRestore UpdateTransferResult.NoActiveTransfer
+        val saved = store.data.first()
+        val plan = saved.transfer ?: return@afterRestore UpdateTransferResult.NoActiveTransfer
         val current = plan.token(config.channel)
         if (token != null && token != current) return@afterRestore UpdateTransferResult.NoActiveTransfer
         save(null)
-        state(TransferState.Cancelled)
+        val refreshedOffer = refreshOffer(saved.accepted)
+        runtime.state.update { it.copy(offer = refreshedOffer, transfer = TransferState.Cancelled) }
         owner?.takeIf { it.token == current }?.job?.cancel()
         if (owner == null) cleanFiles(null)
         scheduler.cancel(current)
@@ -277,6 +279,8 @@ internal class UpdateTransferCoordinator(
                 val plan = activePlan(token) ?: return
                 file.remove()
                 save(plan.copy(partial = null))
+                val refreshedOffer = refreshOffer(store.data.first().accepted)
+                runtime.state.update { it.copy(offer = refreshedOffer) }
             }
         }
     }
@@ -341,9 +345,23 @@ internal class UpdateTransferCoordinator(
     }
 
     private suspend fun finish(terminal: TransferState) {
+        val refreshedOffer = refreshOffer(store.data.first().accepted)
         save(null)
         cleanFiles(null)
-        state(terminal)
+        runtime.state.update { it.copy(offer = refreshedOffer, transfer = terminal) }
+    }
+
+    private suspend fun refreshOffer(accepted: AcceptedUpdate?): UpdateOffer? = try {
+        accepted?.let { saved ->
+            val keys = eligibility.trustedKeys()
+            if (saved.signer.isTrusted(keys)) {
+                eligibility.evaluate(eligibility.read(saved), saved.bytes(), keys)
+            } else {
+                null
+            }
+        }
+    } catch (_: CheckFailed) {
+        null
     }
 
     private suspend fun save(plan: TransferPlan?) {

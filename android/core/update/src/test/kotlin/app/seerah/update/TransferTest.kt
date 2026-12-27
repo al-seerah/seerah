@@ -71,6 +71,20 @@ class TransferTest {
     }
 
     @Test
+    fun completingATransferRefreshesTheCachedOfferToUpToDate() = runTest {
+        val harness = TransferHarness(backgroundScope, files.newFolder())
+        assertEquals(UpdateTransferResult.Started, harness.start())
+        assertEquals(4L, harness.offer()?.totalDownloadBytes)
+        assertEquals(UpdateAvailability.AVAILABLE, harness.offer()?.packages?.single()?.availability)
+        harness.run(PackageSource { _, _, consume -> consume(body(200, harness.archive)) })
+        assertEquals(TransferState.Complete, harness.state())
+        assertEquals(0L, harness.offer()?.totalDownloadBytes)
+        val refreshed = harness.offer()?.packages?.single()
+        assertEquals(UpdateAvailability.UP_TO_DATE, refreshed?.availability)
+        assertEquals(1, refreshed?.installedVersion)
+    }
+
+    @Test
     fun badRangeGetsOneFreshRequestAndOverlongResponsesDoNotLeaveBytes() = runTest {
         val directory = files.newFolder()
         val file = File(directory, "fixture").apply { writeBytes(byteArrayOf(1, 2)) }
@@ -407,6 +421,8 @@ private class TransferHarness(
     suspend fun start() = coordinator.start(accept())
 
     fun token() = requireNotNull(store.data.value.transfer).token(config.channel)
+
+    fun offer() = runtime.state.value.offer
 
     fun state() = runtime.state.value.transfer
 
