@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- Embedded the production Ed25519 package-signing public key (`seerah-2026-01`) in `:core:content` (`trusted_package_keys.json`), replacing the empty pre-ceremony placeholder.
+- Embedded the production Ed25519 package-signing public key (`seerah-2026-02`) in `:core:content` (`trusted_package_keys.json`), replacing the empty pre-ceremony placeholder (rotated pre-publication from `seerah-2026-01`).
 
 ### Added
 

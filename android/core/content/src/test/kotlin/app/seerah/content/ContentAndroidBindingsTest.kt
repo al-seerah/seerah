@@ -29,7 +29,7 @@ class ContentAndroidBindingsTest {
         // Post-ceremony resource embeds the production Ed25519 public key and must remain Configured.
         val configured = assertIs<KeyRingState.Configured>(state)
         assertTrue(configured.keys.isNotEmpty(), "res/raw/trusted_package_keys.json must configure at least one key.")
-        assertTrue(configured.keys.any { it.keyId == "seerah-2026-01" })
+        assertTrue(configured.keys.any { it.keyId == "seerah-2026-02" })
         for (key in configured.keys) {
             assertFalse(
                 forbiddenTestKeyIdPrefix.containsMatchIn(key.keyId),
