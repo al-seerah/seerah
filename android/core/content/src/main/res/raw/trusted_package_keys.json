@@ -2,8 +2,8 @@
   "keys": [
     {
       "algorithm": "Ed25519",
-      "key_id": "seerah-2026-01",
-      "public_key_base64": "3fgkUDLo7+m4M9wPHw+fVFId560dhQmGVfPXDUzC35Y=",
+      "key_id": "seerah-2026-02",
+      "public_key_base64": "J+T4A3cWbYKeFQa9zhdymyiYzWuHeLEve8SMQB3qwdI=",
       "tink_variant": "NO_PREFIX"
     }
   ]
