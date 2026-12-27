@@ -23,6 +23,7 @@ import app.seerah.designsystem.SeerahIcons
 import app.seerah.designsystem.SeerahListRow
 import app.seerah.designsystem.SeerahScreenTopBar
 import app.seerah.designsystem.SeerahTheme
+import app.seerah.ui.formatArabicFileSize
 import app.seerah.ui.toArabicIndicDigits
 import app.seerah.userdata.ReaderTextSize
 
@@ -75,7 +76,7 @@ fun SettingsScreen(
             it.availability == SettingsOfferAvailability.AVAILABLE
         } == true -> stringResource(
             R.string.settings_row_updates_available_subtitle,
-            formatArabicFileSize(context, state.updateSnapshot.offer.totalDownloadBytes),
+            formatArabicFileSize(state.updateSnapshot.offer.totalDownloadBytes),
         )
 
         state.installedContentPackageVersion != null -> stringResource(

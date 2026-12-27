@@ -32,6 +32,7 @@ import app.seerah.designsystem.SeerahReaderLoadingSkeleton
 import app.seerah.designsystem.SeerahSecondaryButton
 import app.seerah.designsystem.SeerahTheme
 import app.seerah.designsystem.SeerahToggleRow
+import app.seerah.ui.formatArabicFileSize
 import app.seerah.ui.toArabicIndicDigits
 
 private val ONBOARDING_MAX_WIDTH = 480.dp
@@ -165,7 +166,7 @@ fun FirstLaunchScreen(
                         }.forEach { pkg ->
                             Text(
                                 text = "${packageKindLabel(pkg.kind)} · ${
-                                    formatArabicFileSize(context, pkg.archiveBytes)
+                                    formatArabicFileSize(pkg.archiveBytes)
                                 }",
                                 style = typography.bodySmall,
                                 color = colors.textPrimary,
@@ -174,7 +175,7 @@ fun FirstLaunchScreen(
                         Text(
                             text = stringResource(
                                 R.string.updates_total_size,
-                                formatArabicFileSize(context, step.offer.totalDownloadBytes),
+                                formatArabicFileSize(step.offer.totalDownloadBytes),
                             ),
                             style = typography.label,
                             color = colors.textAccent,
@@ -196,7 +197,6 @@ fun FirstLaunchScreen(
                 is FirstLaunchStep.Transferring -> {
                     TransferStatusCard(
                         status = step.status,
-                        context = context,
                         onResume = onResumeDownload,
                         onCancel = onCancelDownload,
                         onRecheck = onStartSetup,

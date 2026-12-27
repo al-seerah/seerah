@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Formatted download and required-storage file sizes in `:core:ui` (`formatArabicFileSize`) using Arabic SI units (`بايت`, `ك.ب`, `م.ب`, `ج.ب`) and Arabic-Indic numerals regardless of device system language, avoiding mixed Latin `MB`/`GB` bidi ordering in RTL UI.
 - Embedded the production Ed25519 package-signing public key (`seerah-2026-02`) in `:core:content` (`trusted_package_keys.json`), replacing the empty pre-ceremony placeholder (rotated pre-publication from `seerah-2026-01`).
 
 ### Added

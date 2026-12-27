@@ -134,6 +134,7 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:navigation"))
     implementation(project(":core:session"))
+    implementation(project(":core:ui"))
     implementation(project(":feature:explore"))
     implementation(project(":feature:index"))
     implementation(project(":feature:event"))
