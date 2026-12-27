@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Refreshed the cached `UpdateOffer` in `:core:update` (`UpdateTransferCoordinator`) when packages finish installing, transferring, or cancelling so First Launch and Updates screens no longer display stale download offers.
+
 ### Changed
 
 - Formatted download and required-storage file sizes in `:core:ui` (`formatArabicFileSize`) using Arabic SI units (`بايت`, `ك.ب`, `م.ب`, `ج.ب`) and Arabic-Indic numerals regardless of device system language, avoiding mixed Latin `MB`/`GB` bidi ordering in RTL UI.
