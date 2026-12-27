@@ -495,3 +495,19 @@ def test_cloudflare_adapter_checks_and_uses_actual_production_branch(monkeypatch
     project["subdomain"] = "seerah-updates.pages.dev"
     site.deploy(tmp_path / "site", site.prepare_deploy())
     assert calls[0][-2:] == ["--project-name=seerah-updates", "--branch=prod"]
+
+
+def test_pages_site_sends_explicit_user_agent(monkeypatch):
+    seen = []
+
+    class Opener:
+        def open(self, request, timeout):
+            seen.append(request)
+            raise HTTPError(request.full_url, 404, "not found", {}, None)
+
+    site = publish.PagesSite()
+    monkeypatch.setattr(site, "_opener", Opener())
+    assert site.read("test", "index.json") is None
+    assert len(seen) == 1
+    assert seen[0].get_header("User-agent") == publish.USER_AGENT
+    assert seen[0].get_header("Accept-encoding") == "identity"
