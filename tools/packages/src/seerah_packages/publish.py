@@ -36,6 +36,7 @@ PROJECT = "seerah-updates"
 ORIGIN = f"https://{PROJECT}.pages.dev"
 OWNED_FILES = ("index.json", "index.sig")
 HEADERS = "/v1/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n"
+USER_AGENT = "Seerah-Publisher/1"
 REQUEST_TIMEOUT = 30
 POLL_TIMEOUT = 90
 POLL_DELAY = 2
@@ -91,7 +92,14 @@ class PagesSite:
         self, url: str, *, mirrors: bool = False, headers: dict[str, str] | None = None
     ) -> Iterator:
         for hop in range(6):
-            request = Request(url, headers={"Accept-Encoding": "identity", **(headers or {})})
+            request = Request(
+                url,
+                headers={
+                    "Accept-Encoding": "identity",
+                    "User-Agent": USER_AGENT,
+                    **(headers or {}),
+                },
+            )
             try:
                 response = self._opener.open(request, timeout=REQUEST_TIMEOUT)
             except HTTPError as exc:
