@@ -44,6 +44,19 @@ internal fun Project.configureAndroid(android: CommonExtension) {
         // Robolectric needs JDK-internal access to emulate Android 16+ shared memory in tests.
         testOptions.unitTests.all { it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED") }
     }
+    val androidxCoreVersion = libs.findVersion("androidxCore").orElseThrow {
+        IllegalArgumentException("No version 'androidxCore' in libs.versions.toml")
+    }.requiredVersion
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "androidx.core" && requested.name == "core-ktx") {
+                useVersion(androidxCoreVersion)
+                because(
+                    "androidx.core:core 1.20+ merged core-ktx; align transitive core-ktx requests to the empty shim.",
+                )
+            }
+        }
+    }
 }
 
 /** Kotlin compiler settings: warnings fail the build (docs/engineering.md). */
