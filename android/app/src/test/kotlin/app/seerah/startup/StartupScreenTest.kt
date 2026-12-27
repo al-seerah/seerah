@@ -1,6 +1,5 @@
 package app.seerah.startup
 
-import android.text.format.Formatter
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.seerah.R
 import app.seerah.RightToLeft
 import app.seerah.designsystem.SeerahTheme
+import app.seerah.ui.formatArabicFileSize
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -127,5 +127,5 @@ class StartupScreenTest {
 
     private fun text(id: Int, vararg args: Any): String = RuntimeEnvironment.getApplication().getString(id, *args)
 
-    private fun sizeText(bytes: Long): String = Formatter.formatFileSize(RuntimeEnvironment.getApplication(), bytes)
+    private fun sizeText(bytes: Long): String = formatArabicFileSize(bytes)
 }

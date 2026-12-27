@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.text.format.Formatter
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,10 +23,8 @@ import app.seerah.designsystem.SeerahPrimaryButton
 import app.seerah.designsystem.SeerahProgressBar
 import app.seerah.designsystem.SeerahSecondaryButton
 import app.seerah.designsystem.SeerahTheme
+import app.seerah.ui.formatArabicFileSize
 import app.seerah.ui.toArabicIndicDigits
-
-internal fun formatArabicFileSize(context: Context, bytes: Long): String =
-    Formatter.formatFileSize(context, bytes.coerceAtLeast(0L)).toArabicIndicDigits()
 
 internal fun Context.appVersionLabel(): String = runCatching {
     val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -112,7 +109,6 @@ internal fun SettingsCard(modifier: Modifier = Modifier, content: @Composable Co
 @Composable
 internal fun TransferStatusCard(
     status: SettingsTransferStatus,
-    context: Context,
     onResume: () -> Unit,
     onCancel: () -> Unit,
     onRecheck: () -> Unit,
@@ -149,8 +145,8 @@ internal fun TransferStatusCard(
                 Text(
                     text = stringResource(
                         R.string.updates_downloading_bytes,
-                        formatArabicFileSize(context, status.transferredBytes),
-                        formatArabicFileSize(context, safeTotal),
+                        formatArabicFileSize(status.transferredBytes),
+                        formatArabicFileSize(safeTotal),
                         percent.toArabicIndicDigits(),
                     ),
                     style = typography.supporting,
@@ -196,7 +192,7 @@ internal fun TransferStatusCard(
                     )
                     status.neededBytes?.let { needed ->
                         Text(
-                            text = stringResource(R.string.updates_space_needed, formatArabicFileSize(context, needed)),
+                            text = stringResource(R.string.updates_space_needed, formatArabicFileSize(needed)),
                             style = typography.supporting,
                             color = colors.textAccent,
                         )

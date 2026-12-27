@@ -25,6 +25,7 @@ import app.seerah.designsystem.SeerahReaderLoadingSkeleton
 import app.seerah.designsystem.SeerahScreenTopBar
 import app.seerah.designsystem.SeerahSecondaryButton
 import app.seerah.designsystem.SeerahTheme
+import app.seerah.ui.formatArabicFileSize
 import app.seerah.ui.toArabicIndicDigits
 
 /** Connects [SettingsViewModel] to [UpdatesScreen]. */
@@ -136,7 +137,6 @@ fun UpdatesScreen(
             if (activeTransfer) {
                 TransferStatusCard(
                     status = transfer,
-                    context = context,
                     onResume = onResumeDownload,
                     onCancel = onCancelDownload,
                     onRecheck = onCheckNow,
@@ -188,7 +188,7 @@ fun UpdatesScreen(
                                 Text(
                                     text = stringResource(
                                         R.string.updates_total_size,
-                                        formatArabicFileSize(context, offer!!.totalDownloadBytes),
+                                        formatArabicFileSize(offer!!.totalDownloadBytes),
                                     ),
                                     style = typography.supporting,
                                     color = colors.textAccent,

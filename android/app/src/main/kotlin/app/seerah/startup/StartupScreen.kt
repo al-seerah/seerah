@@ -1,6 +1,5 @@
 package app.seerah.startup
 
-import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -32,6 +30,7 @@ import app.seerah.designsystem.SeerahInfoBanner
 import app.seerah.designsystem.SeerahPrimaryButton
 import app.seerah.designsystem.SeerahReaderLoadingSkeleton
 import app.seerah.designsystem.SeerahTheme
+import app.seerah.ui.formatArabicFileSize
 
 /** Keeps lines readable on a tablet, where the screen is much wider than its message. */
 private val CONTENT_MAX_WIDTH = 480.dp
@@ -143,7 +142,7 @@ private fun FailureContent(failure: StartupFailure, onRetry: (() -> Unit)? = nul
         icon = SeerahIcons.Info,
     ) {
         if (failure is StartupFailure.NotEnoughSpace && failure.requiredBytes != null) {
-            val size = Formatter.formatFileSize(LocalContext.current, failure.requiredBytes)
+            val size = formatArabicFileSize(failure.requiredBytes)
             CenteredText(
                 text = stringResource(R.string.startup_space_needed, size),
                 color = SeerahTheme.colors.textSecondary,
