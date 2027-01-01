@@ -9,7 +9,7 @@
 #     -v "$PWD/tools/packages:/m" -w /m ghcr.io/al-seerah/seerah-map:e752be682c117fd4 \
 #     /uvimg/uv pip compile --universal --python-version 3.11 \
 #       --generate-hashes requirements.in -o requirements.txt
-cryptography==50.0.2  # 2026-09-30
+cryptography==51.0.1  # 2026-09-30
 jsonschema==4.26.0  # fixed by the owner
 pmtiles==3.8.1  # 2026-09-16
 pytest==9.2.0  # 2026-10-27
