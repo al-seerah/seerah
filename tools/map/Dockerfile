@@ -40,7 +40,7 @@ RUN mkdir -p /tmp/tippecanoe \
 # entries, and assert via awk + comm -23 that every remaining [[package]]
 # record (name, version, source, checksum) is an exact verbatim match in the
 # saved upstream Cargo.lock before building whitebox_tools with `--locked`.
-FROM rust:1.100.0-bookworm@sha256:ade39a710ef85f3506cffcfec3e8a24ba090badef1dff2fb798f71d878833fea AS whitebox-build
+FROM rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS whitebox-build
 
 ADD --checksum=sha256:898e24b73c5a5145071029c558f465f58b1742d0e15f55f77cd5fe112c347951 \
     https://codeload.github.com/jblindsay/whitebox-tools/tar.gz/28ed01f506f2024cfb52db85348b887f2ded4e5d \
