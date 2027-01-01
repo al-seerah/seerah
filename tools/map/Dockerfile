@@ -9,7 +9,7 @@
 # 68ab8dcc229f95b8b25877697d5e8d66783af503. Built on the runtime base image so
 # runtime shared libraries (libsqlite3-0, zlib1g, libstdc++6) match without
 # adding extra runtime packages.
-FROM ghcr.io/osgeo/gdal:ubuntu-small-3.13.3@sha256:64250faf833c06d4b21afce4c27190039ba7ab58d70f0eebc87cf77d929c0b40 AS tippecanoe-build
+FROM ghcr.io/osgeo/gdal:ubuntu-small-3.13.4@sha256:8e046b5a136714258d371e3b6b56a231832654ed05bf101a116d92db1effa1bf AS tippecanoe-build
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends g++ make libsqlite3-dev zlib1g-dev \
@@ -97,7 +97,7 @@ EOF
 
 # GDAL 3.13.3, Ubuntu "small" variant; digest of the multi-arch index, resolved
 # with `docker buildx imagetools inspect` on 2026-11-15.
-FROM ghcr.io/osgeo/gdal:ubuntu-small-3.13.3@sha256:64250faf833c06d4b21afce4c27190039ba7ab58d70f0eebc87cf77d929c0b40
+FROM ghcr.io/osgeo/gdal:ubuntu-small-3.13.4@sha256:8e046b5a136714258d371e3b6b56a231832654ed05bf101a116d92db1effa1bf
 
 # Compiled vector tiling and hydrology tools, placed before Python deps so
 # Python updates do not rebuild C++ or Rust stages.
